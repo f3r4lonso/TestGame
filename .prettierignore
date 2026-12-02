@@ -3,6 +3,7 @@ pokedex
 games/vendor
 games/truco/assets
 games/truco/data
+games/portal/pokedex/data
 server/data
 package-lock.json
 dota2_chess_pieces.json

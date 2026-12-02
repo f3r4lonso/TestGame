@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "node server/chess.mjs",
-    "test": "node --test server/chess.test.mjs dashboard/dashboard.test.mjs",
+    "test": "node --test server/chess.test.mjs dashboard/dashboard.test.mjs tests/portal/*.test.mjs",
     "dashboard": "node dashboard/server.mjs",
     "dashboard:demo": "node dashboard/dev-fake.mjs",
     "test:e2e": "playwright test",

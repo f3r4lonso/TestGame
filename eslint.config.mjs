@@ -13,6 +13,8 @@ export default [
       'server/data/**',
       'playwright-report/**',
       'test-results/**',
+      '.superpowers/**',
+      '.playwright-mcp/**',
     ],
   },
   js.configs.recommended,
@@ -49,6 +51,20 @@ export default [
     // Cliente del chat: módulo ES
     files: ['games/online/room-chat.js', 'games/chess/online.js'],
     languageOptions: { sourceType: 'module' },
+  },
+  {
+    // Portal: módulos ES del navegador
+    files: ['main.js', 'games/portal/**/*.js'],
+    languageOptions: { sourceType: 'module' },
+  },
+  {
+    // Herramientas del portal: se ejecutan con Node
+    files: ['games/portal/tools/*.mjs'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: { ...globals.node },
+    },
   },
   {
     // Interfaz del dashboard: módulo ES del navegador

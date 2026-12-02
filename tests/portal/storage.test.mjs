@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import {
+  bestScore,
+  cleanName,
+  getName,
+  getSession,
+  getSound,
+  setName,
+  setSession,
+  setSound,
+} from '../../games/portal/storage.js';
+
+function memoryStorage() {
+  const data = new Map();
+  return {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => void data.set(key, String(value)),
+    removeItem: (key) => void data.delete(key),
+  };
+}
+
+function fail() {
+  throw new Error('almacenamiento bloqueado');
+}
+
+const brokenStorage = { getItem: fail, setItem: fail, removeItem: fail };
+
+// Node define sus propios localStorage y sessionStorage: se sustituyen siempre.
+function useStorage(name, value) {
+  Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+}
+
+beforeEach(() => {
+  useStorage('localStorage', memoryStorage());
+  useStorage('sessionStorage', memoryStorage());
+  delete globalThis.Scores;
+});
+
+test('cleanName recorta espacios y limita a 14 unidades sin partir caracteres', () => {
+  assert.equal(cleanName('  Lola  '), 'Lola');
+  assert.equal(cleanName('   '), '');
+  assert.equal(cleanName(null), '');
+  assert.equal(cleanName('abcdefghijklmnop'), 'abcdefghijklmn');
+  assert.equal(cleanName('abcdefghijklm😀'), 'abcdefghijklm'); // 13 + 2 unidades: no se parte
+  assert.equal(cleanName('abcdefghijkl😀'), 'abcdefghijkl😀');
+  assert.equal(cleanName('abcdefghijklm nop'), 'abcdefghijklm'); // sin espacio final tras cortar
+  assert.equal(cleanName('abcdefghijklmé'), 'abcdefghijklm'); // letra y tilde van juntas
+  assert.equal(cleanName('abcdefghijkl👩‍🚀'), 'abcdefghijkl'); // emoji compuesto
+});
+
+test('el nombre se guarda en la clave de scores.js y un nombre vacío no lo borra', () => {
+  assert.equal(getName(), '');
+  assert.equal(setName('  Lola '), 'Lola');
+  assert.equal(localStorage.getItem('sma_player_name'), 'Lola');
+  assert.equal(setName('   '), '');
+  assert.equal(getName(), 'Lola');
+  localStorage.setItem('sma_player_name', 'Pepe'); // lo cambia un juego
+  assert.equal(getName(), 'Pepe');
+});
+
+test('el sonido empieza apagado y se recuerda', () => {
+  assert.equal(getSound(), false);
+  setSound(true);
+  assert.equal(localStorage.getItem('sma_portal_sound'), '1');
+  assert.equal(getSound(), true);
+  setSound(false);
+  assert.equal(localStorage.getItem('sma_portal_sound'), '0');
+  assert.equal(getSound(), false);
+});
+
+test('la sesión guarda, lee y borra con null', () => {
+  assert.equal(getSession('sma_portal_spot'), null);
+  setSession('sma_portal_spot', '320');
+  assert.equal(sessionStorage.getItem('sma_portal_spot'), '320');
+  assert.equal(getSession('sma_portal_spot'), '320');
+  setSession('sma_portal_spot', null);
+  assert.equal(sessionStorage.getItem('sma_portal_spot'), null);
+  assert.equal(getSession('sma_portal_spot'), null);
+});
+
+test('bestScore distingue entre no guardar récord y no tenerlo', () => {
+  assert.equal(bestScore('solitaire'), undefined);
+  assert.equal(bestScore('snake'), null);
+  for (const damaged of ['roto', '', '0', '-5', 'Infinity']) {
+    localStorage.setItem('sma_extra_best_snake', damaged);
+    assert.equal(bestScore('snake'), null, damaged);
+  }
+  localStorage.setItem('sma_extra_best_snake', '120');
+  assert.equal(bestScore('snake'), 120);
+});
+
+test('bestScore usa Scores en los juegos que comparten tabla', () => {
+  assert.equal(bestScore('tetris'), null); // scores.js no ha cargado
+  globalThis.Scores = { best: () => 1240 };
+  assert.equal(bestScore('tetris'), 1240);
+  assert.equal(bestScore('solitaire'), undefined);
+  globalThis.Scores = { best: () => 0 };
+  assert.equal(bestScore('tetris'), null);
+});
+
+test('si el almacenamiento falla, todo vale durante la visita', () => {
+  useStorage('localStorage', brokenStorage);
+  useStorage('sessionStorage', brokenStorage);
+  assert.equal(setName('Lola'), 'Lola');
+  assert.equal(getName(), 'Lola'); // copia en memoria
+  setSound(true);
+  assert.equal(getSound(), true);
+  setSession('sma_portal_inside', '1');
+  assert.equal(getSession('sma_portal_inside'), '1');
+  setSession('sma_portal_inside', null);
+  assert.equal(getSession('sma_portal_inside'), null);
+  assert.equal(bestScore('snake'), null);
+});
+
+test('si solo falla la escritura, gana la copia en memoria hasta poder guardar', () => {
+  const storage = memoryStorage();
+  storage.setItem('sma_player_name', 'Pepe');
+  useStorage('localStorage', { ...storage, setItem: fail });
+  setName('Lola');
+  assert.equal(getName(), 'Lola');
+  useStorage('localStorage', storage);
+  setName('Ana');
+  assert.equal(storage.getItem('sma_player_name'), 'Ana');
+  storage.setItem('sma_player_name', 'Pepe');
+  assert.equal(getName(), 'Pepe');
+});
