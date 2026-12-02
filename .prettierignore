@@ -1,9 +1,14 @@
 node_modules
 pokedex
 games/vendor
+games/truco/assets
+games/truco/data
 server/data
 package-lock.json
+dota2_chess_pieces.json
 playwright-report
 test-results
 reports
 research_notes
+.superpowers
+.playwright-mcp

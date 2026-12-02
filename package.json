@@ -7,13 +7,20 @@
   },
   "scripts": {
     "start": "node server/chess.mjs",
-    "test": "node --test server/chess.test.mjs",
+    "test": "node --test server/chess.test.mjs dashboard/dashboard.test.mjs",
+    "dashboard": "node dashboard/server.mjs",
+    "dashboard:demo": "node dashboard/dev-fake.mjs",
     "test:e2e": "playwright test",
+    "playtest": "playwright test tests/playtest.spec.mjs",
     "lint": "eslint .",
     "format": "prettier --check .",
-    "format:write": "prettier --write ."
+    "format:check": "prettier --check .",
+    "format:write": "prettier --write .",
+    "check": "npm run lint && npm run format && npm test",
+    "ci": "npm run lint && npm run format && npm test && npm run test:e2e"
   },
   "dependencies": {
+    "@opencode/client": "^2.4.3",
     "chess.js": "1.4.0"
   },
   "devDependencies": {

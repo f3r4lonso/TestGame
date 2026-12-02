@@ -21,15 +21,48 @@ const levelSel = document.getElementById('ai-level');
 //   blunder: probabilidad de jugar una jugada legal al azar (solo Novato).
 //   fallbackDepth: profundidad del minimax interno si Stockfish no esta disponible.
 const AI_LEVELS = {
-  novice:       { label: 'Novato',      skill: 0,  elo: null, depth: 1,    movetime: 0,    blunder: 0.2, fallbackDepth: 1 },
-  intermediate: { label: 'Intermedio',  skill: 20, elo: 1600, depth: 0,    movetime: 250,  blunder: 0,   fallbackDepth: 2 },
-  advanced:     { label: 'Avanzado',    skill: 20, elo: 2200, depth: 0,    movetime: 600,  blunder: 0,   fallbackDepth: 2 },
-  pro:          { label: 'Profesional', skill: 20, elo: null, depth: 0,    movetime: 1800, blunder: 0,   fallbackDepth: 3 }
+  novice: {
+    label: 'Novato',
+    skill: 0,
+    elo: null,
+    depth: 1,
+    movetime: 0,
+    blunder: 0.2,
+    fallbackDepth: 1,
+  },
+  intermediate: {
+    label: 'Intermedio',
+    skill: 20,
+    elo: 1600,
+    depth: 0,
+    movetime: 250,
+    blunder: 0,
+    fallbackDepth: 2,
+  },
+  advanced: {
+    label: 'Avanzado',
+    skill: 20,
+    elo: 2200,
+    depth: 0,
+    movetime: 600,
+    blunder: 0,
+    fallbackDepth: 2,
+  },
+  pro: {
+    label: 'Profesional',
+    skill: 20,
+    elo: null,
+    depth: 0,
+    movetime: 1800,
+    blunder: 0,
+    fallbackDepth: 3,
+  },
 };
 let aiLevel = 'advanced';
 
 const TILE = 70;
-const ROWS = 8, COLS = 8;
+const ROWS = 8,
+  COLS = 8;
 const AI_DEPTH = 2;
 const MATE_SCORE = 100000;
 const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
@@ -59,7 +92,7 @@ let aiThinking = false;
 
 const UNICODE = {
   w: { p: '♙', r: '♖', n: '♘', b: '♗', q: '♕', k: '♔' },
-  b: { p: '♟', r: '♜', n: '♞', b: '♝', q: '♛', k: '♚' }
+  b: { p: '♟', r: '♜', n: '♞', b: '♝', q: '♛', k: '♚' },
 };
 
 // ============ SONIDO ============
@@ -141,14 +174,32 @@ function initBoard() {
   }
 
   const setup = [
-    { r: 0, c: 0, p: 'b', t: 'r' }, { r: 0, c: 1, p: 'b', t: 'n' }, { r: 0, c: 2, p: 'b', t: 'b' }, { r: 0, c: 3, p: 'b', t: 'q' },
-    { r: 0, c: 4, p: 'b', t: 'k' }, { r: 0, c: 5, p: 'b', t: 'b' }, { r: 0, c: 6, p: 'b', t: 'n' }, { r: 0, c: 7, p: 'b', t: 'r' },
-    { r: 7, c: 0, p: 'w', t: 'r' }, { r: 7, c: 1, p: 'w', t: 'n' }, { r: 7, c: 2, p: 'w', t: 'b' }, { r: 7, c: 3, p: 'w', t: 'q' },
-    { r: 7, c: 4, p: 'w', t: 'k' }, { r: 7, c: 5, p: 'w', t: 'b' }, { r: 7, c: 6, p: 'w', t: 'n' }, { r: 7, c: 7, p: 'w', t: 'r' }
+    { r: 0, c: 0, p: 'b', t: 'r' },
+    { r: 0, c: 1, p: 'b', t: 'n' },
+    { r: 0, c: 2, p: 'b', t: 'b' },
+    { r: 0, c: 3, p: 'b', t: 'q' },
+    { r: 0, c: 4, p: 'b', t: 'k' },
+    { r: 0, c: 5, p: 'b', t: 'b' },
+    { r: 0, c: 6, p: 'b', t: 'n' },
+    { r: 0, c: 7, p: 'b', t: 'r' },
+    { r: 7, c: 0, p: 'w', t: 'r' },
+    { r: 7, c: 1, p: 'w', t: 'n' },
+    { r: 7, c: 2, p: 'w', t: 'b' },
+    { r: 7, c: 3, p: 'w', t: 'q' },
+    { r: 7, c: 4, p: 'w', t: 'k' },
+    { r: 7, c: 5, p: 'w', t: 'b' },
+    { r: 7, c: 6, p: 'w', t: 'n' },
+    { r: 7, c: 7, p: 'w', t: 'r' },
   ];
-  setup.forEach(s => { board[s.r][s.c] = { player: s.p, type: s.t, hasMoved: false }; });
-  for (let c = 0; c < 8; c++) { board[1][c] = { player: 'b', type: 'p', hasMoved: false }; }
-  for (let c = 0; c < 8; c++) { board[6][c] = { player: 'w', type: 'p', hasMoved: false }; }
+  setup.forEach((s) => {
+    board[s.r][s.c] = { player: s.p, type: s.t, hasMoved: false };
+  });
+  for (let c = 0; c < 8; c++) {
+    board[1][c] = { player: 'b', type: 'p', hasMoved: false };
+  }
+  for (let c = 0; c < 8; c++) {
+    board[6][c] = { player: 'w', type: 'p', hasMoved: false };
+  }
 
   turn = 'w';
   selected = null;
@@ -166,17 +217,29 @@ function initBoard() {
 }
 
 // Estado para en passant y reglas de tablas.
-let epTarget = null;          // casilla "al paso": { r, c } tras avance doble de peon
-let halfmoveClock = 0;        // medios movimientos sin captura ni movimiento de peon
-let positionCounts = {};      // repeticiones de posicion
-let moveHistory = [];         // jugadas en notacion UCI (e2e4...) para Stockfish
+let epTarget = null; // casilla "al paso": { r, c } tras avance doble de peon
+let halfmoveClock = 0; // medios movimientos sin captura ni movimiento de peon
+let positionCounts = {}; // repeticiones de posicion
+let moveHistory = []; // jugadas en notacion UCI (e2e4...) para Stockfish
 
-function uciSq(r, c) { return 'abcdefgh'[c] + (8 - r); }
+function uciSq(r, c) {
+  return 'abcdefgh'[c] + (8 - r);
+}
 
-function inBounds(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS; }
-function cellAt(r, c) { return inBounds(r, c) ? board[r][c] : null; }
-function isEmpty(r, c) { const cell = cellAt(r, c); return cell === null; }
-function isEnemy(r, c, player) { const cell = cellAt(r, c); return cell !== null && cell.player !== player; }
+function inBounds(r, c) {
+  return r >= 0 && r < ROWS && c >= 0 && c < COLS;
+}
+function cellAt(r, c) {
+  return inBounds(r, c) ? board[r][c] : null;
+}
+function isEmpty(r, c) {
+  const cell = cellAt(r, c);
+  return cell === null;
+}
+function isEnemy(r, c, player) {
+  const cell = cellAt(r, c);
+  return cell !== null && cell.player !== player;
+}
 
 // ============ MOVIMIENTOS ============
 // basicMoves: movimientos geometricos SIN enroque.
@@ -192,55 +255,111 @@ function basicMoves(piece, r, c) {
       if (r === startRow && isEmpty(r + dir, c) && isEmpty(r + dir * 2, c)) {
         moves.push({ r: r + dir * 2, c: c });
       }
-      [-1, 1].forEach(dc => {
+      [-1, 1].forEach((dc) => {
         if (isEnemy(r + dir, c + dc, piece.player)) {
           moves.push({ r: r + dir, c: c + dc, capture: true });
-        } else if (epTarget && epTarget.r === r + dir && epTarget.c === c + dc &&
-                   isEmpty(r + dir, c + dc) && isEnemy(r, c + dc, piece.player) &&
-                   cellAt(r, c + dc).type === 'p') {
+        } else if (
+          epTarget &&
+          epTarget.r === r + dir &&
+          epTarget.c === c + dc &&
+          isEmpty(r + dir, c + dc) &&
+          isEnemy(r, c + dc, piece.player) &&
+          cellAt(r, c + dc).type === 'p'
+        ) {
           moves.push({ r: r + dir, c: c + dc, capture: true, enPassant: true });
         }
       });
       break;
     case 'r':
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dr, dc]) => {
+      [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ].forEach(([dr, dc]) => {
         for (let i = 1; i < 8; i++) {
           if (!inBounds(r + dr * i, c + dc * i)) break;
           if (isEmpty(r + dr * i, c + dc * i)) moves.push({ r: r + dr * i, c: c + dc * i });
-          else { if (isEnemy(r + dr * i, c + dc * i, piece.player)) moves.push({ r: r + dr * i, c: c + dc * i, capture: true }); break; }
+          else {
+            if (isEnemy(r + dr * i, c + dc * i, piece.player))
+              moves.push({ r: r + dr * i, c: c + dc * i, capture: true });
+            break;
+          }
         }
       });
       break;
     case 'n':
-      [[2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2]].forEach(([dr, dc]) => {
+      [
+        [2, 1],
+        [2, -1],
+        [-2, 1],
+        [-2, -1],
+        [1, 2],
+        [1, -2],
+        [-1, 2],
+        [-1, -2],
+      ].forEach(([dr, dc]) => {
         if (!inBounds(r + dr, c + dc)) return;
         if (isEmpty(r + dr, c + dc)) moves.push({ r: r + dr, c: c + dc });
-        else if (isEnemy(r + dr, c + dc, piece.player)) moves.push({ r: r + dr, c: c + dc, capture: true });
+        else if (isEnemy(r + dr, c + dc, piece.player))
+          moves.push({ r: r + dr, c: c + dc, capture: true });
       });
       break;
     case 'b':
-      [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([dr, dc]) => {
+      [
+        [1, 1],
+        [1, -1],
+        [-1, 1],
+        [-1, -1],
+      ].forEach(([dr, dc]) => {
         for (let i = 1; i < 8; i++) {
           if (!inBounds(r + dr * i, c + dc * i)) break;
           if (isEmpty(r + dr * i, c + dc * i)) moves.push({ r: r + dr * i, c: c + dc * i });
-          else { if (isEnemy(r + dr * i, c + dc * i, piece.player)) moves.push({ r: r + dr * i, c: c + dc * i, capture: true }); break; }
+          else {
+            if (isEnemy(r + dr * i, c + dc * i, piece.player))
+              moves.push({ r: r + dr * i, c: c + dc * i, capture: true });
+            break;
+          }
         }
       });
       break;
     case 'q':
-      [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([dr, dc]) => {
+      [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+        [1, 1],
+        [1, -1],
+        [-1, 1],
+        [-1, -1],
+      ].forEach(([dr, dc]) => {
         for (let i = 1; i < 8; i++) {
           if (!inBounds(r + dr * i, c + dc * i)) break;
           if (isEmpty(r + dr * i, c + dc * i)) moves.push({ r: r + dr * i, c: c + dc * i });
-          else { if (isEnemy(r + dr * i, c + dc * i, piece.player)) moves.push({ r: r + dr * i, c: c + dc * i, capture: true }); break; }
+          else {
+            if (isEnemy(r + dr * i, c + dc * i, piece.player))
+              moves.push({ r: r + dr * i, c: c + dc * i, capture: true });
+            break;
+          }
         }
       });
       break;
     case 'k':
-      [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([dr, dc]) => {
+      [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+        [1, 1],
+        [1, -1],
+        [-1, 1],
+        [-1, -1],
+      ].forEach(([dr, dc]) => {
         if (!inBounds(r + dr, c + dc)) return;
         if (isEmpty(r + dr, c + dc)) moves.push({ r: r + dr, c: c + dc });
-        else if (isEnemy(r + dr, c + dc, piece.player)) moves.push({ r: r + dr, c: c + dc, capture: true });
+        else if (isEnemy(r + dr, c + dc, piece.player))
+          moves.push({ r: r + dr, c: c + dc, capture: true });
       });
       break;
   }
@@ -263,19 +382,25 @@ function getCastleMoves(piece, r, c) {
       const step = c === 7 ? 1 : -1;
       let clear = true;
       for (let x = kingsCol + step; x !== c; x += step) {
-        if (!isEmpty(backRank, x)) { clear = false; break; }
+        if (!isEmpty(backRank, x)) {
+          clear = false;
+          break;
+        }
       }
       if (clear) {
         const kingDest = kingsCol + step * 2;
         const rookTo = kingsCol + step;
-        const safe = [kingsCol, rookTo, kingDest]
-          .every(col => !isSquareAttacked(backRank, col, enemy));
+        const safe = [kingsCol, rookTo, kingDest].every(
+          (col) => !isSquareAttacked(backRank, col, enemy),
+        );
         if (safe) {
           moves.push({
-            r: backRank, c: kingsCol, castle: 'fromRook',
+            r: backRank,
+            c: kingsCol,
+            castle: 'fromRook',
             rookFrom: { r: backRank, c: c },
             rookTo: { r: backRank, c: rookTo },
-            kingTo: { r: backRank, c: kingDest }
+            kingTo: { r: backRank, c: kingDest },
           });
         }
       }
@@ -286,20 +411,42 @@ function getCastleMoves(piece, r, c) {
     // Seleccionar rey y tocar casilla de enroque
     if (isEmpty(backRank, 5) && isEmpty(backRank, 6)) {
       const rook = cellAt(backRank, 7);
-      if (rook && rook.player === piece.player && rook.type === 'r' && !rook.hasMoved &&
-          !isSquareAttacked(backRank, 4, enemy) &&
-          !isSquareAttacked(backRank, 5, enemy) &&
-          !isSquareAttacked(backRank, 6, enemy)) {
-        moves.push({ r: backRank, c: 6, castle: 'kingside', rookFrom: { r: backRank, c: 7 }, rookTo: { r: backRank, c: 5 } });
+      if (
+        rook &&
+        rook.player === piece.player &&
+        rook.type === 'r' &&
+        !rook.hasMoved &&
+        !isSquareAttacked(backRank, 4, enemy) &&
+        !isSquareAttacked(backRank, 5, enemy) &&
+        !isSquareAttacked(backRank, 6, enemy)
+      ) {
+        moves.push({
+          r: backRank,
+          c: 6,
+          castle: 'kingside',
+          rookFrom: { r: backRank, c: 7 },
+          rookTo: { r: backRank, c: 5 },
+        });
       }
     }
     if (isEmpty(backRank, 3) && isEmpty(backRank, 2) && isEmpty(backRank, 1)) {
       const rook = cellAt(backRank, 0);
-      if (rook && rook.player === piece.player && rook.type === 'r' && !rook.hasMoved &&
-          !isSquareAttacked(backRank, 4, enemy) &&
-          !isSquareAttacked(backRank, 3, enemy) &&
-          !isSquareAttacked(backRank, 2, enemy)) {
-        moves.push({ r: backRank, c: 2, castle: 'queenside', rookFrom: { r: backRank, c: 0 }, rookTo: { r: backRank, c: 3 } });
+      if (
+        rook &&
+        rook.player === piece.player &&
+        rook.type === 'r' &&
+        !rook.hasMoved &&
+        !isSquareAttacked(backRank, 4, enemy) &&
+        !isSquareAttacked(backRank, 3, enemy) &&
+        !isSquareAttacked(backRank, 2, enemy)
+      ) {
+        moves.push({
+          r: backRank,
+          c: 2,
+          castle: 'queenside',
+          rookFrom: { r: backRank, c: 0 },
+          rookTo: { r: backRank, c: 3 },
+        });
       }
     }
   }
@@ -309,7 +456,7 @@ function getCastleMoves(piece, r, c) {
 function validMoves(piece, r, c) {
   const moves = basicMoves(piece, r, c).concat(getCastleMoves(piece, r, c));
   // En ajedrez no se captura el rey: la partida termina en jaque mate.
-  return moves.filter(m => {
+  return moves.filter((m) => {
     if (m.castle) return true;
     const target = cellAt(m.r, m.c);
     return !(target && target.type === 'k');
@@ -333,16 +480,35 @@ function attackSquares(piece, r, c) {
 
   if (piece.type === 'p') {
     const dir = piece.player === 'w' ? -1 : 1;
-    [-1, 1].forEach(dc => {
+    [-1, 1].forEach((dc) => {
       if (inBounds(r + dir, c + dc)) squares.push({ r: r + dir, c: c + dc });
     });
     return squares;
   }
 
   if (piece.type === 'n' || piece.type === 'k') {
-    const deltas = piece.type === 'n'
-      ? [[2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2]]
-      : [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    const deltas =
+      piece.type === 'n'
+        ? [
+            [2, 1],
+            [2, -1],
+            [-2, 1],
+            [-2, -1],
+            [1, 2],
+            [1, -2],
+            [-1, 2],
+            [-1, -2],
+          ]
+        : [
+            [1, 0],
+            [-1, 0],
+            [0, 1],
+            [0, -1],
+            [1, 1],
+            [1, -1],
+            [-1, 1],
+            [-1, -1],
+          ];
     deltas.forEach(([dr, dc]) => {
       if (inBounds(r + dr, c + dc)) squares.push({ r: r + dr, c: c + dc });
     });
@@ -350,9 +516,31 @@ function attackSquares(piece, r, c) {
   }
 
   let dirs = [];
-  if (piece.type === 'r') dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  if (piece.type === 'b') dirs = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
-  if (piece.type === 'q') dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  if (piece.type === 'r')
+    dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+  if (piece.type === 'b')
+    dirs = [
+      [1, 1],
+      [1, -1],
+      [-1, 1],
+      [-1, -1],
+    ];
+  if (piece.type === 'q')
+    dirs = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+      [1, 1],
+      [1, -1],
+      [-1, 1],
+      [-1, -1],
+    ];
 
   dirs.forEach(([dr, dc]) => {
     for (let i = 1; i < 8; i++) {
@@ -371,7 +559,7 @@ function isSquareAttacked(r, c, byPlayer) {
     for (let cc = 0; cc < COLS; cc++) {
       const cell = board[rr][cc];
       if (cell && cell.player === byPlayer) {
-        if (attackSquares(cell, rr, cc).some(s => s.r === r && s.c === c)) return true;
+        if (attackSquares(cell, rr, cc).some((s) => s.r === r && s.c === c)) return true;
       }
     }
   }
@@ -387,7 +575,8 @@ function kingInCheck(player) {
 // Aplica un movimiento solo al tablero. La usan makeMove y la simulacion de la IA.
 function applyMoveToBoard(fromR, fromC, toR, toC, move) {
   const piece = board[fromR][fromC];
-  epTarget = (piece.type === 'p' && Math.abs(toR - fromR) === 2) ? { r: (fromR + toR) / 2, c: toC } : null;
+  epTarget =
+    piece.type === 'p' && Math.abs(toR - fromR) === 2 ? { r: (fromR + toR) / 2, c: toC } : null;
   if (move.enPassant) board[fromR][toC] = null;
 
   if (move.castle) {
@@ -442,13 +631,15 @@ function makeMove(fromR, fromC, toR, toC, move) {
   const target = move.enPassant ? board[fromR][toC] : board[toR][toC];
   const isCapture = !move.castle && !!target;
   const isPromotion = piece.type === 'p' && (toR === 0 || toR === ROWS - 1);
-  const uci = move.castle === 'fromRook'
-    ? uciSq(toR, toC) + uciSq(move.kingTo.r, move.kingTo.c)
-    : uciSq(fromR, fromC) + uciSq(toR, toC) + (isPromotion ? 'q' : '');
+  const uci =
+    move.castle === 'fromRook'
+      ? uciSq(toR, toC) + uciSq(move.kingTo.r, move.kingTo.c)
+      : uciSq(fromR, fromC) + uciSq(toR, toC) + (isPromotion ? 'q' : '');
 
   applyMoveToBoard(fromR, fromC, toR, toC, move);
 
-  if (isCapture || piece.type === 'p') halfmoveClock = 0; else halfmoveClock++;
+  if (isCapture || piece.type === 'p') halfmoveClock = 0;
+  else halfmoveClock++;
   if (isCapture) captured[target.player === 'w' ? 'b' : 'w']++;
   if (move.castle) playSound('castle');
   else if (isCapture) playSound('capture');
@@ -469,8 +660,7 @@ function makeMove(fromR, fromC, toR, toC, move) {
       board[fromR][fromC] = piece;
       board[toR][toC] = null;
       board[fromR][toC] = target;
-    } else
-    undoMoveOnBoard(fromR, fromC, toR, toC, move, piece, target);
+    } else undoMoveOnBoard(fromR, fromC, toR, toC, move, piece, target);
     if (isCapture) captured[target.player === 'w' ? 'b' : 'w']--;
     capWEl.textContent = captured.w;
     capBEl.textContent = captured.b;
@@ -485,12 +675,14 @@ function makeMove(fromR, fromC, toR, toC, move) {
 }
 
 // ============ IA ============
-function opponent(player) { return player === 'w' ? 'b' : 'w'; }
+function opponent(player) {
+  return player === 'w' ? 'b' : 'w';
+}
 
 function withBoardClone(fn) {
   const original = board;
   const savedEp = epTarget;
-  board = board.map(row => row.map(cell => cell ? { ...cell } : null));
+  board = board.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
   try {
     return fn();
   } finally {
@@ -612,22 +804,27 @@ const SF_PATH = '../vendor/stockfish/stockfish-19-lite-single.js';
 let sf = null;
 let sfFailed = false;
 let sfReadyPromise = null;
-let sfPending = [];        // resolvers de busquedas en curso (una 'bestmove' por cada 'go')
+let sfPending = []; // resolvers de busquedas en curso (una 'bestmove' por cada 'go')
 let sfUciOk = null;
 
 function sfFail(reason) {
   if (sfFailed) return;
   sfFailed = true;
   console.warn('Stockfish no disponible, uso el motor basico:', reason);
-  if (sf) { try { sf.terminate(); } catch (_) {} sf = null; }
-  sfPending.splice(0).forEach(res => res(null));
+  if (sf) {
+    try {
+      sf.terminate();
+    } catch (_) {}
+    sf = null;
+  }
+  sfPending.splice(0).forEach((res) => res(null));
   if (sfUciOk) sfUciOk(false);
   updateTurnUI();
 }
 
 function initEngine() {
   if (sfReadyPromise) return sfReadyPromise;
-  sfReadyPromise = new Promise(resolve => {
+  sfReadyPromise = new Promise((resolve) => {
     try {
       sf = new Worker(SF_PATH);
     } catch (e) {
@@ -636,9 +833,18 @@ function initEngine() {
       return;
     }
     let step = 'uci';
-    const timer = setTimeout(() => { sfFail('tiempo de carga agotado'); resolve(false); }, 15000);
-    sfUciOk = (ok) => { clearTimeout(timer); resolve(ok); };
-    sf.onerror = (e) => { sfFail(e && e.message); resolve(false); };
+    const timer = setTimeout(() => {
+      sfFail('tiempo de carga agotado');
+      resolve(false);
+    }, 15000);
+    sfUciOk = (ok) => {
+      clearTimeout(timer);
+      resolve(ok);
+    };
+    sf.onerror = (e) => {
+      sfFail(e && e.message);
+      resolve(false);
+    };
     sf.onmessage = (ev) => {
       const line = String(ev.data);
       if (line === 'uciok' && step === 'uci') {
@@ -660,13 +866,15 @@ function initEngine() {
 }
 
 function sfBestMove(level) {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     sfPending.push(resolve);
     const L = AI_LEVELS[level];
     sf.postMessage(`setoption name Skill Level value ${L.skill}`);
     sf.postMessage(`setoption name UCI_LimitStrength value ${L.elo ? 'true' : 'false'}`);
     if (L.elo) sf.postMessage(`setoption name UCI_Elo value ${L.elo}`);
-    sf.postMessage('position startpos' + (moveHistory.length ? ' moves ' + moveHistory.join(' ') : ''));
+    sf.postMessage(
+      'position startpos' + (moveHistory.length ? ' moves ' + moveHistory.join(' ') : ''),
+    );
     sf.postMessage(L.depth ? `go depth ${L.depth}` : `go movetime ${L.movetime}`);
   });
 }
@@ -674,11 +882,20 @@ function sfBestMove(level) {
 // Traduce 'e2e4' a una jugada legal del juego. null si no coincide.
 function uciToLegalMove(uci, player) {
   if (!uci || uci.length < 4 || uci === '(none)') return null;
-  const fc = uci.charCodeAt(0) - 97, fr = 8 - Number(uci[1]);
-  const tc = uci.charCodeAt(2) - 97, tr = 8 - Number(uci[3]);
-  return legalMovesFor(player).find(m =>
-    m.move.castle !== 'fromRook' &&
-    m.from.r === fr && m.from.c === fc && m.to.r === tr && m.to.c === tc) || null;
+  const fc = uci.charCodeAt(0) - 97,
+    fr = 8 - Number(uci[1]);
+  const tc = uci.charCodeAt(2) - 97,
+    tr = 8 - Number(uci[3]);
+  return (
+    legalMovesFor(player).find(
+      (m) =>
+        m.move.castle !== 'fromRook' &&
+        m.from.r === fr &&
+        m.from.c === fc &&
+        m.to.r === tr &&
+        m.to.c === tc,
+    ) || null
+  );
 }
 
 // Devuelve una jugada {from,to,move} para 'player' segun el nivel elegido.
@@ -763,7 +980,7 @@ function selectCell(r, c) {
   if (selected) {
     const piece = board[selected.r][selected.c];
     const moves = validMoves(piece, selected.r, selected.c);
-    const mv = moves.find(m => m.r === r && m.c === c);
+    const mv = moves.find((m) => m.r === r && m.c === c);
     if (mv) {
       const ok = makeMove(selected.r, selected.c, r, c, mv);
       selected = null;
@@ -789,14 +1006,16 @@ function updateTurnUI() {
   const base = turn === 'w' ? 'BLANCAS JUGAN' : 'NEGRAS JUGAN';
   const lvl = AI_LEVELS[aiLevel].label.toUpperCase();
   turnBadge.textContent = aiThinking ? `${base} · IA (${lvl}) PENSANDO...` : base;
-  if (sfFailed && mode !== 'pvp') turnBadge.textContent += ' · MOTOR BASICO (abre con servidor local)';
+  if (sfFailed && mode !== 'pvp')
+    turnBadge.textContent += ' · MOTOR BASICO (abre con servidor local)';
   turnBadge.style.background = turn === 'w' ? 'rgba(0, 217, 255, 0.1)' : 'rgba(255, 71, 87, 0.1)';
   turnBadge.style.borderColor = turn === 'w' ? 'var(--accent)' : 'var(--danger)';
   turnBadge.style.color = turn === 'w' ? 'var(--accent)' : 'var(--danger)';
 }
 
 function checkEnd() {
-  let wk = false, bk = false;
+  let wk = false,
+    bk = false;
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       const cell = board[r][c];
@@ -806,8 +1025,14 @@ function checkEnd() {
       }
     }
   }
-  if (!wk) { endGame('b'); return; }
-  if (!bk) { endGame('w'); return; }
+  if (!wk) {
+    endGame('b');
+    return;
+  }
+  if (!bk) {
+    endGame('w');
+    return;
+  }
 
   if (!hasAnyLegalMove(turn)) {
     const checked = kingInCheck(turn);
@@ -815,8 +1040,14 @@ function checkEnd() {
     return;
   }
 
-  if (insufficientMaterial()) { endGame(null, 'Tablas por material insuficiente.'); return; }
-  if (halfmoveClock >= 100) { endGame(null, 'Tablas por la regla de 50 movimientos.'); return; }
+  if (insufficientMaterial()) {
+    endGame(null, 'Tablas por material insuficiente.');
+    return;
+  }
+  if (halfmoveClock >= 100) {
+    endGame(null, 'Tablas por la regla de 50 movimientos.');
+    return;
+  }
   const key = positionKey();
   positionCounts[key] = (positionCounts[key] || 0) + 1;
   if (positionCounts[key] >= 3) endGame(null, 'Tablas por triple repeticion.');
@@ -851,8 +1082,13 @@ function endGame(winner, reason = 'Fin de la partida.') {
   gameOver = true;
   stopAI();
   playSound('gameover');
-  overlayTitle.textContent = winner ? (winner === 'w' ? '¡Blancas ganan!' : '¡Negras ganan!') : 'Tablas';
-  overlayTitle.style.color = winner === 'w' ? 'var(--accent)' : winner === 'b' ? 'var(--danger)' : 'var(--text)';
+  overlayTitle.textContent = winner
+    ? winner === 'w'
+      ? '¡Blancas ganan!'
+      : '¡Negras ganan!'
+    : 'Tablas';
+  overlayTitle.style.color =
+    winner === 'w' ? 'var(--accent)' : winner === 'b' ? 'var(--danger)' : 'var(--text)';
   overlayMsg.textContent = reason;
   overlay.classList.add('show');
   updateTurnUI();
@@ -884,14 +1120,18 @@ function draw() {
         ctx.fillStyle = C_SELECT;
         ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
       }
-      if (lastMove && (lastMove.from.r === r && lastMove.from.c === c || lastMove.to.r === r && lastMove.to.c === c)) {
+      if (
+        lastMove &&
+        ((lastMove.from.r === r && lastMove.from.c === c) ||
+          (lastMove.to.r === r && lastMove.to.c === c))
+      ) {
         ctx.fillStyle = C_LAST;
         ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
       }
       if (selected) {
         const piece = board[selected.r][selected.c];
         const moves = validMoves(piece, selected.r, selected.c);
-        const found = moves.find(m => m.r === r && m.c === c);
+        const found = moves.find((m) => m.r === r && m.c === c);
         if (found) {
           ctx.fillStyle = found.castle ? C_CASTLE : C_MOVE;
           ctx.fillRect(c * TILE, r * TILE, TILE, TILE);

@@ -1,267 +1,374 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Go | Sorry, My AI Did It Game Studio</title>
-  <style>
-    :root {
-      --bg: #0a0a0c;
-      --bg-card: #14141a;
-      --text: #f5f5f5;
-      --text-muted: #94a3b8;
-      --accent: #00d9ff;
-      --danger: #ff4757;
-      --border: #2a2a35;
-      --radius: 12px;
-    }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      background: #0a0a0c;
-      color: #f5f5f5;
-      font-family: 'Outfit', system-ui, sans-serif;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      height: 100dvh;
-    }
-    .game-header {
-      position: absolute;
-      top: 12px;
-      left: 0;
-      right: 0;
-      display: flex;
-      justify-content: space-between;
-      padding: 0 24px;
-      z-index: 10;
-      pointer-events: none;
-    }
-    .hud {
-      pointer-events: auto;
-      background: rgba(10, 10, 12, 0.85);
-      backdrop-filter: blur(10px);
-      padding: 10px 22px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      display: flex;
-      gap: 24px;
-      align-items: center;
-    }
-    .hud .player {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 600;
-      font-size: 0.95rem;
-    }
-    .hud .turn-indicator {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--accent);
-      font-weight: 700;
-      font-family: 'Space Mono', monospace;
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 2s infinite; }
-    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
-    canvas {
-      background: #0f0f13;
-      border: 4px solid var(--border);
-      border-radius: 12px;
-      box-shadow: 0 0 60px rgba(0, 217, 255, 0.1);
-      cursor: crosshair;
-      max-width: 95vw;
-      max-height: 82vh;
-      max-height: 82dvh;
-      display: block;
-      touch-action: none;
-      -webkit-user-select: none;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .controls-hint {
-      position: absolute;
-      bottom: 22px;
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      pointer-events: none;
-    }
-    .pass-btn {
-      position: absolute;
-      bottom: 72px;
-      right: 24px;
-      background: rgba(255,255,255,0.08);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 10px 18px;
-      border-radius: 8px;
-      cursor: pointer;
-      font-family: 'Space Mono', monospace;
-      font-size: 0.8rem;
-      transition: all 0.2s;
-    }
-    .pass-btn:hover { background: rgba(0,217,255,0.2); border-color: var(--accent); color: var(--accent); }
-    .overlay {
-      position: absolute;
-      inset: 0;
-      background: rgba(10, 10, 12, 0.92);
-      display: none;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 20;
-    }
-    .overlay.show { display: flex; }
-    .overlay h2 {
-      font-family: 'Space Mono', monospace;
-      font-size: 2rem;
-      color: var(--accent);
-      margin-bottom: 12px;
-    }
-    .overlay p { color: var(--text-muted); margin-bottom: 28px; }
-    button {
-      background: var(--accent);
-      border: none;
-      color: #0a0a0c;
-      padding: 14px 36px;
-      font-family: 'Space Mono', monospace;
-      font-weight: 700;
-      font-size: 1rem;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-    button:hover { background: #33e5ff; transform: scale(1.02); }
-    .sc-fab { left: 10px !important; right: auto !important; }
-    .control-panel {
-      pointer-events: auto;
-      display: flex;
-      gap: 14px;
-      align-items: flex-end;
-      background: rgba(10, 10, 12, 0.85);
-      backdrop-filter: blur(10px);
-      padding: 8px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-    }
-    .control-panel label {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      color: var(--text-muted);
-      font-size: 0.65rem;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      font-family: 'Space Mono', monospace;
-    }
-    .control-panel select {
-      background: #0f0f13;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 8px;
-      font-family: 'Space Mono', monospace;
-      font-size: 0.78rem;
-      outline: none;
-      cursor: pointer;
-    }
-    .control-panel select:focus { border-color: var(--accent); }
-    .control-panel select:disabled { opacity: 0.4; cursor: not-allowed; }
-    .ai-status {
-      position: absolute;
-      top: 72px;
-      left: 50%;
-      transform: translateX(-50%);
-      color: var(--accent);
-      font-family: 'Space Mono', monospace;
-      font-size: 0.72rem;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      pointer-events: none;
-      white-space: nowrap;
-    }
-    @media (max-width: 640px), (max-height: 520px) {
-      .game-header { top: 8px; padding: 0 8px; flex-direction: column; gap: 6px; align-items: center; }
-      .hud { gap: 12px; padding: 7px 12px; flex-wrap: wrap; justify-content: center; }
-      .hud .player { gap: 6px; font-size: 0.8rem; }
-      .hud .turn-indicator { gap: 6px; font-size: 0.68rem; }
-      .control-panel { gap: 8px; padding: 6px 10px; flex-wrap: wrap; justify-content: center; }
-      .control-panel label { font-size: 0.55rem; gap: 3px; }
-      .control-panel select { font-size: 16px; padding: 4px 6px; }
-      .ai-status { display: none; }
-      canvas { max-width: 96vw; max-height: calc(100dvh - 220px); }
-      .controls-hint { display: none; }
-      .pass-btn { bottom: 14px; right: 14px; padding: 12px 20px; font-size: 0.85rem; }
-      .overlay h2 { font-size: 1.5rem; }
-      .overlay p { margin-bottom: 20px; padding: 0 20px; text-align: center; }
-      button { padding: 12px 28px; }
-    }
-    @media (max-height: 520px) and (min-width: 560px) {
-      .game-header { flex-direction: row; align-items: flex-start; justify-content: center; gap: 10px; }
-      .hud { flex-wrap: nowrap; }
-      canvas { max-height: calc(100dvh - 120px); }
-    }
-  </style>
-</head>
-<body>
-  <div class="game-header">
-    <div class="hud">
-      <div class="player">Negras <span id="score-b">0</span></div>
-      <div class="turn-indicator"><div class="dot"></div><span id="turn-text">Turno: Negras</span></div>
-      <div class="player">Blancas <span id="score-w">0</span></div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Go | Sorry, My AI Did It Game Studio</title>
+    <style>
+      :root {
+        --bg: #0a0a0c;
+        --bg-card: #14141a;
+        --text: #f5f5f5;
+        --text-muted: #94a3b8;
+        --accent: #00d9ff;
+        --danger: #ff4757;
+        --border: #2a2a35;
+        --radius: 12px;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        background: #0a0a0c;
+        color: #f5f5f5;
+        font-family: 'Outfit', system-ui, sans-serif;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100vh;
+        height: 100dvh;
+      }
+      .game-header {
+        position: absolute;
+        top: 12px;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-between;
+        padding: 0 24px;
+        z-index: 10;
+        pointer-events: none;
+      }
+      .hud {
+        pointer-events: auto;
+        background: rgba(10, 10, 12, 0.85);
+        backdrop-filter: blur(10px);
+        padding: 10px 22px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        display: flex;
+        gap: 24px;
+        align-items: center;
+      }
+      .hud .player {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 600;
+        font-size: 0.95rem;
+      }
+      .hud .turn-indicator {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--accent);
+        font-weight: 700;
+        font-family: 'Space Mono', monospace;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+        animation: pulse 2s infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.4;
+        }
+      }
+      canvas {
+        background: #0f0f13;
+        border: 4px solid var(--border);
+        border-radius: 12px;
+        box-shadow: 0 0 60px rgba(0, 217, 255, 0.1);
+        cursor: crosshair;
+        max-width: 95vw;
+        max-height: 82vh;
+        max-height: 82dvh;
+        display: block;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .controls-hint {
+        position: absolute;
+        bottom: 22px;
+        color: var(--text-muted);
+        font-size: 0.85rem;
+        pointer-events: none;
+      }
+      .pass-btn {
+        position: absolute;
+        bottom: 72px;
+        right: 24px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 10px 18px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-family: 'Space Mono', monospace;
+        font-size: 0.8rem;
+        transition: all 0.2s;
+      }
+      .pass-btn:hover {
+        background: rgba(0, 217, 255, 0.2);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(10, 10, 12, 0.92);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 20;
+      }
+      .overlay.show {
+        display: flex;
+      }
+      .overlay h2 {
+        font-family: 'Space Mono', monospace;
+        font-size: 2rem;
+        color: var(--accent);
+        margin-bottom: 12px;
+      }
+      .overlay p {
+        color: var(--text-muted);
+        margin-bottom: 28px;
+      }
+      button {
+        background: var(--accent);
+        border: none;
+        color: #0a0a0c;
+        padding: 14px 36px;
+        font-family: 'Space Mono', monospace;
+        font-weight: 700;
+        font-size: 1rem;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      button:hover {
+        background: #33e5ff;
+        transform: scale(1.02);
+      }
+      .sc-fab {
+        left: 10px !important;
+        right: auto !important;
+      }
+      .control-panel {
+        pointer-events: auto;
+        display: flex;
+        gap: 14px;
+        align-items: flex-end;
+        background: rgba(10, 10, 12, 0.85);
+        backdrop-filter: blur(10px);
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+      }
+      .control-panel label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        color: var(--text-muted);
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        font-family: 'Space Mono', monospace;
+      }
+      .control-panel select {
+        background: #0f0f13;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 6px 8px;
+        font-family: 'Space Mono', monospace;
+        font-size: 0.78rem;
+        outline: none;
+        cursor: pointer;
+      }
+      .control-panel select:focus {
+        border-color: var(--accent);
+      }
+      .control-panel select:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .ai-status {
+        position: absolute;
+        top: 72px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: var(--accent);
+        font-family: 'Space Mono', monospace;
+        font-size: 0.72rem;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      @media (max-width: 640px), (max-height: 520px) {
+        .game-header {
+          top: 8px;
+          padding: 0 8px;
+          flex-direction: column;
+          gap: 6px;
+          align-items: center;
+        }
+        .hud {
+          gap: 12px;
+          padding: 7px 12px;
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+        .hud .player {
+          gap: 6px;
+          font-size: 0.8rem;
+        }
+        .hud .turn-indicator {
+          gap: 6px;
+          font-size: 0.68rem;
+        }
+        .control-panel {
+          gap: 8px;
+          padding: 6px 10px;
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+        .control-panel label {
+          font-size: 0.55rem;
+          gap: 3px;
+        }
+        .control-panel select {
+          font-size: 16px;
+          padding: 4px 6px;
+        }
+        .ai-status {
+          display: none;
+        }
+        canvas {
+          max-width: 96vw;
+          max-height: calc(100dvh - 220px);
+        }
+        .controls-hint {
+          display: none;
+        }
+        .pass-btn {
+          bottom: 14px;
+          right: 14px;
+          padding: 12px 20px;
+          font-size: 0.85rem;
+        }
+        .overlay h2 {
+          font-size: 1.5rem;
+        }
+        .overlay p {
+          margin-bottom: 20px;
+          padding: 0 20px;
+          text-align: center;
+        }
+        button {
+          padding: 12px 28px;
+        }
+      }
+      @media (max-height: 520px) and (min-width: 560px) {
+        .game-header {
+          flex-direction: row;
+          align-items: flex-start;
+          justify-content: center;
+          gap: 10px;
+        }
+        .hud {
+          flex-wrap: nowrap;
+        }
+        canvas {
+          max-height: calc(100dvh - 120px);
+        }
+      }
+    </style>
+    <link rel="stylesheet" href="../ui.css" />
+  </head>
+  <body>
+    <div class="game-header">
+      <div class="hud">
+        <div class="player">Negras <span id="score-b">0</span></div>
+        <div class="turn-indicator">
+          <div class="dot"></div>
+          <span id="turn-text">Turno: Negras</span>
+        </div>
+        <div class="player">Blancas <span id="score-w">0</span></div>
+      </div>
+      <div class="control-panel">
+        <label
+          >Modo
+          <select id="game-mode">
+            <option value="pvp">1 vs 1</option>
+            <option value="pve" selected>1 vs IA</option>
+            <option value="eve">IA vs IA</option>
+          </select>
+        </label>
+        <label
+          >Nivel IA
+          <select id="ai-level">
+            <option value="novice">Novato</option>
+            <option value="intermediate">Intermedio</option>
+            <option value="advanced" selected>Avanzado</option>
+            <option value="pro">Profesional</option>
+          </select>
+        </label>
+        <label
+          >Velocidad
+          <select id="ai-speed">
+            <option value="1200">Lenta</option>
+            <option value="500" selected>Normal</option>
+            <option value="150">Rápida</option>
+          </select>
+        </label>
+        <label
+          >Juegas con
+          <select id="player-color">
+            <option value="b" selected>Negras (empiezan)</option>
+            <option value="w">Blancas</option>
+          </select>
+        </label>
+      </div>
     </div>
-    <div class="control-panel">
-      <label>Modo
-        <select id="game-mode">
-          <option value="pvp">1 vs 1</option>
-          <option value="pve" selected>1 vs IA</option>
-          <option value="eve">IA vs IA</option>
-        </select>
-      </label>
-      <label>Nivel IA
-        <select id="ai-level">
-          <option value="novice">Novato</option>
-          <option value="intermediate">Intermedio</option>
-          <option value="advanced" selected>Avanzado</option>
-          <option value="pro">Profesional</option>
-        </select>
-      </label>
-      <label>Velocidad
-        <select id="ai-speed">
-          <option value="1200">Lenta</option>
-          <option value="500" selected>Normal</option>
-          <option value="150">Rápida</option>
-        </select>
-      </label>
-      <label>Juegas con
-        <select id="player-color">
-          <option value="b" selected>Negras (empiezan)</option>
-          <option value="w">Blancas</option>
-        </select>
-      </label>
+
+    <canvas id="board" width="540" height="540"></canvas>
+    <div class="ai-status" id="ai-status"></div>
+
+    <div class="controls-hint">
+      Clic en una intersección para colocar piedra. Rodea y captura piedras enemigas. Puntuación por
+      área, komi 7. Dos pases terminan la partida.
     </div>
-  </div>
+    <button class="pass-btn" id="btn-pass">Pasar turno</button>
 
-  <canvas id="board" width="540" height="540"></canvas>
-  <div class="ai-status" id="ai-status"></div>
+    <div id="overlay" class="overlay">
+      <h2 id="overlay-title">Fin de la partida</h2>
+      <p id="overlay-msg">¡Negras ganan por territorio!</p>
+      <button id="btn-restart">Jugar de nuevo</button>
+    </div>
 
-  <div class="controls-hint">Clic en una intersección para colocar piedra. Rodea y captura piedras enemigas. Puntuación por área, komi 7. Dos pases terminan la partida.</div>
-  <button class="pass-btn" id="btn-pass">Pasar turno</button>
-
-  <div id="overlay" class="overlay">
-    <h2 id="overlay-title">Fin de la partida</h2>
-    <p id="overlay-msg">¡Negras ganan por territorio!</p>
-    <button id="btn-restart">Jugar de nuevo</button>
-  </div>
-
-  <script src="../scores.js"></script>
-  <script src="engine.js"></script>
-  <script src="game.js"></script>
-</body>
+    <script src="../ui.js"></script>
+    <script src="../scores.js"></script>
+    <script src="engine.js"></script>
+    <script src="game.js"></script>
+  </body>
 </html>

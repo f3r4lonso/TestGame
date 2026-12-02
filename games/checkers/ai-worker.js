@@ -15,6 +15,6 @@ self.onmessage = async (e) => {
     }
     self.postMessage({ id, move });
   } catch (err) {
-    self.postMessage({ id, error: String(err && err.message || err) });
+    self.postMessage({ id, error: String((err && err.message) || err) });
   }
 };

@@ -62,9 +62,11 @@ no se puede mapear, lo reporta para ajustarlo a mano.
 ## Uso en web
 
 ```html
-<img src="assets/cards/pixel-wikimedia/oros_01.png"
-     alt="As de oros"
-     style="image-rendering: pixelated; width: 146px;">
+<img
+  src="assets/cards/pixel-wikimedia/oros_01.png"
+  alt="As de oros"
+  style="image-rendering: pixelated; width: 146px;"
+/>
 ```
 
 `image-rendering: pixelated` mantiene los píxeles nítidos al escalar.
@@ -90,7 +92,7 @@ no se puede mapear, lo reporta para ajustarlo a mano.
 
 Ver `assets/CREDITS.md`. Resumen:
 
-| Baraja | Licencia | Atribución | ShareAlike |
-|---|---|---|---|
-| `pixel-wikimedia` | CC BY-SA 3.0 | Sí | Sí (solo el arte) |
-| `jcanabal` | Gratis + crédito | Sí (comercial) | No |
+| Baraja            | Licencia         | Atribución     | ShareAlike        |
+| ----------------- | ---------------- | -------------- | ----------------- |
+| `pixel-wikimedia` | CC BY-SA 3.0     | Sí             | Sí (solo el arte) |
+| `jcanabal`        | Gratis + crédito | Sí (comercial) | No                |

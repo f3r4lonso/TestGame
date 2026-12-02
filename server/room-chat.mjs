@@ -13,7 +13,9 @@ export function createRoomChat(db, { readBody, reply, RequestError, games }) {
     WHERE game = ? AND room = ? ORDER BY id DESC LIMIT ?`);
   const last = db.prepare(`SELECT created FROM room_chat
     WHERE game = ? AND room = ? AND sender = ? ORDER BY id DESC LIMIT 1`);
-  const insert = db.prepare('INSERT INTO room_chat (game, room, sender, label, text, created) VALUES (?, ?, ?, ?, ?, ?)');
+  const insert = db.prepare(
+    'INSERT INTO room_chat (game, room, sender, label, text, created) VALUES (?, ?, ?, ?, ?, ?)',
+  );
   const prune = db.prepare(`DELETE FROM room_chat WHERE game = ? AND room = ? AND id < (
     SELECT id FROM room_chat WHERE game = ? AND room = ? ORDER BY id DESC LIMIT 1 OFFSET ?
   )`);
@@ -24,9 +26,11 @@ export function createRoomChat(db, { readBody, reply, RequestError, games }) {
     const [, game, room] = route;
     const authorize = games.get(game);
     if (!authorize) throw new RequestError(404, 'El chat no está disponible para este juego.');
-    if (req.method !== 'POST' && req.method !== 'GET') throw new RequestError(405, 'Método no permitido.');
+    if (req.method !== 'POST' && req.method !== 'GET')
+      throw new RequestError(405, 'Método no permitido.');
     const member = authorize(req, room);
-    if (!member) throw new RequestError(401, 'Solo los jugadores de esta sala pueden usar el chat.');
+    if (!member)
+      throw new RequestError(401, 'Solo los jugadores de esta sala pueden usar el chat.');
 
     if (req.method === 'POST') {
       const { text } = await readBody(req);
@@ -34,16 +38,23 @@ export function createRoomChat(db, { readBody, reply, RequestError, games }) {
         throw new RequestError(400, 'Escribe un mensaje de una sola línea.');
       }
       const clean = text.trim();
-      if (!clean || clean.length > maxLength) throw new RequestError(400, `Escribe entre 1 y ${maxLength} caracteres.`);
-      const now = Date.now(), previous = last.get(game, room, member.id);
-      if (previous && now - previous.created < 1000) throw new RequestError(429, 'Espera un segundo antes de enviar otro mensaje.');
+      if (!clean || clean.length > maxLength)
+        throw new RequestError(400, `Escribe entre 1 y ${maxLength} caracteres.`);
+      const now = Date.now(),
+        previous = last.get(game, room, member.id);
+      if (previous && now - previous.created < 1000)
+        throw new RequestError(429, 'Espera un segundo antes de enviar otro mensaje.');
       insert.run(game, room, member.id, member.label, clean, now);
       prune.run(game, room, game, room, limit - 1);
     }
 
-    const messages = recent.all(game, room, limit).reverse().map(({ sender, ...message }) => ({
-      ...message, mine: sender === member.id
-    }));
+    const messages = recent
+      .all(game, room, limit)
+      .reverse()
+      .map(({ sender, ...message }) => ({
+        ...message,
+        mine: sender === member.id,
+      }));
     return reply(res, req.method === 'POST' ? 201 : 200, { messages });
   };
 }

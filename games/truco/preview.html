@@ -1,165 +1,902 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Baraja española — Truco</title>
-<style>
-  :root{
-    --bg:#0d1117; --panel:#161b22; --ink:#e6edf3; --muted:#8b949e;
-    --gold:#e3b341; --red:#c9443a; --green:#2e7d32; --line:#30363d;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1b2431 0%,var(--bg) 55%);
-       color:var(--ink);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-  header{padding:32px 24px 12px;text-align:center}
-  h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.5px}
-  h1 span{color:var(--gold)}
-  .sub{color:var(--muted);margin:8px 0 0;font-size:14px}
-  .stats{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin-top:18px;font-size:13px;color:var(--muted)}
-  .stats b{color:var(--ink)}
-  .controls{position:sticky;top:0;z-index:5;background:rgba(13,17,23,.92);
-            backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
-            display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px}
-  button{background:var(--panel);color:var(--ink);border:1px solid var(--line);
-         border-radius:8px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer}
-  button:hover{border-color:var(--gold)}
-  button.on{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
-  main{max-width:1180px;margin:0 auto;padding:24px}
-  section{margin:28px 0 40px}
-  h2{font-size:16px;text-transform:uppercase;letter-spacing:2px;color:var(--gold);
-     border-bottom:1px solid var(--line);padding-bottom:8px;margin:0 0 16px}
-  .grid{display:flex;flex-wrap:wrap;gap:14px}
-  figure{margin:0;width:92px;text-align:center}
-  figure img{width:100%;image-rendering:pixelated;border-radius:6px;
-             box-shadow:0 6px 18px rgba(0,0,0,.45);transition:transform .12s ease}
-  figure:hover img{transform:translateY(-4px) scale(1.06)}
-  figcaption{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.2}
-  .tag{display:inline-block;margin-top:3px;font-size:10px;padding:1px 5px;border-radius:4px;
-       background:#21262d;color:var(--gold)}
-  .rank-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px}
-  .rank{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;
-        font-size:13px;display:flex;justify-content:space-between;gap:8px}
-  .rank b{color:var(--gold)}
-  footer{max-width:1180px;margin:0 auto;padding:24px;border-top:1px solid var(--line);
-         color:var(--muted);font-size:12px;line-height:1.7}
-  footer a{color:var(--gold)}
-  .note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--gold);
-        border-radius:8px;padding:12px 16px;color:var(--muted);font-size:13px;line-height:1.6}
-</style>
-</head>
-<body>
-<header>
-  <h1>Baraja española <span>· Truco</span></h1>
-  <p class="sub">Pixel art generado desde los originales de Wikimedia · CC BY-SA 3.0</p>
-  <div class="stats">
-    <div><b id="n-all">0</b> cartas</div>
-    <div><b>73×113</b> px</div>
-    <div><b>32</b> colores</div>
-    <div><b id="n-truco">0</b> en la baraja de Truco</div>
-  </div>
-</header>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Baraja española — Truco</title>
+    <style>
+      :root {
+        --bg: #0d1117;
+        --panel: #161b22;
+        --ink: #e6edf3;
+        --muted: #8b949e;
+        --gold: #e3b341;
+        --red: #c9443a;
+        --green: #2e7d32;
+        --line: #30363d;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: radial-gradient(1200px 600px at 50% -10%, #1b2431 0%, var(--bg) 55%);
+        color: var(--ink);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      header {
+        padding: 32px 24px 12px;
+        text-align: center;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(22px, 4vw, 38px);
+        letter-spacing: 0.5px;
+      }
+      h1 span {
+        color: var(--gold);
+      }
+      .sub {
+        color: var(--muted);
+        margin: 8px 0 0;
+        font-size: 14px;
+      }
+      .stats {
+        display: flex;
+        gap: 18px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 18px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .stats b {
+        color: var(--ink);
+      }
+      .controls {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: rgba(13, 17, 23, 0.92);
+        backdrop-filter: blur(8px);
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        flex-wrap: wrap;
+        padding: 12px;
+      }
+      button {
+        background: var(--panel);
+        color: var(--ink);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 14px;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--gold);
+      }
+      button.on {
+        background: var(--gold);
+        color: #111;
+        border-color: var(--gold);
+        font-weight: 700;
+      }
+      main {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      section {
+        margin: 28px 0 40px;
+      }
+      h2 {
+        font-size: 16px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: var(--gold);
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 8px;
+        margin: 0 0 16px;
+      }
+      .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+      figure {
+        margin: 0;
+        width: 92px;
+        text-align: center;
+      }
+      figure img {
+        width: 100%;
+        image-rendering: pixelated;
+        border-radius: 6px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+        transition: transform 0.12s ease;
+      }
+      figure:hover img {
+        transform: translateY(-4px) scale(1.06);
+      }
+      figcaption {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 6px;
+        line-height: 1.2;
+      }
+      .tag {
+        display: inline-block;
+        margin-top: 3px;
+        font-size: 10px;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: #21262d;
+        color: var(--gold);
+      }
+      .rank-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 8px;
+      }
+      .rank {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 13px;
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .rank b {
+        color: var(--gold);
+      }
+      footer {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 24px;
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.7;
+      }
+      footer a {
+        color: var(--gold);
+      }
+      .note {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--gold);
+        border-radius: 8px;
+        padding: 12px 16px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.6;
+      }
+    </style>
+    <link rel="stylesheet" href="../ui.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Baraja española <span>· Truco</span></h1>
+      <p class="sub">Pixel art generado desde los originales de Wikimedia · CC BY-SA 3.0</p>
+      <div class="stats">
+        <div><b id="n-all">0</b> cartas</div>
+        <div><b>73×113</b> px</div>
+        <div><b>32</b> colores</div>
+        <div><b id="n-truco">0</b> en la baraja de Truco</div>
+      </div>
+    </header>
 
-<div class="controls">
-  <button data-suit="all" class="on">Todos</button>
-  <button data-suit="oros">Oros</button>
-  <button data-suit="copas">Copas</button>
-  <button data-suit="espadas">Espadas</button>
-  <button data-suit="bastos">Bastos</button>
-  <button id="only-truco">Solo 40 de Truco</button>
-</div>
+    <div class="controls">
+      <button data-suit="all" class="on">Todos</button>
+      <button data-suit="oros">Oros</button>
+      <button data-suit="copas">Copas</button>
+      <button data-suit="espadas">Espadas</button>
+      <button data-suit="bastos">Bastos</button>
+      <button id="only-truco">Solo 40 de Truco</button>
+    </div>
 
-<main>
-  <section>
-    <h2>Cartas</h2>
-    <div class="grid" id="grid"></div>
-  </section>
+    <main>
+      <section>
+        <h2>Cartas</h2>
+        <div class="grid" id="grid"></div>
+      </section>
 
-  <section>
-    <h2>Orden de fuerza en Truco</h2>
-    <div class="rank-list" id="ranks"></div>
-  </section>
+      <section>
+        <h2>Orden de fuerza en Truco</h2>
+        <div class="rank-list" id="ranks"></div>
+      </section>
 
-  <section>
-    <h2>Nota</h2>
-    <p class="note">
-      Esta es la baraja <b>pixel-wikimedia</b> (CC BY-SA 3.0). La baraja de
-      <b>jcanabal</b> se importa aparte con <code>tools/import_jcanabal.py</code>
-      cuando descargues su ZIP desde itch.io.
-    </p>
-  </section>
-</main>
+      <section>
+        <h2>Nota</h2>
+        <p class="note">
+          Esta es la baraja <b>pixel-wikimedia</b> (CC BY-SA 3.0). La baraja de <b>jcanabal</b> se
+          importa aparte con <code>tools/import_jcanabal.py</code>
+          cuando descargues su ZIP desde itch.io.
+        </p>
+      </section>
+    </main>
 
-<footer>
-  <p><b>Arte:</b> «Baraja española completa» de Basquetteur, a partir del trabajo de
-  Germarquezm (Wikimedia Commons). Licencia
-  <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.
-  Modificaciones: recorte y pixelado a 73×113 px, paleta de 32 colores.</p>
-  <p><b>Baraja jcanabal:</b> «Spanish Deck - Pixel Art» de
-  <a href="https://jcanabal.itch.io/spanish-deck-pixel-art">jcanabal</a>.
-  Crédito obligatorio en proyectos comerciales.</p>
-</footer>
+    <footer>
+      <p>
+        <b>Arte:</b> «Baraja española completa» de Basquetteur, a partir del trabajo de Germarquezm
+        (Wikimedia Commons). Licencia
+        <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>. Modificaciones:
+        recorte y pixelado a 73×113 px, paleta de 32 colores.
+      </p>
+      <p>
+        <b>Baraja jcanabal:</b> «Spanish Deck - Pixel Art» de
+        <a href="https://jcanabal.itch.io/spanish-deck-pixel-art">jcanabal</a>. Crédito obligatorio
+        en proyectos comerciales.
+      </p>
+    </footer>
 
-<script>
-const DECK = {"name": "Baraja española 40/48 — pixel art", "source": {"title": "Baraja española completa", "authors": ["Basquetteur", "Germarquezm"], "via": "Wikimedia Commons", "license": "CC BY-SA 3.0", "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/", "url": "https://commons.wikimedia.org/wiki/File:Baraja_espa%C3%B1ola_completa.png", "modifications": "Recorte de la hoja original y reducción a 73x113 px con paleta de 32 colores."}, "suits": ["oros", "copas", "espadas", "bastos"], "ranks": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "trucoRanks": [1, 2, 3, 4, 5, 6, 7, 10, 11, 12], "cardSize": [73, 113], "spriteSheet": "cards/pixel-wikimedia/deck.png", "spriteSheetColumns": 12, "back": "cards/pixel-wikimedia/back.png", "cards": [{"id": "oros_01", "suit": "oros", "rank": 1, "rankName": "As", "label": "As de oros", "image": "cards/pixel-wikimedia/oros_01.png", "image4x": "cards/pixel-wikimedia@4x/oros_01.png", "inTrucoDeck": true, "trucoRank": 8, "envido": 1}, {"id": "oros_02", "suit": "oros", "rank": 2, "rankName": "2", "label": "2 de oros", "image": "cards/pixel-wikimedia/oros_02.png", "image4x": "cards/pixel-wikimedia@4x/oros_02.png", "inTrucoDeck": true, "trucoRank": 9, "envido": 2}, {"id": "oros_03", "suit": "oros", "rank": 3, "rankName": "3", "label": "3 de oros", "image": "cards/pixel-wikimedia/oros_03.png", "image4x": "cards/pixel-wikimedia@4x/oros_03.png", "inTrucoDeck": true, "trucoRank": 10, "envido": 3}, {"id": "oros_04", "suit": "oros", "rank": 4, "rankName": "4", "label": "4 de oros", "image": "cards/pixel-wikimedia/oros_04.png", "image4x": "cards/pixel-wikimedia@4x/oros_04.png", "inTrucoDeck": true, "trucoRank": 1, "envido": 4}, {"id": "oros_05", "suit": "oros", "rank": 5, "rankName": "5", "label": "5 de oros", "image": "cards/pixel-wikimedia/oros_05.png", "image4x": "cards/pixel-wikimedia@4x/oros_05.png", "inTrucoDeck": true, "trucoRank": 2, "envido": 5}, {"id": "oros_06", "suit": "oros", "rank": 6, "rankName": "6", "label": "6 de oros", "image": "cards/pixel-wikimedia/oros_06.png", "image4x": "cards/pixel-wikimedia@4x/oros_06.png", "inTrucoDeck": true, "trucoRank": 3, "envido": 6}, {"id": "oros_07", "suit": "oros", "rank": 7, "rankName": "7", "label": "7 de oros", "image": "cards/pixel-wikimedia/oros_07.png", "image4x": "cards/pixel-wikimedia@4x/oros_07.png", "inTrucoDeck": true, "trucoRank": 11, "envido": 7}, {"id": "oros_08", "suit": "oros", "rank": 8, "rankName": "8", "label": "8 de oros", "image": "cards/pixel-wikimedia/oros_08.png", "image4x": "cards/pixel-wikimedia@4x/oros_08.png", "inTrucoDeck": false, "trucoRank": 0, "envido": 0}, {"id": "oros_09", "suit": "oros", "rank": 9, "rankName": "9", "label": "9 de oros", "image": "cards/pixel-wikimedia/oros_09.png", "image4x": "cards/pixel-wikimedia@4x/oros_09.png", "inTrucoDeck": false, "trucoRank": 0, "envido": 0}, {"id": "oros_10", "suit": "oros", "rank": 10, "rankName": "Sota", "label": "Sota de oros", "image": "cards/pixel-wikimedia/oros_10.png", "image4x": "cards/pixel-wikimedia@4x/oros_10.png", "inTrucoDeck": true, "trucoRank": 5, "envido": 0}, {"id": "oros_11", "suit": "oros", "rank": 11, "rankName": "Caballo", "label": "Caballo de oros", "image": "cards/pixel-wikimedia/oros_11.png", "image4x": "cards/pixel-wikimedia@4x/oros_11.png", "inTrucoDeck": true, "trucoRank": 6, "envido": 0}, {"id": "oros_12", "suit": "oros", "rank": 12, "rankName": "Rey", "label": "Rey de oros", "image": "cards/pixel-wikimedia/oros_12.png", "image4x": "cards/pixel-wikimedia@4x/oros_12.png", "inTrucoDeck": true, "trucoRank": 7, "envido": 0}, {"id": "copas_01", "suit": "copas", "rank": 1, "rankName": "As", "label": "As de copas", "image": "cards/pixel-wikimedia/copas_01.png", "image4x": "cards/pixel-wikimedia@4x/copas_01.png", "inTrucoDeck": true, "trucoRank": 8, "envido": 1}, {"id": "copas_02", "suit": "copas", "rank": 2, "rankName": "2", "label": "2 de copas", "image": "cards/pixel-wikimedia/copas_02.png", "image4x": "cards/pixel-wikimedia@4x/copas_02.png", "inTrucoDeck": true, "trucoRank": 9, "envido": 2}, {"id": "copas_03", "suit": "copas", "rank": 3, "rankName": "3", "label": "3 de copas", "image": "cards/pixel-wikimedia/copas_03.png", "image4x": "cards/pixel-wikimedia@4x/copas_03.png", "inTrucoDeck": true, "trucoRank": 10, "envido": 3}, {"id": "copas_04", "suit": "copas", "rank": 4, "rankName": "4", "label": "4 de copas", "image": "cards/pixel-wikimedia/copas_04.png", "image4x": "cards/pixel-wikimedia@4x/copas_04.png", "inTrucoDeck": true, "trucoRank": 1, "envido": 4}, {"id": "copas_05", "suit": "copas", "rank": 5, "rankName": "5", "label": "5 de copas", "image": "cards/pixel-wikimedia/copas_05.png", "image4x": "cards/pixel-wikimedia@4x/copas_05.png", "inTrucoDeck": true, "trucoRank": 2, "envido": 5}, {"id": "copas_06", "suit": "copas", "rank": 6, "rankName": "6", "label": "6 de copas", "image": "cards/pixel-wikimedia/copas_06.png", "image4x": "cards/pixel-wikimedia@4x/copas_06.png", "inTrucoDeck": true, "trucoRank": 3, "envido": 6}, {"id": "copas_07", "suit": "copas", "rank": 7, "rankName": "7", "label": "7 de copas", "image": "cards/pixel-wikimedia/copas_07.png", "image4x": "cards/pixel-wikimedia@4x/copas_07.png", "inTrucoDeck": true, "trucoRank": 4, "envido": 7}, {"id": "copas_08", "suit": "copas", "rank": 8, "rankName": "8", "label": "8 de copas", "image": "cards/pixel-wikimedia/copas_08.png", "image4x": "cards/pixel-wikimedia@4x/copas_08.png", "inTrucoDeck": false, "trucoRank": 0, "envido": 0}, {"id": "copas_09", "suit": "copas", "rank": 9, "rankName": "9", "label": "9 de copas", "image": "cards/pixel-wikimedia/copas_09.png", "image4x": "cards/pixel-wikimedia@4x/copas_09.png", "inTrucoDeck": false, "trucoRank": 0, "envido": 0}, {"id": "copas_10", "suit": "copas", "rank": 10, "rankName": "Sota", "label": "Sota de copas", "image": "cards/pixel-wikimedia/copas_10.png", "image4x": "cards/pixel-wikimedia@4x/copas_10.png", "inTrucoDeck": true, "trucoRank": 5, "envido": 0}, {"id": "copas_11", "suit": "copas", "rank": 11, "rankName": "Caballo", "label": "Caballo de copas", "image": "cards/pixel-wikimedia/copas_11.png", "image4x": "cards/pixel-wikimedia@4x/copas_11.png", "inTrucoDeck": true, "trucoRank": 6, "envido": 0}, {"id": "copas_12", "suit": "copas", "rank": 12, "rankName": "Rey", "label": "Rey de copas", "image": "cards/pixel-wikimedia/copas_12.png", "image4x": "cards/pixel-wikimedia@4x/copas_12.png", "inTrucoDeck": true, "trucoRank": 7, "envido": 0}, {"id": "espadas_01", "suit": "espadas", "rank": 1, "rankName": "As", "label": "As de espadas", "image": "cards/pixel-wikimedia/espadas_01.png", "image4x": "cards/pixel-wikimedia@4x/espadas_01.png", "inTrucoDeck": true, "trucoRank": 14, "envido": 1}, {"id": "espadas_02", "suit": "espadas", "rank": 2, "rankName": "2", "label": "2 de espadas", "image": "cards/pixel-wikimedia/espadas_02.png", "image4x": "cards/pixel-wikimedia@4x/espadas_02.png", "inTrucoDeck": true, "trucoRank": 9, "envido": 2}, {"id": "espadas_03", "suit": "espadas", "rank": 3, "rankName": "3", "label": "3 de espadas", "image": "cards/pixel-wikimedia/espadas_03.png", "image4x": "cards/pixel-wikimedia@4x/espadas_03.png", "inTrucoDeck": true, "trucoRank": 10, "envido": 3}, {"id": "espadas_04", "suit": "espadas", "rank": 4, "rankName": "4", "label": "4 de espadas", "image": "cards/pixel-wikimedia/espadas_04.png", "image4x": "cards/pixel-wikimedia@4x/espadas_04.png", "inTrucoDeck": true, "trucoRank": 1, "envido": 4}, {"id": "espadas_05", "suit": "espadas", "rank": 5, "rankName": "5", "label": "5 de espadas", "image": "cards/pixel-wikimedia/espadas_05.png", "image4x": "cards/pixel-wikimedia@4x/espadas_05.png", "inTrucoDeck": true, "trucoRank": 2, "envido": 5}, {"id": "espadas_06", "suit": "espadas", "rank": 6, "rankName": "6", "label": "6 de espadas", "image": "cards/pixel-wikimedia/espadas_06.png", "image4x": "cards/pixel-wikimedia@4x/espadas_06.png", "inTrucoDeck": true, "trucoRank": 3, "envido": 6}, {"id": "espadas_07", "suit": "espadas", "rank": 7, "rankName": "7", "label": "7 de espadas", "image": "cards/pixel-wikimedia/espadas_07.png", "image4x": "cards/pixel-wikimedia@4x/espadas_07.png", "inTrucoDeck": true, "trucoRank": 12, "envido": 7}, {"id": "espadas_08", "suit": "espadas", "rank": 8, "rankName": "8", "label": "8 de espadas", "image": "cards/pixel-wikimedia/espadas_08.png", "image4x": "cards/pixel-wikimedia@4x/espadas_08.png", "inTrucoDeck": false, "trucoRank": 0, "envido": 0}, {"id": "espadas_09", "suit": "espadas", "rank": 9, "rankName": "9", "label": "9 de espadas", "image": "cards/pixel-wikimedia/espadas_09.png", "image4x": "cards/pixel-wikimedia@4x/espadas_09.png", "inTrucoDeck": false, "trucoRank": 0, "envido": 0}, {"id": "espadas_10", "suit": "espadas", "rank": 10, "rankName": "Sota", "label": "Sota de espadas", "image": "cards/pixel-wikimedia/espadas_10.png", "image4x": "cards/pixel-wikimedia@4x/espadas_10.png", "inTrucoDeck": true, "trucoRank": 5, "envido": 0}, {"id": "espadas_11", "suit": "espadas", "rank": 11, "rankName": "Caballo", "label": "Caballo de espadas", "image": "cards/pixel-wikimedia/espadas_11.png", "image4x": "cards/pixel-wikimedia@4x/espadas_11.png", "inTrucoDeck": true, "trucoRank": 6, "envido": 0}, {"id": "espadas_12", "suit": "espadas", "rank": 12, "rankName": "Rey", "label": "Rey de espadas", "image": "cards/pixel-wikimedia/espadas_12.png", "image4x": "cards/pixel-wikimedia@4x/espadas_12.png", "inTrucoDeck": true, "trucoRank": 7, "envido": 0}, {"id": "bastos_01", "suit": "bastos", "rank": 1, "rankName": "As", "label": "As de bastos", "image": "cards/pixel-wikimedia/bastos_01.png", "image4x": "cards/pixel-wikimedia@4x/bastos_01.png", "inTrucoDeck": true, "trucoRank": 13, "envido": 1}, {"id": "bastos_02", "suit": "bastos", "rank": 2, "rankName": "2", "label": "2 de bastos", "image": "cards/pixel-wikimedia/bastos_02.png", "image4x": "cards/pixel-wikimedia@4x/bastos_02.png", "inTrucoDeck": true, "trucoRank": 9, "envido": 2}, {"id": "bastos_03", "suit": "bastos", "rank": 3, "rankName": "3", "label": "3 de bastos", "image": "cards/pixel-wikimedia/bastos_03.png", "image4x": "cards/pixel-wikimedia@4x/bastos_03.png", "inTrucoDeck": true, "trucoRank": 10, "envido": 3}, {"id": "bastos_04", "suit": "bastos", "rank": 4, "rankName": "4", "label": "4 de bastos", "image": "cards/pixel-wikimedia/bastos_04.png", "image4x": "cards/pixel-wikimedia@4x/bastos_04.png", "inTrucoDeck": true, "trucoRank": 1, "envido": 4}, {"id": "bastos_05", "suit": "bastos", "rank": 5, "rankName": "5", "label": "5 de bastos", "image": "cards/pixel-wikimedia/bastos_05.png", "image4x": "cards/pixel-wikimedia@4x/bastos_05.png", "inTrucoDeck": true, "trucoRank": 2, "envido": 5}, {"id": "bastos_06", "suit": "bastos", "rank": 6, "rankName": "6", "label": "6 de bastos", "image": "cards/pixel-wikimedia/bastos_06.png", "image4x": "cards/pixel-wikimedia@4x/bastos_06.png", "inTrucoDeck": true, "trucoRank": 3, "envido": 6}, {"id": "bastos_07", "suit": "bastos", "rank": 7, "rankName": "7", "label": "7 de bastos", "image": "cards/pixel-wikimedia/bastos_07.png", "image4x": "cards/pixel-wikimedia@4x/bastos_07.png", "inTrucoDeck": true, "trucoRank": 4, "envido": 7}, {"id": "bastos_08", "suit": "bastos", "rank": 8, "rankName": "8", "label": "8 de bastos", "image": "cards/pixel-wikimedia/bastos_08.png", "image4x": "cards/pixel-wikimedia@4x/bastos_08.png", "inTrucoDeck": false, "trucoRank": 0, "envido": 0}, {"id": "bastos_09", "suit": "bastos", "rank": 9, "rankName": "9", "label": "9 de bastos", "image": "cards/pixel-wikimedia/bastos_09.png", "image4x": "cards/pixel-wikimedia@4x/bastos_09.png", "inTrucoDeck": false, "trucoRank": 0, "envido": 0}, {"id": "bastos_10", "suit": "bastos", "rank": 10, "rankName": "Sota", "label": "Sota de bastos", "image": "cards/pixel-wikimedia/bastos_10.png", "image4x": "cards/pixel-wikimedia@4x/bastos_10.png", "inTrucoDeck": true, "trucoRank": 5, "envido": 0}, {"id": "bastos_11", "suit": "bastos", "rank": 11, "rankName": "Caballo", "label": "Caballo de bastos", "image": "cards/pixel-wikimedia/bastos_11.png", "image4x": "cards/pixel-wikimedia@4x/bastos_11.png", "inTrucoDeck": true, "trucoRank": 6, "envido": 0}, {"id": "bastos_12", "suit": "bastos", "rank": 12, "rankName": "Rey", "label": "Rey de bastos", "image": "cards/pixel-wikimedia/bastos_12.png", "image4x": "cards/pixel-wikimedia@4x/bastos_12.png", "inTrucoDeck": true, "trucoRank": 7, "envido": 0}]};
-const SUITS = ["oros","copas","espadas","bastos"];
-const SUIT_LABEL = {oros:"Oros", copas:"Copas", espadas:"Espadas", bastos:"Bastos"};
-const RANK_LABEL = {1:"As",10:"Sota",11:"Caballo",12:"Rey"};
+    <script src="../ui.js"></script>
+    <script>
+      const DECK = {
+        name: 'Baraja española 40/48 — pixel art',
+        source: {
+          title: 'Baraja española completa',
+          authors: ['Basquetteur', 'Germarquezm'],
+          via: 'Wikimedia Commons',
+          license: 'CC BY-SA 3.0',
+          licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
+          url: 'https://commons.wikimedia.org/wiki/File:Baraja_espa%C3%B1ola_completa.png',
+          modifications:
+            'Recorte de la hoja original y reducción a 73x113 px con paleta de 32 colores.',
+        },
+        suits: ['oros', 'copas', 'espadas', 'bastos'],
+        ranks: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+        trucoRanks: [1, 2, 3, 4, 5, 6, 7, 10, 11, 12],
+        cardSize: [73, 113],
+        spriteSheet: 'cards/pixel-wikimedia/deck.png',
+        spriteSheetColumns: 12,
+        back: 'cards/pixel-wikimedia/back.png',
+        cards: [
+          {
+            id: 'oros_01',
+            suit: 'oros',
+            rank: 1,
+            rankName: 'As',
+            label: 'As de oros',
+            image: 'cards/pixel-wikimedia/oros_01.png',
+            image4x: 'cards/pixel-wikimedia@4x/oros_01.png',
+            inTrucoDeck: true,
+            trucoRank: 8,
+            envido: 1,
+          },
+          {
+            id: 'oros_02',
+            suit: 'oros',
+            rank: 2,
+            rankName: '2',
+            label: '2 de oros',
+            image: 'cards/pixel-wikimedia/oros_02.png',
+            image4x: 'cards/pixel-wikimedia@4x/oros_02.png',
+            inTrucoDeck: true,
+            trucoRank: 9,
+            envido: 2,
+          },
+          {
+            id: 'oros_03',
+            suit: 'oros',
+            rank: 3,
+            rankName: '3',
+            label: '3 de oros',
+            image: 'cards/pixel-wikimedia/oros_03.png',
+            image4x: 'cards/pixel-wikimedia@4x/oros_03.png',
+            inTrucoDeck: true,
+            trucoRank: 10,
+            envido: 3,
+          },
+          {
+            id: 'oros_04',
+            suit: 'oros',
+            rank: 4,
+            rankName: '4',
+            label: '4 de oros',
+            image: 'cards/pixel-wikimedia/oros_04.png',
+            image4x: 'cards/pixel-wikimedia@4x/oros_04.png',
+            inTrucoDeck: true,
+            trucoRank: 1,
+            envido: 4,
+          },
+          {
+            id: 'oros_05',
+            suit: 'oros',
+            rank: 5,
+            rankName: '5',
+            label: '5 de oros',
+            image: 'cards/pixel-wikimedia/oros_05.png',
+            image4x: 'cards/pixel-wikimedia@4x/oros_05.png',
+            inTrucoDeck: true,
+            trucoRank: 2,
+            envido: 5,
+          },
+          {
+            id: 'oros_06',
+            suit: 'oros',
+            rank: 6,
+            rankName: '6',
+            label: '6 de oros',
+            image: 'cards/pixel-wikimedia/oros_06.png',
+            image4x: 'cards/pixel-wikimedia@4x/oros_06.png',
+            inTrucoDeck: true,
+            trucoRank: 3,
+            envido: 6,
+          },
+          {
+            id: 'oros_07',
+            suit: 'oros',
+            rank: 7,
+            rankName: '7',
+            label: '7 de oros',
+            image: 'cards/pixel-wikimedia/oros_07.png',
+            image4x: 'cards/pixel-wikimedia@4x/oros_07.png',
+            inTrucoDeck: true,
+            trucoRank: 11,
+            envido: 7,
+          },
+          {
+            id: 'oros_08',
+            suit: 'oros',
+            rank: 8,
+            rankName: '8',
+            label: '8 de oros',
+            image: 'cards/pixel-wikimedia/oros_08.png',
+            image4x: 'cards/pixel-wikimedia@4x/oros_08.png',
+            inTrucoDeck: false,
+            trucoRank: 0,
+            envido: 0,
+          },
+          {
+            id: 'oros_09',
+            suit: 'oros',
+            rank: 9,
+            rankName: '9',
+            label: '9 de oros',
+            image: 'cards/pixel-wikimedia/oros_09.png',
+            image4x: 'cards/pixel-wikimedia@4x/oros_09.png',
+            inTrucoDeck: false,
+            trucoRank: 0,
+            envido: 0,
+          },
+          {
+            id: 'oros_10',
+            suit: 'oros',
+            rank: 10,
+            rankName: 'Sota',
+            label: 'Sota de oros',
+            image: 'cards/pixel-wikimedia/oros_10.png',
+            image4x: 'cards/pixel-wikimedia@4x/oros_10.png',
+            inTrucoDeck: true,
+            trucoRank: 5,
+            envido: 0,
+          },
+          {
+            id: 'oros_11',
+            suit: 'oros',
+            rank: 11,
+            rankName: 'Caballo',
+            label: 'Caballo de oros',
+            image: 'cards/pixel-wikimedia/oros_11.png',
+            image4x: 'cards/pixel-wikimedia@4x/oros_11.png',
+            inTrucoDeck: true,
+            trucoRank: 6,
+            envido: 0,
+          },
+          {
+            id: 'oros_12',
+            suit: 'oros',
+            rank: 12,
+            rankName: 'Rey',
+            label: 'Rey de oros',
+            image: 'cards/pixel-wikimedia/oros_12.png',
+            image4x: 'cards/pixel-wikimedia@4x/oros_12.png',
+            inTrucoDeck: true,
+            trucoRank: 7,
+            envido: 0,
+          },
+          {
+            id: 'copas_01',
+            suit: 'copas',
+            rank: 1,
+            rankName: 'As',
+            label: 'As de copas',
+            image: 'cards/pixel-wikimedia/copas_01.png',
+            image4x: 'cards/pixel-wikimedia@4x/copas_01.png',
+            inTrucoDeck: true,
+            trucoRank: 8,
+            envido: 1,
+          },
+          {
+            id: 'copas_02',
+            suit: 'copas',
+            rank: 2,
+            rankName: '2',
+            label: '2 de copas',
+            image: 'cards/pixel-wikimedia/copas_02.png',
+            image4x: 'cards/pixel-wikimedia@4x/copas_02.png',
+            inTrucoDeck: true,
+            trucoRank: 9,
+            envido: 2,
+          },
+          {
+            id: 'copas_03',
+            suit: 'copas',
+            rank: 3,
+            rankName: '3',
+            label: '3 de copas',
+            image: 'cards/pixel-wikimedia/copas_03.png',
+            image4x: 'cards/pixel-wikimedia@4x/copas_03.png',
+            inTrucoDeck: true,
+            trucoRank: 10,
+            envido: 3,
+          },
+          {
+            id: 'copas_04',
+            suit: 'copas',
+            rank: 4,
+            rankName: '4',
+            label: '4 de copas',
+            image: 'cards/pixel-wikimedia/copas_04.png',
+            image4x: 'cards/pixel-wikimedia@4x/copas_04.png',
+            inTrucoDeck: true,
+            trucoRank: 1,
+            envido: 4,
+          },
+          {
+            id: 'copas_05',
+            suit: 'copas',
+            rank: 5,
+            rankName: '5',
+            label: '5 de copas',
+            image: 'cards/pixel-wikimedia/copas_05.png',
+            image4x: 'cards/pixel-wikimedia@4x/copas_05.png',
+            inTrucoDeck: true,
+            trucoRank: 2,
+            envido: 5,
+          },
+          {
+            id: 'copas_06',
+            suit: 'copas',
+            rank: 6,
+            rankName: '6',
+            label: '6 de copas',
+            image: 'cards/pixel-wikimedia/copas_06.png',
+            image4x: 'cards/pixel-wikimedia@4x/copas_06.png',
+            inTrucoDeck: true,
+            trucoRank: 3,
+            envido: 6,
+          },
+          {
+            id: 'copas_07',
+            suit: 'copas',
+            rank: 7,
+            rankName: '7',
+            label: '7 de copas',
+            image: 'cards/pixel-wikimedia/copas_07.png',
+            image4x: 'cards/pixel-wikimedia@4x/copas_07.png',
+            inTrucoDeck: true,
+            trucoRank: 4,
+            envido: 7,
+          },
+          {
+            id: 'copas_08',
+            suit: 'copas',
+            rank: 8,
+            rankName: '8',
+            label: '8 de copas',
+            image: 'cards/pixel-wikimedia/copas_08.png',
+            image4x: 'cards/pixel-wikimedia@4x/copas_08.png',
+            inTrucoDeck: false,
+            trucoRank: 0,
+            envido: 0,
+          },
+          {
+            id: 'copas_09',
+            suit: 'copas',
+            rank: 9,
+            rankName: '9',
+            label: '9 de copas',
+            image: 'cards/pixel-wikimedia/copas_09.png',
+            image4x: 'cards/pixel-wikimedia@4x/copas_09.png',
+            inTrucoDeck: false,
+            trucoRank: 0,
+            envido: 0,
+          },
+          {
+            id: 'copas_10',
+            suit: 'copas',
+            rank: 10,
+            rankName: 'Sota',
+            label: 'Sota de copas',
+            image: 'cards/pixel-wikimedia/copas_10.png',
+            image4x: 'cards/pixel-wikimedia@4x/copas_10.png',
+            inTrucoDeck: true,
+            trucoRank: 5,
+            envido: 0,
+          },
+          {
+            id: 'copas_11',
+            suit: 'copas',
+            rank: 11,
+            rankName: 'Caballo',
+            label: 'Caballo de copas',
+            image: 'cards/pixel-wikimedia/copas_11.png',
+            image4x: 'cards/pixel-wikimedia@4x/copas_11.png',
+            inTrucoDeck: true,
+            trucoRank: 6,
+            envido: 0,
+          },
+          {
+            id: 'copas_12',
+            suit: 'copas',
+            rank: 12,
+            rankName: 'Rey',
+            label: 'Rey de copas',
+            image: 'cards/pixel-wikimedia/copas_12.png',
+            image4x: 'cards/pixel-wikimedia@4x/copas_12.png',
+            inTrucoDeck: true,
+            trucoRank: 7,
+            envido: 0,
+          },
+          {
+            id: 'espadas_01',
+            suit: 'espadas',
+            rank: 1,
+            rankName: 'As',
+            label: 'As de espadas',
+            image: 'cards/pixel-wikimedia/espadas_01.png',
+            image4x: 'cards/pixel-wikimedia@4x/espadas_01.png',
+            inTrucoDeck: true,
+            trucoRank: 14,
+            envido: 1,
+          },
+          {
+            id: 'espadas_02',
+            suit: 'espadas',
+            rank: 2,
+            rankName: '2',
+            label: '2 de espadas',
+            image: 'cards/pixel-wikimedia/espadas_02.png',
+            image4x: 'cards/pixel-wikimedia@4x/espadas_02.png',
+            inTrucoDeck: true,
+            trucoRank: 9,
+            envido: 2,
+          },
+          {
+            id: 'espadas_03',
+            suit: 'espadas',
+            rank: 3,
+            rankName: '3',
+            label: '3 de espadas',
+            image: 'cards/pixel-wikimedia/espadas_03.png',
+            image4x: 'cards/pixel-wikimedia@4x/espadas_03.png',
+            inTrucoDeck: true,
+            trucoRank: 10,
+            envido: 3,
+          },
+          {
+            id: 'espadas_04',
+            suit: 'espadas',
+            rank: 4,
+            rankName: '4',
+            label: '4 de espadas',
+            image: 'cards/pixel-wikimedia/espadas_04.png',
+            image4x: 'cards/pixel-wikimedia@4x/espadas_04.png',
+            inTrucoDeck: true,
+            trucoRank: 1,
+            envido: 4,
+          },
+          {
+            id: 'espadas_05',
+            suit: 'espadas',
+            rank: 5,
+            rankName: '5',
+            label: '5 de espadas',
+            image: 'cards/pixel-wikimedia/espadas_05.png',
+            image4x: 'cards/pixel-wikimedia@4x/espadas_05.png',
+            inTrucoDeck: true,
+            trucoRank: 2,
+            envido: 5,
+          },
+          {
+            id: 'espadas_06',
+            suit: 'espadas',
+            rank: 6,
+            rankName: '6',
+            label: '6 de espadas',
+            image: 'cards/pixel-wikimedia/espadas_06.png',
+            image4x: 'cards/pixel-wikimedia@4x/espadas_06.png',
+            inTrucoDeck: true,
+            trucoRank: 3,
+            envido: 6,
+          },
+          {
+            id: 'espadas_07',
+            suit: 'espadas',
+            rank: 7,
+            rankName: '7',
+            label: '7 de espadas',
+            image: 'cards/pixel-wikimedia/espadas_07.png',
+            image4x: 'cards/pixel-wikimedia@4x/espadas_07.png',
+            inTrucoDeck: true,
+            trucoRank: 12,
+            envido: 7,
+          },
+          {
+            id: 'espadas_08',
+            suit: 'espadas',
+            rank: 8,
+            rankName: '8',
+            label: '8 de espadas',
+            image: 'cards/pixel-wikimedia/espadas_08.png',
+            image4x: 'cards/pixel-wikimedia@4x/espadas_08.png',
+            inTrucoDeck: false,
+            trucoRank: 0,
+            envido: 0,
+          },
+          {
+            id: 'espadas_09',
+            suit: 'espadas',
+            rank: 9,
+            rankName: '9',
+            label: '9 de espadas',
+            image: 'cards/pixel-wikimedia/espadas_09.png',
+            image4x: 'cards/pixel-wikimedia@4x/espadas_09.png',
+            inTrucoDeck: false,
+            trucoRank: 0,
+            envido: 0,
+          },
+          {
+            id: 'espadas_10',
+            suit: 'espadas',
+            rank: 10,
+            rankName: 'Sota',
+            label: 'Sota de espadas',
+            image: 'cards/pixel-wikimedia/espadas_10.png',
+            image4x: 'cards/pixel-wikimedia@4x/espadas_10.png',
+            inTrucoDeck: true,
+            trucoRank: 5,
+            envido: 0,
+          },
+          {
+            id: 'espadas_11',
+            suit: 'espadas',
+            rank: 11,
+            rankName: 'Caballo',
+            label: 'Caballo de espadas',
+            image: 'cards/pixel-wikimedia/espadas_11.png',
+            image4x: 'cards/pixel-wikimedia@4x/espadas_11.png',
+            inTrucoDeck: true,
+            trucoRank: 6,
+            envido: 0,
+          },
+          {
+            id: 'espadas_12',
+            suit: 'espadas',
+            rank: 12,
+            rankName: 'Rey',
+            label: 'Rey de espadas',
+            image: 'cards/pixel-wikimedia/espadas_12.png',
+            image4x: 'cards/pixel-wikimedia@4x/espadas_12.png',
+            inTrucoDeck: true,
+            trucoRank: 7,
+            envido: 0,
+          },
+          {
+            id: 'bastos_01',
+            suit: 'bastos',
+            rank: 1,
+            rankName: 'As',
+            label: 'As de bastos',
+            image: 'cards/pixel-wikimedia/bastos_01.png',
+            image4x: 'cards/pixel-wikimedia@4x/bastos_01.png',
+            inTrucoDeck: true,
+            trucoRank: 13,
+            envido: 1,
+          },
+          {
+            id: 'bastos_02',
+            suit: 'bastos',
+            rank: 2,
+            rankName: '2',
+            label: '2 de bastos',
+            image: 'cards/pixel-wikimedia/bastos_02.png',
+            image4x: 'cards/pixel-wikimedia@4x/bastos_02.png',
+            inTrucoDeck: true,
+            trucoRank: 9,
+            envido: 2,
+          },
+          {
+            id: 'bastos_03',
+            suit: 'bastos',
+            rank: 3,
+            rankName: '3',
+            label: '3 de bastos',
+            image: 'cards/pixel-wikimedia/bastos_03.png',
+            image4x: 'cards/pixel-wikimedia@4x/bastos_03.png',
+            inTrucoDeck: true,
+            trucoRank: 10,
+            envido: 3,
+          },
+          {
+            id: 'bastos_04',
+            suit: 'bastos',
+            rank: 4,
+            rankName: '4',
+            label: '4 de bastos',
+            image: 'cards/pixel-wikimedia/bastos_04.png',
+            image4x: 'cards/pixel-wikimedia@4x/bastos_04.png',
+            inTrucoDeck: true,
+            trucoRank: 1,
+            envido: 4,
+          },
+          {
+            id: 'bastos_05',
+            suit: 'bastos',
+            rank: 5,
+            rankName: '5',
+            label: '5 de bastos',
+            image: 'cards/pixel-wikimedia/bastos_05.png',
+            image4x: 'cards/pixel-wikimedia@4x/bastos_05.png',
+            inTrucoDeck: true,
+            trucoRank: 2,
+            envido: 5,
+          },
+          {
+            id: 'bastos_06',
+            suit: 'bastos',
+            rank: 6,
+            rankName: '6',
+            label: '6 de bastos',
+            image: 'cards/pixel-wikimedia/bastos_06.png',
+            image4x: 'cards/pixel-wikimedia@4x/bastos_06.png',
+            inTrucoDeck: true,
+            trucoRank: 3,
+            envido: 6,
+          },
+          {
+            id: 'bastos_07',
+            suit: 'bastos',
+            rank: 7,
+            rankName: '7',
+            label: '7 de bastos',
+            image: 'cards/pixel-wikimedia/bastos_07.png',
+            image4x: 'cards/pixel-wikimedia@4x/bastos_07.png',
+            inTrucoDeck: true,
+            trucoRank: 4,
+            envido: 7,
+          },
+          {
+            id: 'bastos_08',
+            suit: 'bastos',
+            rank: 8,
+            rankName: '8',
+            label: '8 de bastos',
+            image: 'cards/pixel-wikimedia/bastos_08.png',
+            image4x: 'cards/pixel-wikimedia@4x/bastos_08.png',
+            inTrucoDeck: false,
+            trucoRank: 0,
+            envido: 0,
+          },
+          {
+            id: 'bastos_09',
+            suit: 'bastos',
+            rank: 9,
+            rankName: '9',
+            label: '9 de bastos',
+            image: 'cards/pixel-wikimedia/bastos_09.png',
+            image4x: 'cards/pixel-wikimedia@4x/bastos_09.png',
+            inTrucoDeck: false,
+            trucoRank: 0,
+            envido: 0,
+          },
+          {
+            id: 'bastos_10',
+            suit: 'bastos',
+            rank: 10,
+            rankName: 'Sota',
+            label: 'Sota de bastos',
+            image: 'cards/pixel-wikimedia/bastos_10.png',
+            image4x: 'cards/pixel-wikimedia@4x/bastos_10.png',
+            inTrucoDeck: true,
+            trucoRank: 5,
+            envido: 0,
+          },
+          {
+            id: 'bastos_11',
+            suit: 'bastos',
+            rank: 11,
+            rankName: 'Caballo',
+            label: 'Caballo de bastos',
+            image: 'cards/pixel-wikimedia/bastos_11.png',
+            image4x: 'cards/pixel-wikimedia@4x/bastos_11.png',
+            inTrucoDeck: true,
+            trucoRank: 6,
+            envido: 0,
+          },
+          {
+            id: 'bastos_12',
+            suit: 'bastos',
+            rank: 12,
+            rankName: 'Rey',
+            label: 'Rey de bastos',
+            image: 'cards/pixel-wikimedia/bastos_12.png',
+            image4x: 'cards/pixel-wikimedia@4x/bastos_12.png',
+            inTrucoDeck: true,
+            trucoRank: 7,
+            envido: 0,
+          },
+        ],
+      };
+      const SUITS = ['oros', 'copas', 'espadas', 'bastos'];
+      const SUIT_LABEL = { oros: 'Oros', copas: 'Copas', espadas: 'Espadas', bastos: 'Bastos' };
+      const RANK_LABEL = { 1: 'As', 10: 'Sota', 11: 'Caballo', 12: 'Rey' };
 
-const grid = document.getElementById("grid");
-const ranksEl = document.getElementById("ranks");
-let suitFilter = "all";
-let onlyTruco = false;
+      const grid = document.getElementById('grid');
+      const ranksEl = document.getElementById('ranks');
+      let suitFilter = 'all';
+      let onlyTruco = false;
 
-function labelFor(c){
-  const r = RANK_LABEL[c.rank] || c.rank;
-  return `${r} de ${c.suit}`;
-}
+      function labelFor(c) {
+        const r = RANK_LABEL[c.rank] || c.rank;
+        return `${r} de ${c.suit}`;
+      }
 
-function render(){
-  grid.innerHTML = "";
-  const visible = DECK.cards.filter(c =>
-    (suitFilter === "all" || c.suit === suitFilter) &&
-    (!onlyTruco || c.inTrucoDeck)
-  );
-  for(const c of visible){
-    const fig = document.createElement("figure");
-    fig.innerHTML = `<img loading="lazy" src="assets/${c.image}" alt="${labelFor(c)}">
-      <figcaption>${labelFor(c)}<br><span class="tag">Truco: ${c.trucoRank || "—"}</span></figcaption>`;
-    grid.appendChild(fig);
-  }
-  document.getElementById("n-all").textContent = DECK.cards.length;
-  document.getElementById("n-truco").textContent = DECK.cards.filter(c=>c.inTrucoDeck).length;
-}
+      function render() {
+        grid.innerHTML = '';
+        const visible = DECK.cards.filter(
+          (c) => (suitFilter === 'all' || c.suit === suitFilter) && (!onlyTruco || c.inTrucoDeck),
+        );
+        for (const c of visible) {
+          const fig = document.createElement('figure');
+          fig.innerHTML = `<img loading="lazy" src="assets/${c.image}" alt="${labelFor(c)}">
+      <figcaption>${labelFor(c)}<br><span class="tag">Truco: ${c.trucoRank || '—'}</span></figcaption>`;
+          grid.appendChild(fig);
+        }
+        document.getElementById('n-all').textContent = DECK.cards.length;
+        document.getElementById('n-truco').textContent = DECK.cards.filter(
+          (c) => c.inTrucoDeck,
+        ).length;
+      }
 
-function renderRanks(){
-  const groups = {};
-  for(const c of DECK.cards){
-    if(!c.inTrucoDeck || !c.trucoRank) continue;
-    (groups[c.trucoRank] ||= []).push(labelFor(c));
-  }
-  const keys = Object.keys(groups).map(Number).sort((a,b)=>b-a);
-  ranksEl.innerHTML = keys.map(k =>
-    `<div class="rank"><span>${groups[k].join(" / ")}</span><b>${k}</b></div>`
-  ).join("");
-}
+      function renderRanks() {
+        const groups = {};
+        for (const c of DECK.cards) {
+          if (!c.inTrucoDeck || !c.trucoRank) continue;
+          (groups[c.trucoRank] ||= []).push(labelFor(c));
+        }
+        const keys = Object.keys(groups)
+          .map(Number)
+          .sort((a, b) => b - a);
+        ranksEl.innerHTML = keys
+          .map((k) => `<div class="rank"><span>${groups[k].join(' / ')}</span><b>${k}</b></div>`)
+          .join('');
+      }
 
-document.querySelectorAll("[data-suit]").forEach(btn=>{
-  btn.addEventListener("click",()=>{
-    document.querySelectorAll("[data-suit]").forEach(b=>b.classList.remove("on"));
-    btn.classList.add("on");
-    suitFilter = btn.dataset.suit;
-    render();
-  });
-});
-document.getElementById("only-truco").addEventListener("click",e=>{
-  onlyTruco = !onlyTruco;
-  e.currentTarget.classList.toggle("on", onlyTruco);
-  render();
-});
+      document.querySelectorAll('[data-suit]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-suit]').forEach((b) => b.classList.remove('on'));
+          btn.classList.add('on');
+          suitFilter = btn.dataset.suit;
+          render();
+        });
+      });
+      document.getElementById('only-truco').addEventListener('click', (e) => {
+        onlyTruco = !onlyTruco;
+        e.currentTarget.classList.toggle('on', onlyTruco);
+        render();
+      });
 
-render();
-renderRanks();
-</script>
-</body>
+      render();
+      renderRanks();
+    </script>
+  </body>
 </html>

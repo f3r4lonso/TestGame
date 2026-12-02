@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sala de control · Equipo de agentes</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>Sala de control <span>equipo de juegos</span></h1>
+      <div id="conn" class="conn" data-state="connecting" role="status">conectando…</div>
+    </header>
+
+    <main class="layout">
+      <aside class="side" aria-label="Equipo y sesiones">
+        <section>
+          <h2>Equipo</h2>
+          <ul id="team" class="team"></ul>
+        </section>
+        <section class="grow">
+          <div class="row">
+            <h2>Sesiones</h2>
+            <button id="new-session" type="button" class="ghost">+ Nueva</button>
+          </div>
+          <ul id="sessions" class="sessions"></ul>
+        </section>
+      </aside>
+
+      <section class="chat" aria-label="Conversación">
+        <div id="chat-head" class="chat-head">
+          <strong id="chat-title">Elige o crea una sesión</strong>
+          <span id="chat-agent" class="tag"></span>
+          <span id="chat-state" class="state" data-state="idle"></span>
+        </div>
+        <div id="log" class="log" aria-live="polite">
+          <p class="empty">
+            Habla con <b>game-lead</b>: él reparte el trabajo al resto del equipo.
+          </p>
+        </div>
+        <form id="composer" class="composer" autocomplete="off">
+          <label class="sr" for="agent-pick">Agente</label>
+          <select id="agent-pick" title="Agente con el que hablar"></select>
+          <label class="sr" for="prompt">Mensaje</label>
+          <textarea
+            id="prompt"
+            rows="2"
+            placeholder="Escribe una petición… (Enter envía, Mayús+Enter salto de línea)"
+          ></textarea>
+          <button id="send" type="submit">Enviar</button>
+          <button id="stop" type="button" class="danger" hidden>Detener</button>
+        </form>
+      </section>
+
+      <aside class="feed" aria-label="Actividad">
+        <section id="perm-box" hidden>
+          <h2>Pide permiso</h2>
+          <ul id="perms" class="perms"></ul>
+        </section>
+        <section class="grow">
+          <div class="row">
+            <h2>Actividad en vivo</h2>
+            <button id="clear-feed" type="button" class="ghost">Limpiar</button>
+          </div>
+          <ol id="activity" class="activity"></ol>
+        </section>
+      </aside>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

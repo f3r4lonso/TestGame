@@ -3,8 +3,12 @@
 /playwright-report/
 /test-results/
 /blob-report/
+# Capturas generadas por el playtest (los documentos de reports/ sí se versionan)
+/reports/screenshots/
 .env
 .env.*
 *.log
 .DS_Store
 Thumbs.db
+/.superpowers/
+/.playwright-mcp/

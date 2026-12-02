@@ -15,10 +15,18 @@ export function mountRoomChat(container, { request, game, room }) {
       <button type="submit">Enviar</button>
     </form>
     <p class="room-chat__status" role="status"></p>`;
-  const find = sel => container.querySelector(sel);
-  const log = find('div[role="log"]'), list = find('ol'), form = find('form');
-  const input = find('input'), send = find('button'), feedback = find('[role="status"]');
-  let latest = 0, closed = false, sending = false, timer, errorSource;
+  const find = (sel) => container.querySelector(sel);
+  const log = find('div[role="log"]'),
+    list = find('ol'),
+    form = find('form');
+  const input = find('input'),
+    send = find('button'),
+    feedback = find('[role="status"]');
+  let latest = 0,
+    closed = false,
+    sending = false,
+    timer,
+    errorSource;
   const say = (text, source) => {
     if (feedback.textContent !== text) feedback.textContent = text;
     errorSource = source;
@@ -29,7 +37,8 @@ export function mountRoomChat(container, { request, game, room }) {
     const lastId = messages.at(-1)?.id ?? 0;
     if (lastId <= latest) return;
     const follow = latest === 0 || log.scrollHeight - log.clientHeight - log.scrollTop < 36;
-    const previousTop = log.scrollTop, previousHeight = log.scrollHeight;
+    const previousTop = log.scrollTop,
+      previousHeight = log.scrollHeight;
     const firstId = messages[0].id;
     let removed = false;
     while (list.firstElementChild && Number(list.firstElementChild.dataset.id) < firstId) {
@@ -61,15 +70,21 @@ export function mountRoomChat(container, { request, game, room }) {
       display(await request(path));
       if (!closed && errorSource === 'sync') say('');
     } catch (e) {
-      if (!closed && errorSource !== 'send') say(e.status ? e.message : 'Chat desconectado. Intentando reconectar…', 'sync');
-    } finally { if (!closed) timer = setTimeout(refresh, document.hidden ? 6000 : 1800); }
+      if (!closed && errorSource !== 'send')
+        say(e.status ? e.message : 'Chat desconectado. Intentando reconectar…', 'sync');
+    } finally {
+      if (!closed) timer = setTimeout(refresh, document.hidden ? 6000 : 1800);
+    }
   }
 
-  form.onsubmit = async event => {
+  form.onsubmit = async (event) => {
     event.preventDefault();
-    const draft = input.value, text = draft.trim();
+    const draft = input.value,
+      text = draft.trim();
     if (closed || sending || !text) return;
-    sending = true; send.disabled = true; say('');
+    sending = true;
+    send.disabled = true;
+    say('');
     try {
       display(await request(path, 'POST', { text }));
       if (!closed) {
@@ -78,12 +93,16 @@ export function mountRoomChat(container, { request, game, room }) {
       }
     } catch (e) {
       if (!closed) say(e.status ? e.message : 'No se pudo confirmar el envío.', 'send');
-    } finally { sending = false; send.disabled = false; }
+    } finally {
+      sending = false;
+      send.disabled = false;
+    }
   };
   refresh();
 
   return () => {
-    closed = true; clearTimeout(timer);
+    closed = true;
+    clearTimeout(timer);
     form.onsubmit = null;
     container.replaceChildren();
   };

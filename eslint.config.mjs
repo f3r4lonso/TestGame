@@ -8,6 +8,8 @@ export default [
       'node_modules/**',
       'pokedex/**', // tiene su propia configuración de ESLint
       'games/vendor/**', // código de terceros
+      'games/truco/assets/**', // cartas e imágenes (assets)
+      'games/truco/data/**', // datos generados por las herramientas de truco
       'server/data/**',
       'playwright-report/**',
       'test-results/**',
@@ -39,7 +41,9 @@ export default [
   {
     // Web Worker de la IA de Go
     files: ['games/**/ai-worker.js'],
-    languageOptions: { globals: { ...globals.worker, GoEngine: 'readonly', RapidDraughts: 'readonly' } },
+    languageOptions: {
+      globals: { ...globals.worker, GoEngine: 'readonly', RapidDraughts: 'readonly' },
+    },
   },
   {
     // Cliente del chat: módulo ES
@@ -47,8 +51,17 @@ export default [
     languageOptions: { sourceType: 'module' },
   },
   {
+    // Interfaz del dashboard: módulo ES del navegador
+    files: ['dashboard/public/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: { ...globals.browser },
+    },
+  },
+  {
     // Servidor y tests: Node con módulos ES
-    files: ['server/**/*.mjs', 'tests/**/*.mjs', '*.config.mjs'],
+    files: ['server/**/*.mjs', 'dashboard/*.mjs', 'tests/**/*.mjs', '*.config.mjs'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module',

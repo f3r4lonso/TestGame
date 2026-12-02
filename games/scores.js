@@ -5,25 +5,50 @@
   const NAME_KEY = 'sma_player_name';
   const MAX_KEEP = 50;
 
-  function safeGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
-  function safeSet(key, val) { try { localStorage.setItem(key, val); return true; } catch (e) { return false; } }
+  function safeGet(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch (e) {
+      return null;
+    }
+  }
+  function safeSet(key, val) {
+    try {
+      localStorage.setItem(key, val);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
 
   function load(game) {
     try {
       const arr = JSON.parse(safeGet(PREFIX + game) || '[]');
-      return Array.isArray(arr) ? arr.filter(e => e && typeof e.score === 'number') : [];
-    } catch (e) { return []; }
+      return Array.isArray(arr) ? arr.filter((e) => e && typeof e.score === 'number') : [];
+    } catch (e) {
+      return [];
+    }
   }
 
   function sorted(list) {
     return list.slice().sort((a, b) => b.score - a.score || a.date - b.date);
   }
 
-  function top(game, n) { return sorted(load(game)).slice(0, n || 10); }
+  function top(game, n) {
+    return sorted(load(game)).slice(0, n || 10);
+  }
 
   function add(game, name, score, note) {
-    const clean = String(name || '').trim().slice(0, 14) || 'Anonimo';
-    const entry = { name: clean, score: Math.max(0, Math.round(score)), note: note || '', date: Date.now() };
+    const clean =
+      String(name || '')
+        .trim()
+        .slice(0, 14) || 'Anonimo';
+    const entry = {
+      name: clean,
+      score: Math.max(0, Math.round(score)),
+      note: note || '',
+      date: Date.now(),
+    };
     const list = sorted(load(game).concat(entry)).slice(0, MAX_KEEP);
     safeSet(PREFIX + game, JSON.stringify(list));
     safeSet(NAME_KEY, clean);
@@ -35,7 +60,11 @@
     return t.length ? t[0].score : 0;
   }
 
-  function clear(game) { try { localStorage.removeItem(PREFIX + game); } catch (e) {} }
+  function clear(game) {
+    try {
+      localStorage.removeItem(PREFIX + game);
+    } catch (e) {}
+  }
 
   function injectStyle() {
     if (document.getElementById('scores-style')) return;
@@ -78,15 +107,25 @@
     }
     const t = document.createElement('table');
     t.className = 'sc-table';
-    t.innerHTML = '<thead><tr><th>#</th><th style="text-align:left">Jugador</th><th style="text-align:right">Puntos</th><th></th></tr></thead>';
+    t.innerHTML =
+      '<thead><tr><th>#</th><th style="text-align:left">Jugador</th><th style="text-align:right">Puntos</th><th></th></tr></thead>';
     const tb = document.createElement('tbody');
     rows.forEach((e, i) => {
       const tr = document.createElement('tr');
-      if (highlight && e.date === highlight.date && e.name === highlight.name) tr.className = 'sc-me';
-      const c1 = document.createElement('td'); c1.textContent = i + 1;
-      const c2 = document.createElement('td'); c2.className = 'sc-n'; c2.textContent = e.name;
-      const c3 = document.createElement('td'); c3.className = 's sc-s'; c3.className = 'sc-s'; c3.textContent = e.score;
-      const c4 = document.createElement('td'); c4.className = 'sc-note'; c4.textContent = e.note || '';
+      if (highlight && e.date === highlight.date && e.name === highlight.name)
+        tr.className = 'sc-me';
+      const c1 = document.createElement('td');
+      c1.textContent = i + 1;
+      const c2 = document.createElement('td');
+      c2.className = 'sc-n';
+      c2.textContent = e.name;
+      const c3 = document.createElement('td');
+      c3.className = 's sc-s';
+      c3.className = 'sc-s';
+      c3.textContent = e.score;
+      const c4 = document.createElement('td');
+      c4.className = 'sc-note';
+      c4.textContent = e.note || '';
       tr.append(c1, c2, c3, c4);
       tb.appendChild(tr);
     });
@@ -113,11 +152,14 @@
     const form = document.createElement('div');
     form.className = 'sc-form';
     const input = document.createElement('input');
-    input.type = 'text'; input.maxLength = 14; input.placeholder = 'Tu nombre';
+    input.type = 'text';
+    input.maxLength = 14;
+    input.placeholder = 'Tu nombre';
     input.value = safeGet(NAME_KEY) || '';
     input.setAttribute('aria-label', 'Tu nombre');
     const btn = document.createElement('button');
-    btn.type = 'button'; btn.textContent = 'Guardar';
+    btn.type = 'button';
+    btn.textContent = 'Guardar';
     form.append(input, btn);
     box.appendChild(form);
 
@@ -137,10 +179,13 @@
       holder.appendChild(table(game, entry, 5));
     }
     btn.addEventListener('click', save);
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') save();
+    });
 
     const firstBtn = overlay.querySelector('button');
-    if (firstBtn) overlay.insertBefore(box, firstBtn); else overlay.appendChild(box);
+    if (firstBtn) overlay.insertBefore(box, firstBtn);
+    else overlay.appendChild(box);
     overlay.style.overflowY = 'auto';
   }
 
@@ -167,7 +212,10 @@
       const reset = document.createElement('button');
       reset.textContent = 'Borrar';
       reset.addEventListener('click', () => {
-        if (window.confirm('Borrar todos los puntajes de este juego en este dispositivo?')) { clear(game); open(); }
+        if (window.confirm('Borrar todos los puntajes de este juego en este dispositivo?')) {
+          clear(game);
+          open();
+        }
       });
       actions.append(close, reset);
       inner.appendChild(actions);
@@ -179,7 +227,9 @@
     fab.type = 'button';
     fab.textContent = 'Ranking';
     fab.addEventListener('click', open);
-    modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('show'); });
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.remove('show');
+    });
     document.body.append(fab, modal);
   }
 

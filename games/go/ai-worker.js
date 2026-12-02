@@ -11,6 +11,6 @@ self.onmessage = (e) => {
       self.postMessage({ id: m.id, dead: GoEngine.estimateDead(m.state, m.sims) });
     }
   } catch (err) {
-    self.postMessage({ id: m.id, error: String(err && err.message || err) });
+    self.postMessage({ id: m.id, error: String((err && err.message) || err) });
   }
 };
