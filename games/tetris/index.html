@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bloques | Sorry, My AI Did It Game Studio</title>
+  <style>
+    :root {
+      --bg: #0a0a0c;
+      --bg-card: #14141a;
+      --text: #f5f5f5;
+      --text-muted: #94a3b8;
+      --accent: #00d9ff;
+      --danger: #ff4757;
+      --border: #2a2a35;
+      --radius: 12px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: #0a0a0c;
+      color: #f5f5f5;
+      font-family: 'Outfit', system-ui, sans-serif;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      height: 100dvh;
+    }
+    .game-wrap {
+      display: flex;
+      gap: 26px;
+      align-items: flex-start;
+      padding: 24px;
+    }
+    .board-wrap {
+      position: relative;
+    }
+    canvas {
+      background: #0f0f13;
+      border: 4px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 0 60px rgba(0, 217, 255, 0.1);
+      display: block;
+      cursor: crosshair;
+    }
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 240px;
+    }
+    .panel-box {
+      background: rgba(10, 10, 12, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .panel-box h3 {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .stat {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+    }
+    .stat .val {
+      color: var(--accent);
+      font-weight: 700;
+      font-family: 'Space Mono', monospace;
+    }
+    .next-preview {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .next-cell {
+      width: 22px; height: 22px;
+      background: #0f0f13;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .next-cell.fill { background: var(--next-color); box-shadow: 0 0 10px var(--next-color); }
+    .keys-list { list-style: none; font-size: 0.8rem; color: var(--text-muted); line-height: 1.7; }
+    .keys-list b { color: var(--text); font-family: 'Space Mono', monospace; font-weight: 700; }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 10, 12, 0.92);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+    .overlay.show { display: flex; }
+    .overlay h2 {
+      font-family: 'Space Mono', monospace;
+      font-size: 2rem;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    .overlay p { color: var(--text-muted); margin-bottom: 28px; }
+    button {
+      background: var(--accent);
+      border: none;
+      color: #0a0a0c;
+      padding: 14px 36px;
+      font-family: 'Space Mono', monospace;
+      font-weight: 700;
+      font-size: 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    button:hover { background: #33e5ff; transform: scale(1.02); }
+    .sc-fab { top: 8px !important; left: 8px !important; right: auto !important; bottom: auto !important; }
+
+    /* ===== Consola estilo Game Boy (solo tactil / pantallas pequenas) ===== */
+    .touch-controls {
+      display: none;
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 15;
+      height: 190px;
+      padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, #2b2d3a 0%, #1c1d27 100%);
+      border-top: 3px solid #3b3e50;
+      box-shadow: 0 -8px 24px rgba(0,0,0,0.5);
+      user-select: none; -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: none;
+    }
+    .touch-controls button {
+      border: none; padding: 0; margin: 0;
+      font-family: 'Space Mono', monospace; font-weight: 700;
+      cursor: pointer; transition: none;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .touch-controls button:hover { transform: none; }
+
+    /* Cruceta */
+    .dpad {
+      position: absolute; left: 16px; top: 50%; transform: translateY(-54%);
+      width: 156px; height: 156px;
+      display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    }
+    .dpad button {
+      background: #0f1016; color: #8b90a8; font-size: 1.3rem;
+      box-shadow: 0 3px 0 #05060a, inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+    .dpad button:active, .dpad button.down {
+      background: #1a2330; color: var(--accent); box-shadow: 0 1px 0 #05060a; transform: translateY(2px);
+    }
+    .dpad .d-up    { grid-area: 1 / 2; border-radius: 10px 10px 0 0; }
+    .dpad .d-left  { grid-area: 2 / 1; border-radius: 10px 0 0 10px; }
+    .dpad .d-right { grid-area: 2 / 3; border-radius: 0 10px 10px 0; }
+    .dpad .d-down  { grid-area: 3 / 2; border-radius: 0 0 10px 10px; }
+    .dpad .d-mid   { grid-area: 2 / 2; background: #0f1016; }
+
+    /* Botones A / B */
+    .ab {
+      position: absolute; right: 14px; top: 50%; transform: translateY(-58%) rotate(-22deg);
+      width: 150px; height: 84px;
+    }
+    .ab button {
+      position: absolute; width: 66px; height: 66px; border-radius: 50%;
+      font-size: 1.2rem; color: rgba(255,255,255,0.9);
+      background: radial-gradient(circle at 35% 30%, #ff5f86, #b3123f);
+      box-shadow: 0 5px 0 #5c0a22, 0 8px 12px rgba(0,0,0,0.5);
+    }
+    .ab button:active, .ab button.down { transform: translateY(3px); box-shadow: 0 2px 0 #5c0a22; }
+    .ab .b-btn { left: 0; top: 16px; }
+    .ab .a-btn { right: 0; top: 0; }
+    .ab .lbl {
+      position: absolute; font-family: 'Space Mono', monospace; font-size: 0.6rem; font-weight: 700;
+      color: #7d8299; pointer-events: none; letter-spacing: 1px;
+    }
+    .ab .lbl-b { left: 24px; top: 88px; }
+    .ab .lbl-a { right: 24px; top: 70px; }
+
+    /* Pausa */
+    .sys {
+      position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
+    }
+    .sys button {
+      width: 74px; height: 22px; border-radius: 12px; transform: rotate(-22deg);
+      background: #4a4d62; color: #c4c8dc; font-size: 0.55rem; letter-spacing: 1px;
+      box-shadow: 0 2px 0 #14151d;
+    }
+    .sys button:active, .sys button.down { background: #5e6280; transform: rotate(-22deg) translateY(2px); }
+
+    @media (hover: none), (max-width: 700px), (max-height: 520px) {
+      .touch-controls { display: block; }
+      .keys-box { display: none; }
+    }
+
+    /* Vertical (movil): tablero a la izquierda, datos a la derecha, consola abajo */
+    @media (max-width: 700px) {
+      body { justify-content: flex-start; }
+      .sc-fab { top: auto !important; left: auto !important; right: 8px !important; bottom: 202px !important; }
+      .game-wrap {
+        flex-direction: row; align-items: flex-start; justify-content: center;
+        gap: 10px; padding: 8px 8px 0; width: 100%;
+      }
+      .board-wrap { display: flex; justify-content: center; }
+      .board-wrap canvas {
+        height: calc(100dvh - 190px - 24px); width: auto; aspect-ratio: 1 / 2;
+        max-width: calc(100vw - 132px);
+        max-height: calc((100vw - 132px) * 2);
+      }
+      .side-panel { flex-direction: column; gap: 8px; width: 108px; min-width: 0; }
+      .panel-box { padding: 8px 10px; }
+      .panel-box h3 { font-size: 0.62rem; margin-bottom: 6px; padding-bottom: 4px; }
+      .stat { font-size: 0.72rem; margin-bottom: 3px; flex-direction: column; align-items: flex-start; }
+      .stat .val { font-size: 0.9rem; }
+      .next-preview { gap: 3px; margin-top: 0; }
+      .next-cell { width: 14px; height: 14px; border-radius: 3px; }
+      .overlay h2 { font-size: 1.5rem; }
+      .overlay p { margin-bottom: 20px; padding: 0 20px; text-align: center; }
+      .overlay button { padding: 12px 28px; }
+    }
+
+    /* Horizontal (movil): cruceta a la izquierda, A/B a la derecha, juego al centro */
+    @media (max-height: 520px) and (min-width: 560px) {
+      body { justify-content: center; }
+      .sc-fab { top: 8px !important; left: auto !important; right: 14px !important; bottom: auto !important; }
+      .touch-controls {
+        background: transparent; border: none; box-shadow: none; height: 100%;
+        left: 0; right: 0; top: 0; bottom: 0; pointer-events: none;
+      }
+      .touch-controls > * { pointer-events: auto; }
+      .dpad { left: 12px; top: auto; bottom: 12px; transform: none; width: 138px; height: 138px; }
+      .ab { right: 14px; top: auto; bottom: 36px; transform: rotate(-22deg); }
+      .sys { left: 78px; top: 22px; bottom: auto; }
+      .game-wrap { flex-direction: row; align-items: center; justify-content: center; padding: 6px 12px; gap: 12px; }
+      .board-wrap canvas { height: calc(100dvh - 20px); width: auto; aspect-ratio: 1 / 2; max-height: none; max-width: none; }
+      .side-panel { flex-direction: column; width: 120px; min-width: 0; gap: 8px; }
+      .panel-box { padding: 8px 10px; }
+      .stat { font-size: 0.72rem; margin-bottom: 3px; }
+      .next-cell { width: 13px; height: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrap">
+    <div class="board-wrap">
+      <canvas id="board" width="240" height="480"></canvas>
+    </div>
+
+    <div class="side-panel">
+      <div class="panel-box">
+        <h3>Partida</h3>
+        <div class="stat"><span>Lineas</span><span class="val" id="stat-lines">0</span></div>
+        <div class="stat"><span>Nivel</span><span class="val" id="stat-level">1</span></div>
+        <div class="stat"><span>Score</span><span class="val" id="stat-score">0</span></div>
+      </div>
+      <div class="panel-box">
+        <h3>Siguiente</h3>
+        <div class="next-preview" id="next-preview"></div>
+      </div>
+      <div class="panel-box keys-box">
+        <h3>Controles</h3>
+        <ul class="keys-list">
+          <li><b>← →</b> mover</li>
+          <li><b>↓</b> bajar</li>
+          <li><b>↑</b> rotar</li>
+          <li><b>Espacio</b> caida rapida</li>
+          <li><b>P</b> pausa</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="touch-controls" id="touch-controls" aria-label="Controles tactiles">
+    <div class="dpad">
+      <button type="button" class="d-up" data-act="drop" aria-label="Caida rapida">▲</button>
+      <button type="button" class="d-left" data-act="left" aria-label="Mover a la izquierda">◀</button>
+      <div class="d-mid"></div>
+      <button type="button" class="d-right" data-act="right" aria-label="Mover a la derecha">▶</button>
+      <button type="button" class="d-down" data-act="down" aria-label="Bajar">▼</button>
+    </div>
+    <div class="sys"><button type="button" data-act="pause" aria-label="Pausa">PAUSA</button></div>
+    <div class="ab">
+      <button type="button" class="b-btn" data-act="rotateL" aria-label="Rotar a la izquierda">B</button>
+      <button type="button" class="a-btn" data-act="rotate" aria-label="Rotar a la derecha">A</button>
+      <span class="lbl lbl-b">GIRAR ↺</span>
+      <span class="lbl lbl-a">GIRAR ↻</span>
+    </div>
+  </div>
+
+  <div id="overlay" class="overlay">
+    <h2 id="overlay-title">Game Over</h2>
+    <p id="overlay-msg">Score final: <span id="final-score">0</span></p>
+    <button id="btn-restart">Jugar de nuevo</button>
+  </div>
+
+  <script src="../scores.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

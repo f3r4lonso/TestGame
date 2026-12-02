@@ -1,0 +1,150 @@
+{
+  "project": "Dota 2 Chess Set",
+  "version": "1.1",
+  "description": "Especificación de prompts para generar las 12 piezas + tablero de un ajedrez temático Dota 2. Blancas = Radiant, Negras = Dire.",
+  "generation": {
+    "engine": "agnóstico (Midjourney / SDXL / Flux / DALL-E)",
+    "aspect_ratio_pieces": "1:1",
+    "resolution_pieces": "1024x1024",
+    "resolution_board": "2048x2048",
+    "background": "transparent",
+    "view": "isometric three-quarter top-down (coincide con las piezas)",
+    "seed_strategy": "misma semilla por bando para mantener consistencia",
+    "assemble": "style.base + ', ' + style.<side> + ', ' + piece.prompt"
+  },
+  "style": {
+    "base": "Stylized 3D render in the art direction of Dota 2, painted collectible chess miniature, isometric three-quarter top-down view, standing on a small round carved stone base with faction sigil, clean readable silhouette, dramatic rim lighting, highly detailed, transparent background, no text, no logos",
+    "radiant": "ivory and warm gold stone, teal-green radiant glow, ancient leaf-carved ornamentation, holy light from above",
+    "dire": "black obsidian and rusted iron, crimson and fel-green glow, jagged bone ornamentation, smoky dark aura",
+    "negative_prompt": "text, watermark, logo, blurry, low detail, extra limbs, deformed hands, cluttered background, chess board, multiple pieces, cartoon flat style, photo of a real person",
+    "consistency_tip": "Genera primero el rey de cada bando, fija semilla + style, y usa img2img/referencia de estilo para el resto."
+  },
+  "pieces": [
+    {
+      "id": "radiant_pawn_meepo",
+      "chess": "pawn",
+      "side": "radiant",
+      "hero": "Meepo",
+      "copies": 8,
+      "prompt": "small hunched geomancer creature with a wide toothy grin, brown leather hood, digging claws and a glowing gem pouch, two tiny duplicate echoes fading behind him",
+      "filename": "radiant_pawn_meepo.png"
+    },
+    {
+      "id": "dire_pawn_nyx",
+      "chess": "pawn",
+      "side": "dire",
+      "hero": "Nyx Assassin",
+      "copies": 8,
+      "prompt": "small chitinous insectoid assassin in black carapace with blade-like forelimbs, glowing green eyes, crouched aggressive stance",
+      "filename": "dire_pawn_nyx.png"
+    },
+    {
+      "id": "radiant_knight_mirana",
+      "chess": "knight",
+      "side": "radiant",
+      "hero": "Mirana",
+      "copies": 2,
+      "prompt": "mounted archer priestess in silver-white armor riding a white saber-toothed feline mount, crescent moon sigil, bow drawn, regal and calm",
+      "filename": "radiant_knight_mirana.png"
+    },
+    {
+      "id": "dire_knight_chaos_knight",
+      "chess": "knight",
+      "side": "dire",
+      "hero": "Chaos Knight",
+      "copies": 2,
+      "prompt": "armored knight in spiked black plate riding a burning nightmare steed, red glowing eyes, oversized lance, embers trailing",
+      "filename": "dire_knight_chaos_knight.png"
+    },
+    {
+      "id": "radiant_bishop_chen",
+      "chess": "bishop",
+      "side": "radiant",
+      "hero": "Chen",
+      "copies": 2,
+      "prompt": "holy knight-priest in white and gold robes with a tall mitre-like helm, glowing holy staff, beam of radiant light, serene expression",
+      "filename": "radiant_bishop_chen.png"
+    },
+    {
+      "id": "dire_bishop_necrophos",
+      "chess": "bishop",
+      "side": "dire",
+      "hero": "Necrophos",
+      "copies": 2,
+      "prompt": "gaunt plague priest in tattered dark green robes, skull mask, scythe-staff, sickly green aura and floating spores",
+      "filename": "dire_bishop_necrophos.png"
+    },
+    {
+      "id": "radiant_rook_tiny",
+      "chess": "rook",
+      "side": "radiant",
+      "hero": "Tiny",
+      "copies": 2,
+      "prompt": "colossal stone golem built from granite boulders, cracked seams glowing teal, arms crossed like a fortress tower, chiseled runes on chest",
+      "filename": "radiant_rook_tiny.png"
+    },
+    {
+      "id": "dire_rook_undying",
+      "chess": "rook",
+      "side": "dire",
+      "hero": "Undying",
+      "copies": 2,
+      "prompt": "hulking undead tomb-keeper, decaying gray-green flesh, tombstone strapped to his back like a tower shield, rusted chains, green decay mist",
+      "filename": "dire_rook_undying.png"
+    },
+    {
+      "id": "radiant_queen_luna",
+      "chess": "queen",
+      "side": "radiant",
+      "hero": "Luna",
+      "copies": 1,
+      "prompt": "armored moon knight woman with silver crescent glaives, glowing crescent moon halo, white and gold plate armor, standing on a lunar pedestal",
+      "filename": "radiant_queen_luna.png"
+    },
+    {
+      "id": "dire_queen_qop",
+      "chess": "queen",
+      "side": "dire",
+      "hero": "Queen of Pain",
+      "copies": 1,
+      "prompt": "winged demonic sorceress with black leather harness, bat wings, curved horns, crimson magic swirling, elegant sadistic pose",
+      "filename": "dire_queen_qop.png"
+    },
+    {
+      "id": "radiant_king_omniknight",
+      "chess": "king",
+      "side": "radiant",
+      "hero": "Omniknight",
+      "copies": 1,
+      "prompt": "towering paladin in gleaming white-gold plate armor, crowned helm, huge warhammer resting point-down, halo of holy light, long cape",
+      "filename": "radiant_king_omniknight.png"
+    },
+    {
+      "id": "dire_king_wraith_king",
+      "chess": "king",
+      "side": "dire",
+      "hero": "Wraith King",
+      "copies": 1,
+      "prompt": "skeletal king in blackened spiked crown and tattered royal cloak, ghostly green flames in ribcage, massive sword planted in the ground",
+      "filename": "dire_king_wraith_king.png"
+    }
+  ],
+  "board": {
+    "id": "board_radiant_dire",
+    "description": "Sprite del tablero 8x8 para el juego. Sin piezas. Mismo estilo isométrico 3/4 que las piezas para que encajen al colocarse.",
+    "filename": "board_radiant_dire.png",
+    "mask_filename": "board_radiant_dire_mask.png",
+    "size": "2048x2048",
+    "cells": "8x8",
+    "prompt": "Stylized 3D render in the art direction of Dota 2, an empty 8x8 chess board sprite for a game, isometric three-quarter top-down view, alternating square tiles: Radiant-side light tiles are pale ivory stone with faint teal runes and soft moss at the edges, Dire-side dark tiles are black obsidian with crimson veining and tiny bone fragments, a raised carved stone frame border with Dota 2-inspired ancient runes, the four corners marked with faction emblems (Radiant leaf/sun on one diagonal, Dire flame/skull on the other), subtle bevel and depth on each tile, faint ambient occlusion in the grooves, clean readable grid, no pieces, no text, transparent background with a soft drop shadow beneath the whole board, high detail",
+    "negative_prompt": "pieces, chess pieces, characters, text, watermark, logo, blurry, low detail, clutter, extra tiles, uneven grid, flat 2D, photorealistic, people",
+    "variants": [
+      {
+        "id": "board_radiant_dire_flat",
+        "description": "Versión ortográfica cenital (top-down puro) por si tu motor de juego usa casillas en 2D plano. Mismas casillas, sin perspectiva.",
+        "filename": "board_radiant_dire_flat.png",
+        "prompt": "Stylized 3D render in the art direction of Dota 2, an empty 8x8 chess board sprite for a game, strict top-down orthographic view, alternating square tiles: light tiles pale ivory stone with faint teal runes and soft moss, dark tiles black obsidian with crimson veining and tiny bone fragments, a thin carved stone frame border with ancient runes, the four corners marked with faction emblems (Radiant leaf/sun vs Dire flame/skull), clean readable 8x8 grid, no pieces, no text, transparent background, high detail"
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+node_modules
+pokedex
+games/vendor
+server/data
+package-lock.json
+playwright-report
+test-results
+reports
+research_notes

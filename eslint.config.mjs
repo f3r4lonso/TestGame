@@ -1,0 +1,63 @@
+import js from '@eslint/js';
+import globals from 'globals';
+import prettier from 'eslint-config-prettier';
+
+export default [
+  {
+    ignores: [
+      'node_modules/**',
+      'pokedex/**', // tiene su propia configuración de ESLint
+      'games/vendor/**', // código de terceros
+      'server/data/**',
+      'playwright-report/**',
+      'test-results/**',
+    ],
+  },
+  js.configs.recommended,
+  {
+    // Código del navegador: portal y juegos
+    files: ['main.js', 'games/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'script',
+      globals: {
+        ...globals.browser,
+        // Globales compartidas entre scripts (se cargan con <script> en cada juego)
+        Scores: 'readonly',
+        GoEngine: 'readonly',
+        RapidDraughts: 'readonly',
+      },
+    },
+    rules: {
+      'no-unused-vars': ['warn', { args: 'none', caughtErrors: 'none' }],
+      'no-empty': ['error', { allowEmptyCatch: true }],
+      // Algunos juegos usan una variable propia llamada `history`
+      'no-redeclare': ['error', { builtinGlobals: false }],
+      'no-global-assign': 'off',
+    },
+  },
+  {
+    // Web Worker de la IA de Go
+    files: ['games/**/ai-worker.js'],
+    languageOptions: { globals: { ...globals.worker, GoEngine: 'readonly', RapidDraughts: 'readonly' } },
+  },
+  {
+    // Cliente del chat: módulo ES
+    files: ['games/online/room-chat.js', 'games/chess/online.js'],
+    languageOptions: { sourceType: 'module' },
+  },
+  {
+    // Servidor y tests: Node con módulos ES
+    files: ['server/**/*.mjs', 'tests/**/*.mjs', '*.config.mjs'],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: { ...globals.node },
+    },
+    rules: {
+      // room-chat.mjs filtra caracteres de control a propósito
+      'no-control-regex': 'off',
+    },
+  },
+  prettier,
+];
