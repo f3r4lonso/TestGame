@@ -16,8 +16,7 @@ const isAll = (value) => value === 'all' || value === '' || value == null;
 
 export function searchSpecies(species, { query = '', type = 'all', gen = 'all' } = {}) {
   const allowed = species.filter(
-    (s) =>
-      (isAll(type) || s.types.includes(type)) && (isAll(gen) || s.gen === Number(gen)),
+    (s) => (isAll(type) || s.types.includes(type)) && (isAll(gen) || s.gen === Number(gen)),
   );
   const text = String(query).trim();
   if (!text) return allowed;

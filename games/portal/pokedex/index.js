@@ -91,7 +91,10 @@ export async function mountPokedex({ pockets, controls, onTake, onReturn, sound 
       sound.play('coin');
       onReturn();
       // Si salió de un bolsillo, vuelve a él; si no, a un control que siga ahí.
-      focusFirst([opener?.classList.contains('dex-pocket') ? opener : null, document.getElementById('btn-sound')]);
+      focusFirst([
+        opener?.classList.contains('dex-pocket') ? opener : null,
+        document.getElementById('btn-sound'),
+      ]);
       opener = null;
     },
   });

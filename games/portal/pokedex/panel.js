@@ -56,9 +56,13 @@ function picture(n, { big = false, label = '', tag = 'span', className = '' } = 
     big ? 'dex-art' : 'dex-sprite',
     label,
   );
-  img.addEventListener('error', () => box.replaceChildren(silhouette(label && `${label} (sin imagen)`)), {
-    once: true,
-  });
+  img.addEventListener(
+    'error',
+    () => box.replaceChildren(silhouette(label && `${label} (sin imagen)`)),
+    {
+      once: true,
+    },
+  );
   box.append(img);
   box.load = () => {
     if (!img.getAttribute('src')) img.src = `${SPRITES}${n}.png`;
@@ -335,7 +339,8 @@ export function createPanel({ onKeep, onGiveBack }) {
       for (const name of entry.abilities) list.append(el('li', '', name));
       nodes.push(el('h4', 'dex-subtitle', 'Habilidades'), list);
     }
-    if (entry.evo?.length) nodes.push(el('h4', 'dex-subtitle', 'Evoluciones'), evolutions(entry.evo));
+    if (entry.evo?.length)
+      nodes.push(el('h4', 'dex-subtitle', 'Evoluciones'), evolutions(entry.evo));
     return nodes;
   }
 
@@ -354,7 +359,11 @@ export function createPanel({ onKeep, onGiveBack }) {
       retry.addEventListener('click', () => fillBody(n, body, mine));
       const box = el('div', 'dex-error');
       box.append(
-        el('p', '', `No se pudo cargar la ficha de ${s.name}. Comprueba la conexión y vuelve a intentarlo.`),
+        el(
+          'p',
+          '',
+          `No se pudo cargar la ficha de ${s.name}. Comprueba la conexión y vuelve a intentarlo.`,
+        ),
         retry,
       );
       body.replaceChildren(box);
