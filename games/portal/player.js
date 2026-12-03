@@ -114,7 +114,8 @@ function createGameEntry({ isOpen, onBack }) {
       // Salta de una vez las entradas del juego.
       navigation.traverseTo(hall).committed.then(settle, settle);
     } else {
-      // Un solo paso nunca sale del portal: detrás de la entrada del juego está la del salón.
+      // Sin la Navigation API se da un solo paso, que nunca sale del portal. Si el juego añadió
+      // entradas, no llega a la del salón: quedan en el historial y Atrás pasa por ellas.
       // Si el paso cae en una entrada del juego ya cerrado, puede no haber `popstate`.
       timer = setTimeout(settle, 500);
       history.back();
@@ -218,6 +219,10 @@ export function createPlayer({ onClose }) {
 
   back.addEventListener('click', close);
   document.addEventListener('keydown', (event) => {
+    // Mantener Enter abriría y cerraría el juego sin parar.
+    if (event.key === 'Enter' && event.repeat && event.target.closest('.cabinet, #btn-back')) {
+      event.preventDefault();
+    }
     if (event.key === 'Escape' && current) {
       event.preventDefault();
       close();

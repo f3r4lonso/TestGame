@@ -15,6 +15,7 @@ const LILAC = '#9d7bf0';
 // Esmalte de cada mueble. Ninguno se confunde con la pared (#1b8487) ni con la moqueta (#33246b).
 export const cabinetColors = {
   mago: '#6a3fc4',
+  'element-td': '#237968',
   fruitninja: '#e9472f',
   arcanoel: '#2279c9',
   snake: '#3a9b45',
@@ -486,8 +487,32 @@ function solitaire() {
   );
 }
 
+function elementTd() {
+  const tower = (x, y, crystal) =>
+    at(
+      `translate(${x} ${y})`,
+      shape('M-16 9 0 0 16 9 0 18z', '#183e44') +
+        shape('M-11 5v-15l11 6v15z', '#698495') +
+        shape('M0-4l11-6V5L0 11z', '#445b79') +
+        shape('M-11-10 0-16 11-10 0-4z', CREAM) +
+        shape('M0-33l8 13-8 7-8-7z', crystal) +
+        shape('M0-33v20l-8-7z', '#ffffff55'),
+    );
+  return (
+    backdrop('#142c40') +
+    shape('M0 78 28 51 84 26l56 32v52H0z', '#24675c') +
+    line('M-8 103 58 66 103 91 146 66', '#283647', 19) +
+    line('M-8 103 58 66 103 91 146 66', '#e4bc85', 12) +
+    tower(31, 55, MUSTARD) +
+    tower(87, 53, MINT) +
+    tower(115, 77, LILAC) +
+    loop('element-spark', dot(75, 67, 4, '#aaffef') + dot(69, 64, 2, MINT))
+  );
+}
+
 const drawings = {
   mago,
+  'element-td': elementTd,
   fruitninja,
   arcanoel,
   snake,

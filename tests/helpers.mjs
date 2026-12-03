@@ -22,6 +22,15 @@ export function collectErrors(page) {
   return errors;
 }
 
+// Abre el portal como quien ya pasó por la entrada en esta pestaña.
+export async function enterHall(page, name = 'Lola') {
+  await page.addInitScript((value) => {
+    localStorage.setItem('sma_player_name', value);
+    sessionStorage.setItem('sma_portal_inside', '1');
+  }, name);
+  await page.goto('/');
+}
+
 export async function gotoGame(page, game) {
   const response = await page.goto(`/games/${game}/`);
   expect(response?.ok()).toBeTruthy();

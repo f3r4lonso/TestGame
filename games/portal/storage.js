@@ -10,7 +10,7 @@ const EXTRA_GAMES = ['2048', 'snake'];
 
 // Caracteres visibles. Sin Intl.Segmenter (navegadores antiguos) separa por puntos de código.
 let segmenter;
-function splitCharacters(text) {
+export function splitCharacters(text) {
   if (!Intl.Segmenter) return Array.from(text);
   segmenter ??= new Intl.Segmenter('es', { granularity: 'grapheme' });
   return Array.from(segmenter.segment(text), ({ segment }) => segment);

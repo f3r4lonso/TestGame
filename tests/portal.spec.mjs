@@ -1,8 +1,8 @@
-/* global document, history, KeyboardEvent, MutationObserver, requestAnimationFrame -- dentro de evaluate */
+/* global AudioContext, document, history, Scores, KeyboardEvent, MutationObserver, requestAnimationFrame -- dentro de evaluate */
 import { test, expect } from '@playwright/test';
 import { hallGames } from '../games/portal/catalog.js';
 import { ENTER_MS } from '../games/portal/config.js';
-import { collectErrors, expectNoHorizontalOverflow } from './helpers.mjs';
+import { collectErrors, enterHall, expectNoHorizontalOverflow } from './helpers.mjs';
 
 const SIZES = [
   { width: 360, height: 740 },
@@ -27,10 +27,12 @@ const settledScroll = (page) =>
     return last;
   });
 
-// Los dos juegos externos, sin salir a la red.
+// Los juegos externos, sin salir a la red.
 const mockExternal = (page) =>
-  page.route('https://f3r4lonso.github.io/**', (route) =>
-    route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Externo</title>' }),
+  page.route(
+    /^https:\/\/(?:f3r4lonso\.github\.io|element-td-production-fccbddc2\.up\.railway\.app)\//,
+    (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Externo</title>' }),
   );
 
 // Cuánto sobresale de la ventana por cada lado; 0 si cabe entera.
@@ -44,13 +46,13 @@ const overhang = (locator) =>
   });
 const expectInView = (locator) => expect.poll(() => overhang(locator)).toBeLessThanOrEqual(1);
 
-test('el pasillo muestra las 15 máquinas en orden', async ({ page }) => {
+test('el pasillo muestra las 16 máquinas en orden', async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto('/');
-  await expect(page.locator('.cabinet')).toHaveCount(15);
+  await enterHall(page);
+  await expect(page.locator('.cabinet')).toHaveCount(16);
   await expect(page.locator('.zone-sign')).toHaveText(['Arcade', 'Puzzle', 'Mesa', 'Cartas']);
-  await expect(page.locator('.cabinet .star')).toHaveCount(2);
-  await expect(page.locator('.cabinet').getByText('Web externa')).toHaveCount(2);
+  await expect(page.locator('.cabinet .star')).toHaveCount(3);
+  await expect(page.locator('.cabinet').getByText('Web externa')).toHaveCount(3);
   await expect(page.locator('.record')).toHaveCount(8);
   const order = await page.locator('.cabinet').evaluateAll((all) => all.map((c) => c.dataset.game));
   expect(order).toEqual(hallGames().map((game) => game.id));
@@ -59,7 +61,7 @@ test('el pasillo muestra las 15 máquinas en orden', async ({ page }) => {
 });
 
 test('arrastrar no abre', async ({ page }) => {
-  await page.goto('/');
+  await enterHall(page);
   const box = await cabinet(page, 'mago').boundingBox();
   const [x, y] = [box.x + box.width - 40, box.y + box.height / 2];
   await page.mouse.move(x, y);
@@ -84,7 +86,7 @@ test('arrastrar no abre', async ({ page }) => {
 });
 
 test('un toque con temblor de hasta 7 px abre la máquina', async ({ page }) => {
-  await page.goto('/');
+  await enterHall(page);
   await cabinet(page, 'snake').focus();
   await expectInView(cabinet(page, 'snake'));
   const box = await cabinet(page, 'snake').boundingBox();
@@ -96,7 +98,7 @@ test('un toque con temblor de hasta 7 px abre la máquina', async ({ page }) => 
 });
 
 test('rueda y flechas desplazan', async ({ page }) => {
-  await page.goto('/');
+  await enterHall(page);
   await page.locator('#hallway').hover();
   await page.mouse.wheel(0, 900);
   await expect.poll(() => scrollLeft(page)).toBeGreaterThan(200);
@@ -106,7 +108,7 @@ test('rueda y flechas desplazan', async ({ page }) => {
 });
 
 test('las flechas no mueven el pasillo con un juego abierto', async ({ page }) => {
-  await page.goto('/');
+  await enterHall(page);
   await cabinet(page, 'snake').focus();
   await expectInView(cabinet(page, 'snake'));
   await cabinet(page, 'snake').click();
@@ -122,7 +124,7 @@ test('las flechas no mueven el pasillo con un juego abierto', async ({ page }) =
 
 test('al salir se vuelve al mismo punto aunque la máquina asome a medias', async ({ page }) => {
   await mockExternal(page);
-  await page.goto('/');
+  await enterHall(page);
   const before = await page.locator('#hallway').evaluate((hall) => {
     hall.scrollLeft = hall.querySelector('.cabinet').offsetWidth * 0.6;
     return hall.scrollLeft;
@@ -139,11 +141,11 @@ test('al salir se vuelve al mismo punto aunque la máquina asome a medias', asyn
 test.describe('con pantalla táctil y menos movimiento', () => {
   test.use({ hasTouch: true, viewport: { width: 412, height: 839 } });
 
-  for (const id of ['fruitninja', 'mago']) {
+  for (const id of ['element-td', 'mago']) {
     test(`tocar ${id} a medias la abre y conserva el punto`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await mockExternal(page);
-      await page.goto('/');
+      await enterHall(page);
       await page.locator('#hallway').evaluate((hall) => {
         hall.scrollLeft = 156;
       });
@@ -164,9 +166,9 @@ test.describe('con pantalla táctil y menos movimiento', () => {
 });
 
 test('tabular trae la máquina a la vista', async ({ page }) => {
-  await page.goto('/');
+  await enterHall(page);
   const last = page.locator('.cabinet').last();
-  await page.locator('.cabinet').nth(13).focus();
+  await cabinet(page, 'battleship').focus();
   await page.keyboard.press('Tab');
   await expect(last).toBeFocused();
   await expectInView(last);
@@ -176,7 +178,7 @@ test('tabular trae la máquina a la vista', async ({ page }) => {
 
 test('girar conserva la máquina', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto('/');
+  await enterHall(page);
   await cabinet(page, 'go').focus();
   await expectInView(cabinet(page, 'go'));
   await page.setViewportSize({ width: 740, height: 360 });
@@ -189,7 +191,7 @@ test('récords', async ({ page }) => {
     localStorage.setItem('sma_scores_v1_tetris', '{roto');
     localStorage.setItem('sma_scores_v1_go', '[{"name":"Lola","score":87,"date":1}]');
   });
-  await page.goto('/');
+  await enterHall(page);
   await expect(cabinet(page, 'snake').locator('.record')).toHaveText('Tu récord: 1.240');
   await expect(cabinet(page, 'tetris').locator('.record')).toHaveText('Sin récord');
   await expect(cabinet(page, 'go').locator('.record')).toHaveText('Tu récord: 87');
@@ -197,7 +199,7 @@ test('récords', async ({ page }) => {
 });
 
 test('el récord se actualiza al salir del juego', async ({ page }) => {
-  await page.goto('/');
+  await enterHall(page);
   await cabinet(page, 'snake').focus();
   await page.keyboard.press('Enter');
   await page.evaluate(() => localStorage.setItem('sma_extra_best_snake', '55'));
@@ -207,7 +209,7 @@ test('el récord se actualiza al salir del juego', async ({ page }) => {
 
 test('con menos movimiento el pasillo salta sin inercia', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await enterHall(page);
   await page.keyboard.press('ArrowRight');
   const after = await scrollLeft(page);
   expect(after).toBeGreaterThan(100);
@@ -270,7 +272,7 @@ async function closeGame(page) {
 }
 
 test('entra en menos de 900 ms', async ({ page }) => {
-  await page.goto('/');
+  await enterHall(page);
   expect(await clickAndTime(page, 'snake')).toBeLessThanOrEqual(ENTER_MS + 250);
   await closeGame(page);
   const moving = await clickAndInterrupt(page, 'snake', 'escape');
@@ -278,7 +280,7 @@ test('entra en menos de 900 ms', async ({ page }) => {
 });
 
 test('la ficha cae en la ranura y la cámara centra la pantalla', async ({ page }) => {
-  await page.goto('/');
+  await enterHall(page);
   await cabinet(page, 'tetris').focus();
   await expectInView(cabinet(page, 'tetris'));
   await page.waitForTimeout(600);
@@ -307,7 +309,7 @@ test('la ficha cae en la ranura y la cámara centra la pantalla', async ({ page 
 
 test('con menos movimiento entra de inmediato, sin ficha', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await enterHall(page);
   const state = await cabinet(page, 'snake').evaluate((element) => {
     element.click();
     return {
@@ -320,7 +322,7 @@ test('con menos movimiento entra de inmediato, sin ficha', async ({ page }) => {
 });
 
 test('doble toque abre uno', async ({ page }) => {
-  await page.goto('/');
+  await enterHall(page);
   const before = await page.evaluate(() => history.length);
   await cabinet(page, 'snake').evaluate((element) => {
     element.click();
@@ -337,7 +339,7 @@ for (const [name, how] of [
   ['Atrás', 'back'],
 ]) {
   test(`${name} durante el acercamiento cancela`, async ({ page }) => {
-    await page.goto('/');
+    await enterHall(page);
     expect(await clickAndInterrupt(page, 'snake', how)).toBe(true);
     await page.waitForTimeout(1200);
     await expectHallReady(page);
@@ -348,7 +350,7 @@ for (const [name, how] of [
 }
 
 test('Atrás cierra el juego', async ({ page }) => {
-  await page.goto('/');
+  await enterHall(page);
   await openGame(page, 'snake');
   await page.goBack();
   await expectHallReady(page);
@@ -357,7 +359,7 @@ test('Atrás cierra el juego', async ({ page }) => {
 
 test('abrir y cerrar no acumula historial y Adelante no rompe el salón', async ({ page }) => {
   await page.goto('/games/2048/index.html');
-  await page.goto('/');
+  await enterHall(page);
   const before = await page.evaluate(() => history.length);
   for (const id of ['snake', 'tetris', 'snake']) {
     await openGame(page, id);
@@ -376,7 +378,7 @@ test('abrir y cerrar no acumula historial y Adelante no rompe el salón', async 
 });
 
 test('cerrar y abrir seguido deja el juego abierto', async ({ page }) => {
-  await page.goto('/');
+  await enterHall(page);
   await openGame(page, 'snake');
   await cabinet(page, 'tetris').evaluate((element) => {
     document.querySelector('#btn-back').click();
@@ -401,7 +403,7 @@ for (const modern of [true, false]) {
       });
     }
     await page.goto('/games/2048/index.html');
-    await page.goto('/');
+    await enterHall(page);
     for (let i = 0; i < 2; i++) {
       await openGame(page, 'snake');
       await gameFrames(page).evaluate((frame) => {
@@ -423,7 +425,7 @@ for (const modern of [true, false]) {
 
 test('recargar con un juego abierto deja el salón listo', async ({ page }) => {
   await page.goto('/games/2048/index.html');
-  await page.goto('/');
+  await enterHall(page);
   await openGame(page, 'snake');
   await page.reload();
   await expectHallReady(page);
@@ -434,7 +436,7 @@ test('recargar con un juego abierto deja el salón listo', async ({ page }) => {
 });
 
 test('volver conserva el sitio', async ({ page }) => {
-  await page.goto('/');
+  await enterHall(page);
   await cabinet(page, 'tetris').focus();
   await expectInView(cabinet(page, 'tetris'));
   await page.waitForTimeout(600);
@@ -458,7 +460,7 @@ test('volver conserva el sitio', async ({ page }) => {
 // La pantalla completa cambia el tamaño al entrar y lo devuelve después de cerrar.
 test('volver de pantalla completa conserva el sitio', async ({ page }) => {
   const size = page.viewportSize();
-  await page.goto('/');
+  await enterHall(page);
   await cabinet(page, 'tetris').focus();
   await expectInView(cabinet(page, 'tetris'));
   await page.waitForTimeout(600);
@@ -475,11 +477,23 @@ test('volver de pantalla completa conserva el sitio', async ({ page }) => {
   await expect.poll(async () => Math.abs((await scrollLeft(page)) - before)).toBeLessThanOrEqual(2);
 });
 
-test('los 15 juegos se abren', async ({ page }) => {
+test('Element TD se abre dentro del portal', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mockExternal(page);
+  await enterHall(page);
+  await openGame(page, 'element-td');
+  await expect(gameFrames(page)).toHaveAttribute(
+    'src',
+    'https://element-td-production-fccbddc2.up.railway.app/',
+  );
+  await expect(page.locator('#overlay-title')).toHaveText('Element TD');
+});
+
+test('los 16 juegos se abren', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await mockExternal(page);
   const errors = collectErrors(page);
-  await page.goto('/');
+  await enterHall(page);
   for (const game of hallGames()) {
     await openGame(page, game.id);
     await expect(gameFrames(page)).toHaveAttribute('src', game.path);
@@ -492,7 +506,7 @@ test('los 15 juegos se abren', async ({ page }) => {
 });
 
 test('pasillo inerte con juego abierto', async ({ page }) => {
-  await page.goto('/');
+  await enterHall(page);
   await openGame(page, 'snake');
   await expect(page.locator('#hallway')).toHaveAttribute('inert');
   await expect(page.locator('#controls')).toHaveAttribute('inert');
@@ -502,11 +516,13 @@ test('pasillo inerte con juego abierto', async ({ page }) => {
 test.describe('sin JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('sin JavaScript hay 15 enlaces', async ({ page }) => {
+  test('sin JavaScript hay 16 enlaces', async ({ page }) => {
     await page.goto('/');
     const links = page.locator('noscript a');
-    await expect(links).toHaveCount(15);
+    await expect(links).toHaveCount(16);
     await expect(links.first()).toBeVisible();
+    await expect(page.locator('#entrance')).toBeHidden();
+    await links.last().click({ trial: true }); // nada lo tapa
     for (const [i, game] of hallGames().entries()) {
       await expect(links.nth(i)).toHaveAttribute('href', game.path);
       await expect(links.nth(i)).toHaveText(game.title);
@@ -517,7 +533,7 @@ test.describe('sin JavaScript', () => {
 for (const size of SIZES) {
   test(`sin desbordamiento en ${size.width}x${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
-    await page.goto('/');
+    await enterHall(page);
     await expectNoHorizontalOverflow(page);
     for (const id of ['mago', 'arcanoel', 'solitaire']) {
       await cabinet(page, id).focus();
@@ -535,3 +551,371 @@ for (const size of SIZES) {
     await expectNoHorizontalOverflow(page);
   });
 }
+
+// Mantener Enter repite la pulsación: abriría y cerraría el juego sin parar.
+test('mantener Enter abre el juego una sola vez', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enterHall(page);
+  await cabinet(page, 'snake').focus();
+  await page.keyboard.down('Enter');
+  await expect(page.locator('#btn-back')).toBeFocused();
+  await page.keyboard.down('Enter');
+  await expect(overlay(page)).toHaveClass(/open/);
+  await page.keyboard.up('Enter');
+  await page.keyboard.down('Enter');
+  await expect(cabinet(page, 'snake')).toBeFocused();
+  await page.keyboard.down('Enter');
+  await expect(overlay(page)).not.toHaveClass(/open/);
+  await page.keyboard.up('Enter');
+  await expectHallReady(page);
+});
+
+// El punto guardado al abrir un juego solo vale hasta que alguien se mueve.
+test('moverse olvida el punto guardado al abrir un juego', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const size = page.viewportSize();
+  await enterHall(page);
+  await page.locator('#hallway').press('ArrowRight');
+  await cabinet(page, 'tetris').focus();
+  await expectInView(cabinet(page, 'tetris'));
+  await page.locator('#hallway').evaluate((hall) => {
+    hall.scrollLeft += 30;
+  });
+  await openGame(page, 'tetris');
+  await closeGame(page);
+  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
+  await cabinet(page, 'snake').focus();
+  await cabinet(page, 'tetris').focus();
+  await page.setViewportSize({ width: size.width, height: size.height + 120 });
+  await settledScroll(page);
+  await page.setViewportSize(size);
+  // Centrada, y no 30 px más allá, donde estaba al abrir el juego.
+  const offCentre = () =>
+    cabinet(page, 'tetris').evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const hall = document.querySelector('#hallway');
+      return Math.abs(box.left + box.width / 2 - hall.clientWidth / 2);
+    });
+  await expect.poll(offCentre).toBeLessThanOrEqual(2);
+});
+
+test('en móvil apaisado la barra del juego es fina y se puede tocar', async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await enterHall(page);
+  await openGame(page, 'snake');
+  expect((await page.locator('.overlay-toolbar').boundingBox()).height).toBeLessThanOrEqual(52);
+  for (const button of await page.locator('.overlay-toolbar .push').all()) {
+    const box = await button.boundingBox();
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  }
+});
+
+const bell = (page) => page.getByRole('button', { name: 'Tocar el timbre' });
+const nameField = (page) => page.getByLabel('Tu nombre');
+const giveName = (page) => page.getByRole('button', { name: 'Dar nombre' });
+const passButton = (page) => page.getByRole('button', { name: 'Entrar al salón' });
+const soundButton = (page) => page.getByRole('button', { name: 'Sonido' });
+const backToDesk = (page) => page.getByRole('button', { name: 'Volver a la entrada' });
+const bossSays = (page) => page.locator('#boss-says');
+const storedName = (page) => page.evaluate(() => localStorage.getItem('sma_player_name'));
+
+async function wakeBoss(page) {
+  await bell(page).click();
+  await bell(page).click();
+  await expect(nameField(page)).toBeFocused();
+}
+
+async function expectInHall(page) {
+  await expect(page.locator('#hallway')).not.toHaveAttribute('inert');
+  await expect(page.locator('#entrance')).toHaveAttribute('inert', '');
+  await expect(page.locator('#entrance')).toBeHidden();
+  await expect(backToDesk(page)).toBeVisible();
+}
+
+test('primera visita', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/');
+  await expect(page.locator('#hallway')).toHaveAttribute('inert', '');
+  await expect(page.locator('[inert] #boss-says, [inert] .boss')).toHaveCount(0);
+  await expect(page.locator('#controls > :not([inert])')).toHaveAttribute('id', 'btn-sound');
+  await expect(soundButton(page)).toBeVisible();
+  await bell(page).click();
+  await expect(nameField(page)).toBeHidden();
+  await bell(page).click();
+  await giveName(page).click();
+  await expect(nameField(page)).toBeFocused();
+  await expect(bossSays(page)).toContainText('Escribe');
+  await nameField(page).fill('<b>Lola</b>');
+  await page.keyboard.press('Enter');
+  await expect(bossSays(page)).toContainText('<b>Lola</b>');
+  await expect(bossSays(page)).toContainText('>b/<aloL>b<');
+  await expect(bossSays(page)).toHaveAttribute('role', 'status');
+  await passButton(page).click();
+  await expectInHall(page);
+  await expect(page.locator('.cabinet:focus')).toHaveCount(1);
+  expect(await storedName(page)).toBe('<b>Lola</b>');
+  expect(errors).toEqual([]);
+});
+
+test('un nombre de espacios no vale', async ({ page }) => {
+  await page.goto('/');
+  await wakeBoss(page);
+  await nameField(page).fill('   ');
+  await page.keyboard.press('Enter');
+  await expect(bossSays(page)).toContainText('Escribe');
+  await expect(nameField(page)).toBeFocused();
+  await expect(passButton(page)).toBeHidden();
+  expect(await storedName(page)).toBeNull();
+});
+
+for (const segmenter of [true, false]) {
+  test(`el nombre al revés no parte letras (${segmenter ? 'con' : 'sin'} Segmenter)`, async ({
+    page,
+  }) => {
+    if (!segmenter) {
+      await page.addInitScript(() => {
+        Intl.Segmenter = undefined;
+      });
+    }
+    await page.goto('/');
+    await wakeBoss(page);
+    await nameField(page).fill(segmenter ? 'José \u{1F467}\u{1F3FD}' : 'José \u{1F467}');
+    await page.keyboard.press('Enter');
+    await expect(bossSays(page)).toContainText(
+      segmenter ? '«\u{1F467}\u{1F3FD} ésoJ»' : '«\u{1F467} ésoJ»',
+    );
+  });
+}
+
+test('la nariz se puede apretar', async ({ page }) => {
+  await page.goto('/');
+  const nose = page.getByRole('button', { name: 'Apretarle la nariz' });
+  const asleep = await bossSays(page).textContent();
+  await nose.click();
+  await expect(bossSays(page)).not.toHaveText(asleep);
+  await expect(nameField(page)).toBeHidden(); // apretarla no lo despierta
+  const drawn = await page.locator('.boss [data-part="nose"] ellipse').first().boundingBox();
+  const box = await nose.boundingBox();
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  expect(Math.abs(box.x + box.width / 2 - drawn.x - drawn.width / 2)).toBeLessThanOrEqual(4);
+  expect(Math.abs(box.y + box.height / 2 - drawn.y - drawn.height / 2)).toBeLessThanOrEqual(8);
+});
+
+test('quien vuelve entra con un toque', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sma_player_name', 'Lola'));
+  await page.goto('/');
+  await expect(bossSays(page)).toContainText('Lola');
+  await expect(nameField(page)).toBeHidden();
+  await passButton(page).click();
+  await expectInHall(page);
+});
+
+test('"Anonimo" guardado por un récord no cuenta como nombre', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => localStorage.setItem('sma_player_name', 'Anonimo'));
+  await page.reload();
+  await expect(passButton(page)).toBeHidden();
+  await wakeBoss(page);
+  await expect(nameField(page)).toHaveValue('');
+  await nameField(page).fill('Anonimo'); // escrito a propósito vale durante la visita
+  await page.keyboard.press('Enter');
+  await passButton(page).click();
+  await expectInHall(page);
+  await backToDesk(page).click();
+  await expect(nameField(page)).toHaveValue('Anonimo');
+});
+
+test('recargar va directo al pasillo y al mismo punto', async ({ page }) => {
+  await enterHall(page);
+  await cabinet(page, 'checkers').focus();
+  await expectInView(cabinet(page, 'checkers'));
+  const spot = () => page.evaluate(() => sessionStorage.getItem('sma_portal_spot'));
+  await page.setViewportSize({ width: 412, height: 800 }); // la máquina queda centrada
+  await expect.poll(spot).toBe('checkers');
+  const before = await settledScroll(page);
+  expect(before).toBeGreaterThan(500);
+  await page.reload();
+  await expectInHall(page);
+  expect(Math.abs((await settledScroll(page)) - before)).toBeLessThanOrEqual(2);
+});
+
+test('un punto guardado desconocido no rompe nada', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(() => sessionStorage.setItem('sma_portal_spot', 'no"existe'));
+  await enterHall(page);
+  await expectInHall(page);
+  expect(await scrollLeft(page)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('cambiar nombre sale relleno y no pierde el sitio', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enterHall(page);
+  await cabinet(page, 'tetris').focus();
+  await expectInView(cabinet(page, 'tetris'));
+  const before = await page.locator('#hallway').evaluate((hall) => {
+    hall.scrollLeft += 20;
+    return hall.scrollLeft;
+  });
+  await settledScroll(page);
+  await backToDesk(page).click();
+  await expect(page.locator('#hallway')).toHaveAttribute('inert', '');
+  await expect(nameField(page)).toHaveValue('Lola');
+  await passButton(page).click(); // sin cambiar nada
+  await expectInHall(page);
+  expect(Math.abs((await settledScroll(page)) - before)).toBeLessThanOrEqual(2);
+
+  await backToDesk(page).click();
+  await nameField(page).fill('Pepa');
+  await giveName(page).click();
+  await expect(bossSays(page)).toContainText('Pepa');
+  await passButton(page).click();
+  await expectInHall(page);
+  expect(await storedName(page)).toBe('Pepa');
+  expect(Math.abs((await settledScroll(page)) - before)).toBeLessThanOrEqual(2);
+});
+
+test('almacenamiento bloqueado', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(() => {
+    const { Storage } = globalThis;
+    Storage.prototype.setItem = Storage.prototype.getItem = () => {
+      throw new Error('bloqueado');
+    };
+  });
+  await page.goto('/');
+  await wakeBoss(page);
+  await nameField(page).fill('Lola');
+  await page.keyboard.press('Enter');
+  await passButton(page).click();
+  await expectInHall(page);
+  await backToDesk(page).click();
+  await expect(nameField(page)).toHaveValue('Lola');
+  expect(errors).toEqual([]);
+});
+
+test('el nombre llega a los récords', async ({ page }) => {
+  await page.goto('/');
+  await wakeBoss(page);
+  await nameField(page).fill('Lola');
+  await page.keyboard.press('Enter');
+  await passButton(page).click();
+  await page.goto('/games/tetris/');
+  await page.evaluate(() => Scores.showResult('tetris', 10, ''));
+  await expect(page.locator('.sc-form input')).toHaveValue('Lola');
+});
+
+test('enlace directo', async ({ page }) => {
+  await page.goto('/games/chess/');
+  await expect(page.locator('#board')).toBeVisible();
+  await expect(page.locator('#entrance')).toHaveCount(0);
+});
+
+test('la entrada funciona con teclado y mantener Enter no se salta pasos', async ({ page }) => {
+  await page.goto('/');
+  await bell(page).focus();
+  await page.keyboard.down('Enter');
+  await page.keyboard.down('Enter'); // repetición
+  await expect(nameField(page)).toBeHidden();
+  await page.keyboard.up('Enter');
+  await page.keyboard.press('Enter');
+  await expect(nameField(page)).toBeFocused();
+  await page.keyboard.type('Lola');
+  await page.keyboard.down('Enter');
+  await expect(passButton(page)).toBeFocused();
+  await page.keyboard.down('Enter');
+  await expect(page.locator('#hallway')).toHaveAttribute('inert', '');
+  await page.keyboard.up('Enter');
+  await page.keyboard.press('Enter');
+  await expectInHall(page);
+});
+
+test('con menos movimiento la puerta no se desliza ni el jefe respira', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('sma_player_name', 'Lola'));
+  await page.goto('/');
+  const running = await passButton(page).evaluate((button) => {
+    const entrance = document.querySelector('#entrance');
+    const breathing = entrance.getAnimations({ subtree: true }).length;
+    button.click();
+    return [breathing, entrance.getAnimations({ subtree: true }).length];
+  });
+  expect(running).toEqual([0, 0]);
+  await expectInHall(page);
+});
+
+test('sonido apagado', async ({ page }) => {
+  await page.addInitScript(() => {
+    globalThis.audioContexts = 0;
+    globalThis.AudioContext = class extends AudioContext {
+      constructor() {
+        super();
+        globalThis.audioContexts++;
+      }
+    };
+  });
+  const contexts = () => page.evaluate(() => globalThis.audioContexts);
+  await page.goto('/');
+  await expect(soundButton(page)).toHaveAttribute('aria-pressed', 'false');
+  await bell(page).click();
+  expect(await contexts()).toBe(0);
+  await soundButton(page).click();
+  await expect(soundButton(page)).toHaveAttribute('aria-pressed', 'true');
+  expect(await contexts()).toBe(1);
+
+  await page.reload();
+  await expect(soundButton(page)).toHaveAttribute('aria-pressed', 'true');
+  expect(await contexts()).toBe(0);
+  await bell(page).click();
+  expect(await contexts()).toBe(1);
+});
+
+// Los dos últimos tamaños son los que deja el teclado del móvil.
+for (const size of [...SIZES, { width: 360, height: 400 }, { width: 740, height: 170 }]) {
+  test(`la entrada cabe en ${size.width}x${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.goto('/');
+    await expectInView(bell(page));
+    await wakeBoss(page);
+    await giveName(page).click(); // el aviso más largo
+    for (const part of [bossSays(page), nameField(page), giveName(page), soundButton(page)]) {
+      await expectInView(part);
+    }
+    await expectNoHorizontalOverflow(page);
+    await nameField(page).fill('W'.repeat(13) + 'i');
+    await giveName(page).click();
+    for (const part of [bossSays(page), passButton(page)]) await expectInView(part);
+    await expectNoHorizontalOverflow(page);
+    await passButton(page).click();
+    await expectInHall(page);
+    await backToDesk(page).click();
+    for (const part of [nameField(page), giveName(page), passButton(page)]) {
+      await expectInView(part);
+    }
+  });
+}
+
+test('en 360 px caben cinco controles junto al nombre del salón', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await enterHall(page);
+  await page.evaluate(() => document.fonts.ready);
+  const fits = await page.locator('#controls').evaluate((controls) => {
+    while (controls.querySelectorAll(':scope > :not([hidden])').length < 5) {
+      controls.append(controls.lastElementChild.cloneNode(true));
+    }
+    const brand = document.querySelector('.brand');
+    const boxes = [...controls.children]
+      .filter((button) => !button.hidden)
+      .map((button) => button.getBoundingClientRect());
+    return {
+      size: Math.min(...boxes.flatMap((box) => [box.width, box.height])),
+      right: Math.max(...boxes.map((box) => box.right)),
+      overlap: brand.getBoundingClientRect().left + brand.scrollWidth - boxes[0].left,
+      brandBottom: brand.getBoundingClientRect().bottom,
+    };
+  });
+  expect(fits.size).toBeGreaterThanOrEqual(44);
+  expect(fits.right).toBeLessThanOrEqual(360);
+  expect(fits.overlap).toBeLessThanOrEqual(0);
+  expect(fits.brandBottom).toBeLessThanOrEqual(58);
+});

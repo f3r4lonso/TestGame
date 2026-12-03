@@ -148,8 +148,14 @@ export function createHallway(root, { stations, build, onSpot }) {
     run();
   }
 
-  function glideBy(delta) {
+  // Moverse a propósito olvida los puntos guardados.
+  function release() {
     anchor = null;
+    kept = null;
+  }
+
+  function glideBy(delta) {
+    release();
     glide((goal ?? root.scrollLeft) + delta);
   }
 
@@ -157,6 +163,7 @@ export function createHallway(root, { stations, build, onSpot }) {
     const place = places.get(id);
     if (!place) return;
     if (focus) place.element.focus({ preventScroll: true });
+    release();
     anchor = id;
     glide(center(id) - root.clientWidth / 2, { instant });
   }
@@ -182,7 +189,8 @@ export function createHallway(root, { stations, build, onSpot }) {
       if (!element.contains(event.target)) continue;
       halt();
       anchor = id;
-      if (resuming && kept) kept.anchor = id;
+      if (!resuming) kept = null;
+      else if (kept) kept.anchor = id;
       const left = station.offsetLeft + element.offsetLeft - root.scrollLeft;
       const whole = left >= 0 && left + element.offsetWidth <= root.clientWidth;
       const pointed = !event.target.matches(':focus-visible');
@@ -208,7 +216,7 @@ export function createHallway(root, { stations, build, onSpot }) {
       if (event.ctrlKey) return; // ampliar la página
       if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
         halt(); // gesto lateral: lo mueve el navegador
-        anchor = null;
+        release();
         return;
       }
       event.preventDefault();
@@ -231,7 +239,7 @@ export function createHallway(root, { stations, build, onSpot }) {
   // Arrastre con ratón. El táctil usa el desplazamiento nativo.
   root.addEventListener('pointerdown', (event) => {
     halt();
-    anchor = null;
+    release();
     dragged = false;
     const onScrollbar = event.clientY > root.getBoundingClientRect().top + root.clientHeight;
     if (event.pointerType !== 'mouse' || event.button !== 0 || onScrollbar) return;
@@ -254,7 +262,7 @@ export function createHallway(root, { stations, build, onSpot }) {
     if (!dragged) {
       if (Math.abs(distance) <= DRAG_PX) return;
       dragged = true;
-      anchor = null;
+      release();
       root.setPointerCapture(event.pointerId);
       root.classList.add('dragging');
     }

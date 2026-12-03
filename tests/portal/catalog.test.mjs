@@ -12,13 +12,21 @@ import {
 
 const ids = (list) => list.map((game) => game.id);
 
-test('el catálogo tiene 15 juegos únicos, sin icono y con categoría conocida', () => {
-  assert.equal(games.length, 15);
-  assert.equal(new Set(ids(games)).size, 15);
+test('el catálogo tiene 16 juegos únicos, sin icono y con categoría conocida', () => {
+  assert.equal(games.length, 16);
+  assert.equal(new Set(ids(games)).size, 16);
   for (const game of games) {
     assert.equal('icon' in game, false, game.id);
     assert.ok(CATEGORY_LABELS[game.category], game.id);
   }
+});
+
+test('Element TD aparece como juego Arcade para hasta cuatro personas', () => {
+  const [game] = searchGames({ filter: 'arcade', query: 'element td' });
+  assert.ok(game, 'debe aparecer en una búsqueda dentro de Arcade');
+  assert.equal(game.id, 'element-td');
+  assert.equal(game.players, '1-4');
+  assert.equal(game.external, true);
 });
 
 test('el pasillo agrupa por zona, conserva el orden interno y no altera el catálogo', () => {
@@ -46,14 +54,14 @@ test('busca en título, descripción, categoría y jugadores', () => {
   assert.deepEqual(ids(searchGames({ query: 'conecta 4' })), ['connect4']);
   assert.deepEqual(ids(searchGames({ query: 'bombas' })), ['fruitninja']);
   assert.ok(ids(searchGames({ query: 'mesa' })).includes('go'));
-  assert.deepEqual(ids(searchGames({ query: '1-4 jugadores' })), ['mago']);
+  assert.deepEqual(ids(searchGames({ query: '1-4 jugadores' })), ['mago', 'element-td']);
 });
 
 test('filtra por categoría y combina filtro con búsqueda', () => {
-  assert.equal(searchGames({ filter: 'arcade' }).length, 4);
+  assert.equal(searchGames({ filter: 'arcade' }).length, 5);
   assert.equal(searchGames({ filter: 'arcade', query: 'logica' }).length, 0);
-  assert.equal(searchGames({}).length, 15);
-  assert.equal(searchGames().length, 15);
+  assert.equal(searchGames({}).length, 16);
+  assert.equal(searchGames().length, 16);
 });
 
 test('etiqueta de jugadores en singular y plural', () => {

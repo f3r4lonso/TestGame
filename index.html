@@ -2,7 +2,10 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content"
+    />
     <meta name="theme-color" content="#201744" />
     <title>Sorry, My AI Did It | Salón recreativo</title>
     <meta
@@ -41,8 +44,35 @@
             <path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" />
           </svg>
         </button>
+        <button
+          id="btn-entrance"
+          class="push push-icon"
+          type="button"
+          title="Volver a la entrada"
+          aria-label="Volver a la entrada"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M13 3h7v18h-7M15 12H3M8 7l-5 5 5 5" />
+          </svg>
+        </button>
+        <button
+          id="btn-sound"
+          class="push push-icon"
+          type="button"
+          title="Sonido"
+          aria-label="Sonido"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9.5h3L11 5v14l-5-4.5H3z" />
+            <path class="when-on" d="M15.5 9q2 3 0 6M19 5.5q4.5 6.5 0 13" />
+            <path class="when-off" d="M16 9.5l5 5M21 9.5l-5 5" />
+          </svg>
+        </button>
       </div>
     </header>
+
+    <section id="entrance" aria-label="Entrada del salón" hidden></section>
 
     <main id="hall">
       <div id="hallway" role="region" aria-label="Pasillo de máquinas"></div>
@@ -53,6 +83,7 @@
         <p>El salón necesita JavaScript. Estos son los juegos:</p>
         <ul>
           <li><a href="https://f3r4lonso.github.io/mago-infinito/">Mago Infinito</a></li>
+          <li><a href="https://element-td-production-fccbddc2.up.railway.app/">Element TD</a></li>
           <li><a href="games/fruitninja/index.html">Corta Frutas</a></li>
           <li><a href="games/arcanoel/index.html">Rompeladrillos</a></li>
           <li><a href="games/snake/index.html">La Serpiente</a></li>

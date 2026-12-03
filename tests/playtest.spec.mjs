@@ -3,6 +3,7 @@ import {
   attachScreenshot,
   clickCanvas,
   collectErrors,
+  enterHall,
   expectAccessibleName,
   expectNoHorizontalOverflow,
   gotoGame,
@@ -26,9 +27,9 @@ const localGames = [
 
 test('playtest del portal: abrir y cerrar un juego', async ({ page }) => {
   const errors = collectErrors(page);
-  await page.goto('/');
+  await enterHall(page);
   await expect(page).toHaveTitle(/.+/);
-  await expect(page.locator('.cabinet')).toHaveCount(15);
+  await expect(page.locator('.cabinet')).toHaveCount(16);
 
   await page.locator('.cabinet[data-game="2048"]').click();
   await expect(page.locator('#game-overlay')).toHaveClass(/open/);

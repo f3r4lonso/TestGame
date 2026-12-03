@@ -1,0 +1,85 @@
+// Efectos cortos generados con Web Audio. Apagado de serie: sin permiso no se crea ningún contexto.
+import { getSound, setSound } from './storage.js';
+
+// Notas de cada efecto: onda, frecuencia inicial y final, comienzo, duración y volumen.
+const EFFECTS = {
+  bell: [
+    ['sine', 2100, 2090, 0, 0.7, 0.16],
+    ['sine', 3340, 3330, 0, 0.35, 0.06],
+  ],
+  pop: [['sine', 320, 900, 0, 0.07, 0.2]],
+  squish: [
+    ['triangle', 420, 130, 0, 0.12, 0.2],
+    ['triangle', 150, 340, 0.12, 0.12, 0.14],
+  ],
+  can: [
+    ['square', 620, 180, 0, 0.09, 0.06],
+    ['triangle', 240, 90, 0.07, 0.2, 0.2],
+  ],
+  coin: [
+    ['triangle', 988, 988, 0, 0.09, 0.16],
+    ['triangle', 1319, 1319, 0.09, 0.32, 0.16],
+  ],
+  enter: [
+    ['triangle', 392, 392, 0, 0.14, 0.16],
+    ['triangle', 523, 523, 0.12, 0.14, 0.16],
+    ['triangle', 784, 784, 0.24, 0.36, 0.16],
+  ],
+  // Deja sitio al timbre, que suele ir justo antes.
+  grumble: [
+    ['sawtooth', 95, 70, 0.25, 0.22, 0.08],
+    ['sawtooth', 80, 55, 0.45, 0.35, 0.08],
+  ],
+};
+
+const GESTURES = ['click', 'keydown'];
+
+export function createSound() {
+  let on = getSound();
+  let context = null;
+
+  // Sin Web Audio, o si falla, el salón sigue en silencio.
+  function wake() {
+    try {
+      context ??= new AudioContext();
+      if (context.state !== 'running') context.resume().catch(() => {});
+    } catch {}
+  }
+
+  // En captura: el contexto ya existe cuando suena lo que se acaba de pulsar.
+  function firstGesture() {
+    for (const type of GESTURES) removeEventListener(type, firstGesture, true);
+    if (on) wake();
+  }
+  if (on) for (const type of GESTURES) addEventListener(type, firstGesture, true);
+
+  return {
+    isOn: () => on,
+    toggle() {
+      on = !on;
+      setSound(on);
+      if (on) wake();
+      return on;
+    },
+    play(name) {
+      if (!on || !context) return;
+      wake();
+      try {
+        for (const [type, from, to, delay, duration, volume] of EFFECTS[name]) {
+          const start = context.currentTime + delay;
+          const end = start + duration;
+          const tone = context.createOscillator();
+          const gain = context.createGain();
+          tone.type = type;
+          tone.frequency.setValueAtTime(from, start);
+          tone.frequency.exponentialRampToValueAtTime(to, end);
+          gain.gain.setValueAtTime(volume, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, end);
+          tone.connect(gain).connect(context.destination);
+          tone.start(start);
+          tone.stop(end);
+        }
+      } catch {}
+    },
+  };
+}

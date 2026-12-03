@@ -66,12 +66,13 @@ body {
 
 .push {
   --edge: #a8740c;
+  --depth: 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
-  padding: 10px 18px;
+  padding: 12px 20px;
   border: 0;
   border-radius: 14px;
   background: var(--mustard);
@@ -80,7 +81,7 @@ body {
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 5px 0 var(--edge);
+  box-shadow: 0 var(--depth) 0 var(--edge);
   transition:
     transform 0.12s,
     box-shadow 0.12s;
@@ -88,12 +89,12 @@ body {
 
 .push:focus-visible {
   box-shadow:
-    0 5px 0 var(--edge),
+    0 var(--depth) 0 var(--edge),
     0 0 0 8px var(--ink);
 }
 
 .push:active {
-  transform: translateY(5px) scale(1.04, 0.94);
+  transform: translateY(var(--depth)) scale(1.04, 0.94);
   box-shadow: 0 0 0 var(--edge);
 }
 
@@ -114,6 +115,11 @@ body {
   stroke-linejoin: round;
 }
 
+#btn-sound[aria-pressed='true'] .when-off,
+#btn-sound[aria-pressed='false'] .when-on {
+  display: none;
+}
+
 /* Techo */
 
 .ceiling {
@@ -125,9 +131,39 @@ body {
   justify-content: space-between;
   gap: 12px;
   height: var(--ceiling);
-  padding: 0 16px 5px;
+  padding: 0 16px 12px;
+}
+
+/* La viga va aparte: en la entrada se recoge y al pasar al salón vuelve a bajar. */
+.ceiling::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   border-bottom: 6px solid var(--mustard);
   background: var(--ink);
+  content: '';
+  transition: transform 0.5s cubic-bezier(0.7, 0, 0.2, 1);
+}
+
+.at-desk .ceiling {
+  pointer-events: none;
+}
+
+.at-desk #btn-sound {
+  pointer-events: auto;
+}
+
+.at-desk .ceiling::before {
+  transform: translateY(-100%);
+  transition: none;
+}
+
+.at-desk .brand {
+  visibility: hidden;
+}
+
+.at-desk #controls > [inert] {
+  display: none;
 }
 
 .brand {
@@ -138,7 +174,262 @@ body {
 
 #controls {
   display: flex;
+  flex: none;
   gap: 8px;
+}
+
+/* Entrada: una puerta corredera que tapa el pasillo */
+
+#entrance {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #d9a13a
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='60'%3E%3Cpath fill='%23cf9630' d='M90 0h90v60H90z'/%3E%3C/svg%3E");
+  transition:
+    transform 0.8s cubic-bezier(0.7, 0, 0.2, 1),
+    visibility 0s;
+}
+
+#entrance.open {
+  visibility: hidden;
+  transform: translateX(-100%);
+  transition-delay: 0s, 0.8s;
+}
+
+.scene {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+
+.door-sign {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  padding: 12px 22px;
+  border: 5px solid var(--cream);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--mustard);
+  font:
+    400 clamp(1.75rem, 6vw, 3.5rem)/1 Bungee,
+    sans-serif;
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+/* El ancho sale del alto, con la proporción del dibujo (500 x 460). */
+.boss {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: min(100cqh - 124px, 86cqw, 600px);
+  aspect-ratio: 500 / 460;
+  transform: translateX(-50%);
+}
+
+.boss-art svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+}
+
+#entrance:not(.open) .boss-art svg {
+  animation: breathe 3.6s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  50% {
+    transform: scale(1.012, 1.02);
+  }
+}
+
+.boss [data-part='lid'] {
+  transition: transform 0.25s;
+}
+
+.boss.awake [data-part='lid'] {
+  transform: translateY(-30px);
+}
+
+.boss.awake [data-part='sleep'] {
+  visibility: hidden;
+}
+
+.boss [data-part='nose'] {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.25s cubic-bezier(0.3, 2.6, 0.5, 1);
+}
+
+.boss.squeezed [data-part='nose'],
+.boss:has(.boss-nose:active) [data-part='nose'] {
+  transform: scale(1.4, 0.65);
+}
+
+/* Encima de la nariz del dibujo */
+.boss-nose {
+  position: absolute;
+  top: 47.8%;
+  left: 50%;
+  width: max(44px, 17.6%);
+  height: max(44px, 14.4%);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+
+.bell {
+  position: absolute;
+  bottom: -16px;
+  left: max(12px, 50% - 400px);
+  z-index: 1; /* sobre el mostrador */
+  width: 104px;
+  height: 74px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+  transform-origin: 50% 100%;
+  transition: transform 0.1s;
+}
+
+.bell:active {
+  transform: scale(1.1, 0.8);
+}
+
+.bell svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.counter {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 27dvh;
+  padding: 20px 12px;
+  border-top: 22px solid #a24b3c;
+  background: #6d2f2a;
+}
+
+.talk {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(100%, 600px);
+  padding: 16px 20px 23px;
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--ink);
+  text-align: center;
+}
+
+#boss-says {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.pass {
+  margin-top: 4px; /* cabe el anillo de foco */
+}
+
+.name-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  width: 100%;
+  text-align: left;
+}
+
+.name-form label {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.name-form input {
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+/* Sobre el papel crema el anillo blanco no se vería. */
+.name-form input:focus-visible {
+  outline-color: var(--ink);
+  box-shadow: none;
+}
+
+/* Sin alto para el rótulo, el jefe ocupa todo el hueco. */
+@container (max-height: 300px) {
+  .door-sign {
+    top: 14px;
+    left: 16px;
+    padding: 10px 14px;
+    font-size: 1.75rem;
+    transform: none;
+  }
+
+  .door-sign span {
+    display: block;
+  }
+
+  .boss {
+    height: min(100cqh - 12px, 86cqw);
+  }
+}
+
+@container (max-height: 300px) and (min-width: 601px) {
+  .boss {
+    left: 56%;
+  }
+}
+
+/* El rótulo sigue ahí para el lector de pantalla. */
+@container (max-height: 300px) and (max-width: 600px) {
+  .door-sign {
+    clip-path: inset(50%);
+  }
+}
+
+@container (max-height: 155px) {
+  .door-sign {
+    clip-path: inset(50%);
+  }
+}
+
+/* Con el teclado del móvil en apaisado solo queda sitio para el campo. El timbre ya ha cumplido. */
+@container (max-height: 70px) {
+  .boss,
+  .boss.awake ~ .bell {
+    display: none;
+  }
 }
 
 /* Pasillo */
@@ -524,6 +815,30 @@ body {
   font-weight: 700;
 }
 
+/* Móvil: en el techo caben cinco botones y el nombre, en tres líneas */
+
+@media (max-width: 600px) {
+  .ceiling {
+    padding-inline: 12px;
+  }
+
+  .brand {
+    width: 64px;
+    font-size: 0.875rem;
+    line-height: 1;
+  }
+
+  .door-sign {
+    left: 12px;
+    padding: 10px 12px;
+    transform: none;
+  }
+
+  .door-sign span {
+    display: block;
+  }
+}
+
 /* Móvil: barra fina y juego a todo el ancho */
 
 @media (max-width: 600px), (max-height: 520px) {
@@ -574,9 +889,56 @@ body {
     flex-direction: column;
     width: var(--ceiling);
     height: auto;
-    padding: 10px 0;
+    padding: 10px 0 10px 6px;
+  }
+
+  .ceiling::before {
     border-bottom: 0;
     border-left: 6px solid var(--mustard);
+  }
+
+  .at-desk .ceiling::before {
+    transform: translateX(100%);
+  }
+
+  .counter {
+    min-height: 0;
+    padding: 8px 76px 12px;
+    border-top-width: 14px;
+  }
+
+  .talk {
+    gap: 8px;
+    padding: 8px 16px 15px;
+  }
+
+  .name-form {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .name-form label {
+    grid-column: auto;
+  }
+
+  .pass {
+    margin-top: 0;
+  }
+
+  /* Barra del juego: 44 px de botón y lo justo para su canto. El foco va por dentro. */
+  .overlay-toolbar {
+    padding: 3px 8px 5px;
+  }
+
+  .overlay-toolbar .push {
+    --depth: 4px;
+    padding-block: 0;
+  }
+
+  .overlay-toolbar .push:focus-visible {
+    outline-color: var(--ink);
+    outline-offset: -6px;
+    box-shadow: 0 var(--depth) 0 var(--edge);
   }
 
   .brand {
@@ -601,6 +963,19 @@ body {
     align-self: flex-start;
     margin-right: 20px;
     padding: 8px 12px;
+  }
+}
+
+/* Al cambiar el nombre, todo en una fila. */
+@media (max-height: 520px) and (min-width: 700px) {
+  .talk {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  #boss-says,
+  .name-form[hidden] + .pass,
+  .name-form:has(+ .pass[hidden]) {
+    grid-column: 1 / -1;
   }
 }
 

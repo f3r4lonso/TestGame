@@ -113,7 +113,8 @@ test('bestScore pide a Scores justo los seis juegos que comparten tabla', () => 
   }
   const expected = { ...shared, ...extra };
   for (const { id } of games) assert.equal(bestScore(id), expected[id], id);
-  assert.equal(games.filter(({ id }) => bestScore(id) === undefined).length, 7);
+  assert.equal(bestScore('element-td'), undefined);
+  assert.equal(games.filter(({ id }) => bestScore(id) === undefined).length, 8);
   globalThis.Scores = { best: () => 0 };
   assert.equal(bestScore('tetris'), null);
 });

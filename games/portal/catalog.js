@@ -24,6 +24,18 @@ export const games = [
     tags: ['defensa de torre', 'cooperativo', 'beta'],
   },
   {
+    id: 'element-td',
+    title: 'Element TD',
+    desc: 'Construye torres elementales y defiende tu carril en 3D. Juega en solitario o en una sala de hasta cuatro personas.',
+    category: 'arcade',
+    players: '1-4',
+    accent: '#6ecba6',
+    featured: true,
+    external: true,
+    path: 'https://element-td-production-fccbddc2.up.railway.app/',
+    tags: ['defensa de torre', 'estrategia', 'multijugador'],
+  },
+  {
     id: 'memory',
     title: 'Monstruomemo',
     desc: 'Encuentra parejas de monstruos, usa poderes y desbloquea niveles en la Tierra y el espacio.',
