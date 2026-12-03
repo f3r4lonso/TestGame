@@ -1,4 +1,10 @@
-// Capa que muestra el juego abierto.
+// Entrada en una máquina y capa que muestra el juego abierto.
+import { cabinetColors } from './assets/cabinet-art.js';
+import { ENTER_MS } from './config.js';
+
+const COIN_MS = 360;
+const ZOOM_MS = 500;
+const OPEN_MS = ENTER_MS - 100; // margen para que el temporizador llegue a tiempo
 
 // El botón refleja el estado real, también al salir con Escape.
 export function bindFullscreenButton(button, element) {
@@ -17,6 +23,114 @@ export function bindFullscreenButton(button, element) {
   });
 }
 
+// Cae la ficha, la cámara se acerca a la pantalla y se llama a `done`. Devuelve cómo cancelarlo.
+function playEntrance(cabinet, done) {
+  const hall = document.getElementById('hall');
+  const view = hall.getBoundingClientRect();
+  const box = cabinet.getBoundingClientRect();
+
+  // La ranura está en el panel izquierdo de la puerta de las monedas.
+  const door = cabinet.querySelector('.door').getBoundingClientRect();
+  const slotY = door.top + door.height * 0.32;
+  const coin = document.createElement('div');
+  coin.className = 'coin';
+  coin.style.left = `${door.left + door.width * 0.31}px`;
+  coin.style.top = `${slotY}px`;
+  coin.style.width = `${box.width * 0.2}px`;
+  document.body.append(coin);
+  const fall = (y, turn, height = 1) => ({
+    transform: `translate(-50%, -50%) translateY(${y}px) scale(${turn}, ${height})`,
+  });
+  coin.animate(
+    [
+      { ...fall(-slotY - box.width * 0.2, 1), easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
+      { ...fall(0, 1), offset: 0.6 },
+      { ...fall(0, 0.2), offset: 0.85 },
+      fall(0, 0.2, 0),
+    ],
+    { duration: COIN_MS, fill: 'forwards' },
+  );
+
+  // Pantalla del mueble, según el dibujo de 200 x 360 de cabinet.js.
+  const screen = {
+    x: box.left + box.width / 2 - view.left,
+    y: box.top + box.height * 0.35 - view.top,
+    width: box.width * 0.7,
+    height: box.height * 0.306,
+  };
+  const scale = Math.max(1.1, Math.min(view.width / screen.width, view.height / screen.height));
+  // El punto fijo que deja la pantalla en el centro, sin enseñar lo que hay fuera del pasillo.
+  const fixed = (at, size) => Math.max(0, Math.min((scale * at - size / 2) / (scale - 1), size));
+  const transformOrigin = `${fixed(screen.x, view.width)}px ${fixed(screen.y, view.height)}px`;
+  const zoom = hall.animate(
+    [
+      { transform: 'scale(1)', transformOrigin },
+      { transform: `scale(${scale})`, transformOrigin },
+    ],
+    {
+      delay: OPEN_MS - ZOOM_MS,
+      duration: ZOOM_MS,
+      easing: 'cubic-bezier(0.6, 0, 0.3, 1)',
+      fill: 'forwards',
+    },
+  );
+
+  function stop() {
+    clearTimeout(timer);
+    zoom.cancel();
+    coin.remove();
+  }
+  const timer = setTimeout(() => {
+    stop();
+    done();
+  }, OPEN_MS);
+  return stop;
+}
+
+// Una entrada del historial mientras hay juego, para que Atrás lo cierre.
+// Un juego puede añadir las suyas: comparten `history.state` con la nuestra.
+function createGameEntry({ isOpen, onBack }) {
+  let returning = false; // volver es asíncrono: hasta que acaba no se toca el historial
+  let timer = 0;
+  const atGame = () => Boolean(history.state?.portalGame);
+
+  function settle() {
+    clearTimeout(timer);
+    returning = false;
+    if (isOpen()) sync(); // se abrió otro juego mientras tanto
+  }
+
+  // Deja el historial de acuerdo con lo que se ve.
+  function sync() {
+    if (returning || isOpen() === atGame()) return;
+    const { navigation } = globalThis;
+    if (isOpen()) {
+      history.pushState({ portalGame: true, hall: navigation?.currentEntry?.key }, '');
+      return;
+    }
+    returning = true;
+    const { hall } = history.state;
+    if (hall && navigation?.entries().some((entry) => entry.key === hall)) {
+      // Salta de una vez las entradas del juego.
+      navigation.traverseTo(hall).committed.then(settle, settle);
+    } else {
+      // Un solo paso nunca sale del portal: detrás de la entrada del juego está la del salón.
+      // Si el paso cae en una entrada del juego ya cerrado, puede no haber `popstate`.
+      timer = setTimeout(settle, 500);
+      history.back();
+    }
+  }
+
+  addEventListener('popstate', () => {
+    if (returning) settle();
+    else if (isOpen() && !atGame()) onBack();
+    else sync(); // Adelante, con el juego ya cerrado
+  });
+  sync(); // recarga con un juego abierto
+
+  return { sync };
+}
+
 // `onClose(game)` se llama antes de devolver el foco, para reactivar lo que había debajo.
 export function createPlayer({ onClose }) {
   const overlay = document.getElementById('game-overlay');
@@ -28,12 +142,27 @@ export function createPlayer({ onClose }) {
   let current = null;
   let lastFocused = null;
   let previousBodyOverflow = '';
+  let cancelEntrance = null;
 
   function open(game, trigger) {
+    if (current) return;
     lastFocused = trigger instanceof HTMLElement ? trigger : document.activeElement;
     previousBodyOverflow = document.body.style.overflow;
     current = game;
+    entry.sync();
 
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (calm || !lastFocused?.matches('.cabinet')) show(game);
+    else {
+      cancelEntrance = playEntrance(lastFocused, () => {
+        cancelEntrance = null;
+        show(game);
+      });
+    }
+  }
+
+  function show(game) {
+    overlay.style.setProperty('--enamel', cabinetColors[game.id]);
     overlay.classList.add('open');
     overlay.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
@@ -64,13 +193,16 @@ export function createPlayer({ onClose }) {
     if (!current) return;
     const game = current;
     current = null;
+    cancelEntrance?.();
+    cancelEntrance = null;
 
     overlay.classList.remove('open');
     overlay.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = previousBodyOverflow;
     container.replaceChildren();
 
-    if (document.fullscreenElement && document.exitFullscreen) {
+    // La pantalla completa del salón se conserva.
+    if (document.fullscreenElement === overlay) {
       document.exitFullscreen().catch(() => {});
     }
 
@@ -79,7 +211,10 @@ export function createPlayer({ onClose }) {
       lastFocused.focus({ preventScroll: true });
     }
     lastFocused = null;
+    entry.sync();
   }
+
+  const entry = createGameEntry({ isOpen: () => current !== null, onBack: close });
 
   back.addEventListener('click', close);
   document.addEventListener('keydown', (event) => {

@@ -37,7 +37,7 @@ function furniture(game, doorX) {
       <circle cx="129" cy="214" r="8.5" fill="#4dc9b8"/>
       <circle cx="154" cy="218" r="8.5" fill="#e9472f"/>
     </g>
-    <g transform="translate(${doorX} 260)">
+    <g class="door" transform="translate(${doorX} 260)">
       <rect width="64" height="74" rx="6" fill="#201744"/>
       <rect x="5" y="5" width="54" height="64" rx="3" fill="#3b2f6b"/>
       <path d="M11 11h18v26H11zM35 11h18v26H35z" fill="#f7c23c"/>

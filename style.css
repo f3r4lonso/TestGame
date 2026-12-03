@@ -254,8 +254,13 @@ body {
 
 /* Máquina */
 
-.cabinet {
+/* Esmalte: lo comparten el mueble y el marco del juego abierto. */
+.cabinet,
+.game-overlay {
   --enamel-dark: color-mix(in srgb, var(--enamel), var(--ink) 40%);
+}
+
+.cabinet {
   position: relative;
   flex: none;
   width: var(--cab-w);
@@ -383,7 +388,27 @@ body {
   transform: translateY(4px);
 }
 
-/* Juego abierto */
+/* Ficha que cae en la ranura. La mueve games/portal/player.js. */
+
+.coin {
+  position: fixed;
+  z-index: 3;
+  aspect-ratio: 1;
+  border: 5px solid #a8740c;
+  border-radius: 50%;
+  background: var(--mustard);
+  pointer-events: none;
+}
+
+.coin::before {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: #a8740c;
+  content: '';
+}
+
+/* Juego abierto: el frontal de la máquina, con su cartel, el marco de la pantalla y el canto. */
 
 .game-overlay {
   position: fixed;
@@ -391,7 +416,10 @@ body {
   z-index: 10;
   display: none;
   flex-direction: column;
-  background: var(--ink);
+  border: solid var(--enamel-dark);
+  border-width: 0 8px;
+  border-bottom: 8px solid var(--mustard);
+  background: var(--enamel);
 }
 
 .game-overlay.open {
@@ -403,7 +431,9 @@ body {
   grid-template-columns: 1fr minmax(0, auto) 1fr;
   align-items: center;
   gap: 12px;
-  padding: 10px 16px 15px;
+  margin-bottom: 14px;
+  padding: 10px 16px 16px;
+  background: var(--enamel-dark); /* sobre el esmalte mostaza no se vería el botón */
 }
 
 .overlay-toolbar > .push {
@@ -412,9 +442,10 @@ body {
 
 .overlay-title {
   overflow: hidden;
-  padding: 8px 24px;
+  padding: 10px 32px;
   border-radius: 8px;
   background: var(--cream);
+  box-shadow: 0 5px 0 var(--ink);
   color: var(--ink);
   font:
     400 1.5rem/1.1 Bungee,
@@ -433,9 +464,9 @@ body {
   position: relative;
   flex: 1;
   min-height: 0;
-  margin: 0 16px 16px;
+  margin: 0 16px 14px;
   overflow: hidden;
-  border: 6px solid var(--mustard);
+  border: 10px solid var(--ink);
   border-radius: 22px;
   background: var(--ink-deep);
 }
@@ -496,10 +527,15 @@ body {
 /* Móvil: barra fina y juego a todo el ancho */
 
 @media (max-width: 600px), (max-height: 520px) {
+  .game-overlay {
+    border: 0;
+  }
+
   .overlay-toolbar {
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px;
-    padding: 4px 8px 9px;
+    margin: 0;
+    padding: 8px 8px 10px; /* cabe el anillo de foco */
   }
 
   .overlay-toolbar > .push {
@@ -515,7 +551,7 @@ body {
 
   #game-container {
     margin: 0;
-    border-width: 4px 0 0;
+    border-width: 6px 0 0;
     border-radius: 0;
   }
 }

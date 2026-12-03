@@ -56,6 +56,7 @@ export function createHallway(root, { stations, build, onSpot }) {
   let active = true;
   let resuming = false; // solo durante la tarea que reactiva el pasillo
   let anchor = null; // estación a la que se fue a propósito: se conserva al girar la pantalla
+  let kept = null; // punto exacto al apagarse: la pantalla completa del juego cambia el tamaño y lo devuelve
   let lastX = root.scrollLeft;
   let drag = null; // ratón pulsado sobre el pasillo
   let dragged = false; // esa pulsación ya superó DRAG_PX
@@ -180,6 +181,7 @@ export function createHallway(root, { stations, build, onSpot }) {
       if (!element.contains(event.target)) continue;
       halt();
       anchor = id;
+      if (resuming && kept) kept.anchor = id;
       const left = station.offsetLeft + element.offsetLeft - root.scrollLeft;
       const whole = left >= 0 && left + element.offsetWidth <= root.clientWidth;
       if (!whole && !drag && !resuming) goTo(id, { focus: false });
@@ -189,7 +191,12 @@ export function createHallway(root, { stations, build, onSpot }) {
   // `resize` llega antes que el `scroll` que provoca el nuevo tamaño: `current` aún es la de antes.
   addEventListener('resize', () => {
     const id = anchor ?? current;
-    if (id) glide(center(id) - root.clientWidth / 2, { instant: true });
+    const same =
+      kept?.anchor === anchor &&
+      kept.width === root.clientWidth &&
+      kept.height === root.clientHeight;
+    if (same) glide(kept.left, { instant: true });
+    else if (id) glide(center(id) - root.clientWidth / 2, { instant: true });
     update();
   });
 
@@ -298,9 +305,13 @@ export function createHallway(root, { stations, build, onSpot }) {
     },
     // Apagado no se mueve ni recibe foco: hay algo encima.
     setActive(on) {
+      if (!on && active) {
+        halt();
+        const { scrollLeft: left, clientWidth: width, clientHeight: height } = root;
+        kept = { anchor, left, width, height };
+      }
       active = on;
       root.inert = !on;
-      if (!on) halt();
       resuming = on;
       queueMicrotask(() => {
         resuming = false;
