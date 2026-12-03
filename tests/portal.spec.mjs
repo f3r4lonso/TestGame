@@ -1549,13 +1549,16 @@ const visibleScreens = async (page) =>
     .map(([id]) => id)
     .sort();
 
-const expectLit = (page) =>
-  expect
+// Con el pasillo quieto: mientras se mueve, los bucles están pausados (`.moving`) y no cuentan.
+const expectLit = async (page) => {
+  await settledScroll(page);
+  await expect
     .poll(async () => {
       const [running, visible] = await Promise.all([runningScreens(page), visibleScreens(page)]);
       return running.length > 0 && JSON.stringify(running) === JSON.stringify(visible);
     })
     .toBe(true);
+};
 const expectDark = async (page) => {
   await expect.poll(() => runningScreens(page)).toEqual([]);
   await expect(page.locator('.screen-on')).toHaveCount(0);
@@ -1578,6 +1581,155 @@ test('las pantallas encendidas son las de las máquinas visibles y cambian al de
   });
   await expectLit(page);
   expect(errors).toEqual([]);
+});
+
+// Mientras el pasillo se mueve, los bucles de las pantallas encendidas se pausan (la pintura de SVG
+// animado es del hilo principal) pero las pantallas siguen "encendidas".
+const loopAnimations = () =>
+  document
+    .getAnimations()
+    .filter((a) => a instanceof CSSAnimation && a.effect?.target?.closest?.('.cabinet'));
+
+// Mueve el pasillo `frames` fotogramas y mide en el último; después espera a que pare del todo.
+const scrollBurst = (page, frames = 40) =>
+  page.evaluate(
+    ({ frames, loopSource }) =>
+      new Promise((resolve) => {
+        const loops = new Function(`return (${loopSource})()`);
+        const hall = document.querySelector('#hallway');
+        let lastScroll = 0;
+        hall.addEventListener('scroll', () => (lastScroll = performance.now()), { passive: true });
+        let n = 0;
+        const during = {};
+        const tick = () => {
+          hall.scrollLeft += 5;
+          if (++n < frames) {
+            requestAnimationFrame(tick);
+            return;
+          }
+          const all = loops();
+          during.moving = hall.classList.contains('moving');
+          during.lit = document.querySelectorAll('.screen-on').length;
+          during.total = all.length;
+          during.running = all.filter((a) => a.playState === 'running').length;
+          const waitForStill = () => {
+            if (hall.classList.contains('moving')) {
+              requestAnimationFrame(waitForStill);
+              return;
+            }
+            const after = loops();
+            resolve({
+              during,
+              stillAfterMs: performance.now() - lastScroll,
+              lit: document.querySelectorAll('.screen-on').length,
+              running: after.filter((a) => a.playState === 'running').length,
+            });
+          };
+          requestAnimationFrame(waitForStill);
+        };
+        requestAnimationFrame(tick);
+      }),
+    { frames, loopSource: loopAnimations.toString() },
+  );
+
+test('al desplazarse el pasillo las pantallas siguen encendidas pero sus bucles se pausan', async ({
+  page,
+}) => {
+  await enterHall(page);
+  await expectLit(page);
+  const { during } = await scrollBurst(page);
+  expect(during.moving).toBe(true);
+  expect(during.lit).toBeGreaterThan(0); // `.screen-on` conserva su significado
+  expect(during.total).toBeGreaterThan(0);
+  expect(during.running).toBe(0);
+});
+
+test('unos 150 ms después de parar el pasillo, los bucles vuelven a correr', async ({ page }) => {
+  await enterHall(page);
+  await expectLit(page);
+  const { stillAfterMs, lit, running } = await scrollBurst(page);
+  expect(stillAfterMs).toBeGreaterThanOrEqual(100);
+  expect(stillAfterMs).toBeLessThan(700);
+  expect(lit).toBeGreaterThan(0);
+  expect(running).toBeGreaterThan(0);
+  await expect(page.locator('#hallway.moving')).toHaveCount(0);
+  await expectLit(page);
+});
+
+test('con movimiento reducido el desplazamiento no marca el pasillo ni cambia nada', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enterHall(page);
+  await expect(page.locator('.cabinet')).toHaveCount(16);
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const hall = document.querySelector('#hallway');
+        let n = 0;
+        hall.addEventListener('scroll', () => {
+          globalThis.sawMoving ||= hall.classList.contains('moving');
+        });
+        const tick = () => {
+          hall.scrollLeft += 5;
+          if (++n < 30) requestAnimationFrame(tick);
+          else resolve();
+        };
+        requestAnimationFrame(tick);
+      }),
+  );
+  expect(await page.evaluate(() => globalThis.sawMoving ?? false)).toBe(false);
+  await expect(page.locator('#hallway.moving')).toHaveCount(0);
+  await expectDark(page);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test('abrir un juego o ocultar la pestaña en pleno desplazamiento no deja la marca puesta', async ({
+  page,
+}) => {
+  await enterHall(page);
+  await expectLit(page);
+  const keepScrolling = () =>
+    page.evaluate(() => {
+      const hall = document.querySelector('#hallway');
+      globalThis.scrolling = setInterval(() => {
+        hall.scrollLeft =
+          hall.scrollLeft + 3 >= hall.scrollWidth - hall.clientWidth ? 0 : hall.scrollLeft + 3;
+      }, 16);
+    });
+  const stopScrolling = () => page.evaluate(() => clearInterval(globalThis.scrolling));
+  const hide = (hidden) =>
+    page.evaluate((value) => {
+      for (const key of ['hidden', 'visibilityState']) {
+        Object.defineProperty(document, key, {
+          configurable: true,
+          get: () => (key === 'hidden' ? value : value ? 'hidden' : 'visible'),
+        });
+      }
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+
+  // Pestaña oculta con el pasillo en marcha: la marca se quita aunque sigan llegando `scroll`.
+  await keepScrolling();
+  await expect(page.locator('#hallway.moving')).toHaveCount(1);
+  await hide(true);
+  await expect(page.locator('#hallway.moving')).toHaveCount(0);
+  await afterFrames(page, 20);
+  await expect(page.locator('#hallway.moving')).toHaveCount(0);
+  await stopScrolling();
+  await hide(false);
+  await expectLit(page);
+  await expect(page.locator('#hallway.moving')).toHaveCount(0);
+
+  // Un juego que se abre con el pasillo en marcha.
+  await keepScrolling();
+  await expect(page.locator('#hallway.moving')).toHaveCount(1);
+  await cabinet(page, 'snake').evaluate((element) => element.click());
+  await expect(overlay(page)).toHaveClass(/open/);
+  await expect(page.locator('#hallway.moving')).toHaveCount(0);
+  await stopScrolling();
+  await afterFrames(page, 20);
+  await expect(page.locator('#hallway.moving')).toHaveCount(0);
 });
 
 test('las pantallas se apagan con un juego abierto y vuelven al cerrarlo', async ({ page }) => {

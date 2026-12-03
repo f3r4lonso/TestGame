@@ -1788,6 +1788,12 @@ body:not(:has(dialog[open])) #hallway:not([inert]) .hall-boss.in-view:not(.awake
   transform-origin: center;
 }
 
+/* Con el pasillo en movimiento (`.moving`, hallway.js) los bucles se pausan: pintar SVG animado
+   compite con el desplazamiento. Más específica que cada `.screen-on .loop-*` de abajo. */
+.moving .screen-on [class^='loop-'] {
+  animation-play-state: paused;
+}
+
 .screen-on .loop-flag {
   transform-origin: 0 50%;
   animation: loop-flag var(--loop-flag-time) ease-in-out infinite;

@@ -92,11 +92,31 @@ export function createHallway(root, { stations, build, onSpot }) {
     if (screen) observer.observe(screen);
   }
 
+  // Mientras el pasillo se mueve (`.moving`) los bucles se pausan, aunque la pantalla siga encendida:
+  // animar `transform` dentro de un SVG se pinta en el hilo principal y el desplazamiento se entrecorta.
+  // La marca cae sola `MOVING_MS` después del último `scroll`, y se quita al apagarse las pantallas.
+  const MOVING_MS = 150;
+  let lit = false;
+  let stillTimer = 0;
+
+  function stopMoving() {
+    clearTimeout(stillTimer);
+    stillTimer = 0;
+    root.classList.remove('moving');
+  }
+
+  function markMoving() {
+    if (!lit) return;
+    root.classList.add('moving');
+    clearTimeout(stillTimer);
+    stillTimer = setTimeout(stopMoving, MOVING_MS);
+  }
+
   function lightScreens() {
-    const on =
-      active && !document.hidden && !calm.matches && !document.querySelector('dialog[open]');
+    lit = active && !document.hidden && !calm.matches && !document.querySelector('dialog[open]');
+    if (!lit) stopMoving();
     for (const { element } of places.values()) {
-      element.classList.toggle('screen-on', on && inView.has(element));
+      element.classList.toggle('screen-on', lit && inView.has(element));
     }
   }
 
@@ -215,6 +235,7 @@ export function createHallway(root, { stations, build, onSpot }) {
       const moved = root.scrollLeft - lastX;
       lastX = root.scrollLeft;
       update();
+      markMoving();
       if (calm.matches) return;
       lean = clamp(lean + moved * 0.012, -MAX_LEAN, MAX_LEAN);
       run();
