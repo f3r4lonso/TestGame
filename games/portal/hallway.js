@@ -175,7 +175,8 @@ export function createHallway(root, { stations, build, onSpot }) {
   );
 
   // El navegador no mueve lo que ya asoma en parte: aquí se trae entera.
-  // Quedan fuera el foco del ratón y el que vuelve al cerrar un juego, que conserva el punto.
+  // Quedan fuera el foco de ratón o táctil (moverse antes del clic lo haría fallar) y el que vuelve
+  // al cerrar un juego, que conserva el punto.
   root.addEventListener('focusin', (event) => {
     for (const [id, { element, station }] of places) {
       if (!element.contains(event.target)) continue;
@@ -184,7 +185,8 @@ export function createHallway(root, { stations, build, onSpot }) {
       if (resuming && kept) kept.anchor = id;
       const left = station.offsetLeft + element.offsetLeft - root.scrollLeft;
       const whole = left >= 0 && left + element.offsetWidth <= root.clientWidth;
-      if (!whole && !drag && !resuming) goTo(id, { focus: false });
+      const pointed = !event.target.matches(':focus-visible');
+      if (!whole && !pointed && !resuming) goTo(id, { focus: false });
     }
   });
 

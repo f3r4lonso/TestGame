@@ -15,6 +15,18 @@ const SIZES = [
 const cabinet = (page, id) => page.locator(`.cabinet[data-game="${id}"]`);
 const scrollLeft = (page) => page.locator('#hallway').evaluate((hall) => hall.scrollLeft);
 
+// Posición del pasillo cuando lleva 10 fotogramas quieto.
+const settledScroll = (page) =>
+  page.locator('#hallway').evaluate(async (hall) => {
+    let last = hall.scrollLeft;
+    for (let still = 0; still < 10; still++) {
+      await new Promise(requestAnimationFrame);
+      if (hall.scrollLeft !== last) still = -1;
+      last = hall.scrollLeft;
+    }
+    return last;
+  });
+
 // Los dos juegos externos, sin salir a la red.
 const mockExternal = (page) =>
   page.route('https://f3r4lonso.github.io/**', (route) =>
@@ -88,7 +100,7 @@ test('rueda y flechas desplazan', async ({ page }) => {
   await page.locator('#hallway').hover();
   await page.mouse.wheel(0, 900);
   await expect.poll(() => scrollLeft(page)).toBeGreaterThan(200);
-  const afterWheel = await scrollLeft(page);
+  const afterWheel = await settledScroll(page);
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => scrollLeft(page)).toBeGreaterThan(afterWheel + 100);
 });
@@ -122,6 +134,33 @@ test('al salir se vuelve al mismo punto aunque la máquina asome a medias', asyn
   await expect(cabinet(page, 'mago')).toBeFocused();
   await page.waitForTimeout(300);
   expect(await scrollLeft(page)).toBe(before);
+});
+
+test.describe('con pantalla táctil y menos movimiento', () => {
+  test.use({ hasTouch: true, viewport: { width: 412, height: 839 } });
+
+  for (const id of ['fruitninja', 'mago']) {
+    test(`tocar ${id} a medias la abre y conserva el punto`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await mockExternal(page);
+      await page.goto('/');
+      await page.locator('#hallway').evaluate((hall) => {
+        hall.scrollLeft = 156;
+      });
+      const before = await settledScroll(page);
+      const box = await cabinet(page, id).boundingBox();
+      const left = Math.max(0, box.x);
+      const right = Math.min(412, box.x + box.width);
+      expect(right - left).toBeLessThan(box.width - 20); // asoma a medias
+      // Junto al borde de la ventana: si el pasillo se mueve, el toque cae fuera.
+      const x = left === 0 ? 15 : right - 15;
+      await page.touchscreen.tap(x, box.y + box.height / 2);
+      await expect(page.locator('#game-overlay')).toHaveClass(/open/);
+      await page.keyboard.press('Escape');
+      await expect(cabinet(page, id)).toBeFocused();
+      expect(await settledScroll(page)).toBe(before);
+    });
+  }
 });
 
 test('tabular trae la máquina a la vista', async ({ page }) => {
