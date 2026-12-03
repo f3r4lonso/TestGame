@@ -822,9 +822,10 @@ body {
     padding-inline: 12px;
   }
 
+  /* El techo mide 64 px y los botones 44: el rótulo no puede crecer con el texto de la página. */
   .brand {
     width: 64px;
-    font-size: 0.875rem;
+    font-size: min(0.875rem, 14px);
     line-height: 1;
   }
 

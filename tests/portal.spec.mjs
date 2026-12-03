@@ -1,4 +1,4 @@
-/* global AudioContext, CSSAnimation, document, getComputedStyle, history, innerHeight, Scores, KeyboardEvent, MutationObserver, OscillatorNode, requestAnimationFrame -- dentro de evaluate */
+/* global AudioContext, CSSAnimation, document, getComputedStyle, history, innerHeight, innerWidth, Scores, KeyboardEvent, MutationObserver, OscillatorNode, requestAnimationFrame -- dentro de evaluate */
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { bossLines } from '../games/portal/boss-lines.js';
@@ -3639,3 +3639,114 @@ test('de la entrada a la Pokédex solo con el teclado', async ({ page }) => {
   await expect(overlay(page)).not.toHaveClass(/open/);
   expect(errors).toEqual([]);
 });
+
+// ===== Texto grande: nada se corta ni se sale de su caja =====
+
+// Cuánto se sale el texto de `element` por cada lado de su caja (0 si cabe), con la tipografía ya cargada.
+const textSpill = (locator) =>
+  locator.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const text = range.getBoundingClientRect();
+    const box = element.getBoundingClientRect();
+    return {
+      right: Math.max(0, Math.round(text.right - box.right)),
+      bottom: Math.max(0, Math.round(text.bottom - box.bottom)),
+      scrollX: Math.max(0, element.scrollWidth - element.clientWidth - 1), // 1 px de redondeo
+      scrollY: Math.max(0, element.scrollHeight - element.clientHeight - 1),
+    };
+  });
+
+for (const size of [
+  { width: 360, height: 740 },
+  { width: 1366, height: 768 },
+]) {
+  test(`con el texto al 150 % (raíz de 24 px) la cabecera, la entrada y la Pokédex caben en ${size.width}x${size.height}`, async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await mockSprites(page);
+    await page.setViewportSize(size);
+    const bigText = () =>
+      page
+        .addStyleTag({ content: 'html { font-size: 24px !important; }' })
+        .then(() => page.evaluate(() => document.fonts.ready));
+
+    // Entrada: el rótulo de la puerta.
+    await page.goto('/');
+    await bigText();
+    await expect(page.locator('.door-sign')).toBeVisible();
+    expect(await textSpill(page.locator('.door-sign'))).toEqual({
+      right: 0,
+      bottom: 0,
+      scrollX: 0,
+      scrollY: 0,
+    });
+    await expectNoHorizontalOverflow(page);
+
+    // Pasillo: el nombre del salón dentro del techo y los controles a su lado, de 44 px.
+    await page.evaluate(() => {
+      localStorage.setItem('sma_player_name', 'Lola');
+      sessionStorage.setItem('sma_portal_inside', '1');
+    });
+    await page.reload();
+    await bigText();
+    await expect(page.locator('.cabinet').first()).toBeVisible();
+    const header = await page.evaluate(() => {
+      const brand = document.querySelector('.brand');
+      const ceiling = document.querySelector('.ceiling').getBoundingClientRect();
+      const box = brand.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(brand);
+      const text = range.getBoundingClientRect();
+      const controls = [...document.querySelectorAll('#controls button')]
+        .filter((button) => button.getClientRects().length)
+        .map((button) => button.getBoundingClientRect());
+      const shown = getComputedStyle(brand).position !== 'absolute';
+      return {
+        shown,
+        // El texto, dentro del techo (sin su viga de 6 px) y sin pisar los controles.
+        textAbove: Math.round(ceiling.top - text.top),
+        textBelow: Math.round(text.bottom - (ceiling.bottom - 6)),
+        textRight: Math.round(text.right - Math.min(...controls.map((c) => c.left))),
+        textWide: Math.round(text.width - box.width),
+        controls: controls.map((c) => ({
+          w: Math.round(c.width),
+          h: Math.round(c.height),
+          left: Math.round(c.left),
+          right: Math.round(c.right),
+          bottom: Math.round(c.bottom),
+        })),
+        view: { width: innerWidth, height: innerHeight },
+        ceilingBottom: Math.round(ceiling.bottom),
+      };
+    });
+    if (header.shown && size.width > 600) expect(header.textRight).toBeLessThanOrEqual(0);
+    if (header.shown) {
+      expect(header.textAbove).toBeLessThanOrEqual(0);
+      expect(header.textBelow).toBeLessThanOrEqual(0);
+      expect(header.textWide).toBeLessThanOrEqual(1);
+    }
+    for (const control of header.controls) {
+      expect(Math.min(control.w, control.h)).toBeGreaterThanOrEqual(44);
+      expect(control.left).toBeGreaterThanOrEqual(0);
+      expect(control.right).toBeLessThanOrEqual(header.view.width);
+    }
+    await expectNoHorizontalOverflow(page);
+
+    // Pokédex abierta: el título cabe y Cerrar sigue entero.
+    await openDexFromPocket(page);
+    await expect(dexDialog(page).locator('.dex-title')).toBeVisible();
+    expect(await textSpill(dexDialog(page).locator('.dex-title'))).toEqual({
+      right: 0,
+      bottom: 0,
+      scrollX: 0,
+      scrollY: 0,
+    });
+    const close = await dexClose(page).boundingBox();
+    expect(Math.min(close.width, close.height)).toBeGreaterThanOrEqual(44);
+    expect(close.x + close.width).toBeLessThanOrEqual(size.width);
+    await expectNoHorizontalOverflow(page);
+    expect(errors).toEqual([]);
+  });
+}

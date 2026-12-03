@@ -117,8 +117,9 @@
   border-radius: 8px;
   background: var(--ink);
   color: var(--mustard);
+  /* El título comparte la barra con las lamparitas y Cerrar: no crece con el texto de la página. */
   font:
-    400 1.25rem/1.1 Bungee,
+    400 min(1.25rem, 20px)/1.1 Bungee,
     sans-serif;
 }
 
