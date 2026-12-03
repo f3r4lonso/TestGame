@@ -1,0 +1,712 @@
+/* La Pokédex del jefe. Solo se carga si POKEDEX_ENABLED (games/portal/pokedex/index.js).
+   Color, letra y botones: docs/art/style-guide.md. El tomate no lleva texto: va sobre placas. */
+
+/* ===== Bolsillo: el botón va encima del aparato que asoma ===== */
+
+.dex-pocket {
+  position: absolute;
+  z-index: 1;
+  width: max(44px, 12%);
+  height: max(44px, 12%);
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  touch-action: pan-x; /* un gesto lateral es del pasillo; hacia arriba, de la Pokédex */
+}
+
+/* Con la butaca pequeña (móvil apaisado) 44 px taparían el centro del jefe, que es lo que se toca para
+   despertarlo: el botón se desplaza a la derecha y sigue cubriendo el aparato. */
+.hall-boss .dex-pocket {
+  transform: translate(-20%, -50%);
+}
+
+/* Un jefe despierto intenta sujetarla. Solo `transform`. */
+.boss.dex-grab .boss-art,
+.hall-boss.dex-grab .hall-boss-body {
+  animation: dex-grab 0.45s ease-in-out;
+}
+
+@keyframes dex-grab {
+  20% {
+    transform: translate(-5px, 2px) rotate(-1.5deg);
+  }
+  45% {
+    transform: translate(5px, -1px) rotate(1.5deg);
+  }
+  70% {
+    transform: translate(-3px, 1px) rotate(-1deg);
+  }
+}
+
+/* En la entrada, el botón de los controles se usa igual que el del sonido. */
+.at-desk .dex-button {
+  pointer-events: auto;
+}
+
+/* ===== El aparato: un diálogo con forma de consola de mano ===== */
+
+.dex {
+  width: min(440px, 100vw - 24px);
+  max-width: none;
+  height: min(760px, 100dvh - 24px);
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 6px solid var(--ink);
+  border-radius: 26px 26px 44px 44px;
+  background: #e9472f;
+  color: var(--ink);
+  font: inherit;
+}
+
+.dex[open] {
+  display: flex;
+  animation: dex-in 0.22s var(--spring);
+}
+
+@keyframes dex-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+}
+
+.dex::backdrop {
+  background: rgb(21 14 48 / 0.85);
+}
+
+.dex-shell {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 10px 12px 14px;
+}
+
+.dex-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 7px; /* el canto del botón */
+}
+
+/* Tres lamparitas de adorno, sin significado */
+.dex-lens {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-right: 42px;
+  border-radius: 50%;
+  background: var(--cream);
+  box-shadow:
+    18px 0 0 var(--mustard),
+    36px 0 0 #8fe3ee;
+}
+
+.dex-title {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--mustard);
+  font:
+    400 1.25rem/1.1 Bungee,
+    sans-serif;
+}
+
+/* Pantalla de papel crema */
+.dex-screen {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border: 5px solid var(--ink);
+  border-radius: 12px 12px 12px 30px;
+  background: var(--cream);
+}
+
+.dex-listpane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Sobre el papel el anillo blanco no se vería. */
+.dex-screen :focus-visible {
+  outline-color: var(--ink);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.dex-screen .push:focus-visible {
+  box-shadow: 0 var(--depth) 0 var(--edge);
+}
+
+/* ===== Buscador y filtros ===== */
+
+.dex-tools {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 8px;
+  padding: 8px 10px;
+}
+
+.dex-count {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.dex-field {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dex-field-search {
+  grid-column: 1 / -1;
+}
+
+.dex-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.dex-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.dex-state {
+  display: grid;
+  flex: none;
+  justify-items: start;
+  gap: 12px;
+  padding: 12px 14px 19px;
+}
+
+.dex-state p {
+  max-width: 40ch;
+  font-weight: 700;
+}
+
+/* ===== Lista virtualizada: filas de alto fijo sobre un espaciador ===== */
+
+.dex-viewport {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 3px solid var(--ink);
+  background: #fff;
+}
+
+.dex-list {
+  position: relative;
+  padding: 0;
+  list-style: none;
+}
+
+.dex-row {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 64px;
+}
+
+.dex-row-button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 2px solid #e6d3a6;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dex-row-button:focus-visible {
+  outline-offset: -5px;
+  background: #fff6dc;
+}
+
+.dex-row-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.dex-row-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dex-number {
+  flex: none;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dex-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dex-thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--cream);
+}
+
+.dex-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.dex-silhouette,
+.dex-silhouette svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Tipos: el nombre va siempre escrito; el cuadrito de color solo acompaña. */
+.dex-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+}
+
+.dex-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px 0 6px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.dex-chip::before {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  background: var(--t, #b9a98a);
+  content: '';
+}
+
+.dex-chip[data-type='fire'] {
+  --t: #e9472f;
+}
+.dex-chip[data-type='water'] {
+  --t: #3d7fd1;
+}
+.dex-chip[data-type='electric'] {
+  --t: #f7c23c;
+}
+.dex-chip[data-type='grass'] {
+  --t: #5aa83f;
+}
+.dex-chip[data-type='ice'] {
+  --t: #8fe3ee;
+}
+.dex-chip[data-type='fighting'] {
+  --t: #a8381f;
+}
+.dex-chip[data-type='poison'] {
+  --t: #8c4bb0;
+}
+.dex-chip[data-type='ground'] {
+  --t: #c79a4d;
+}
+.dex-chip[data-type='flying'] {
+  --t: #9db6f0;
+}
+.dex-chip[data-type='psychic'] {
+  --t: #e0629a;
+}
+.dex-chip[data-type='bug'] {
+  --t: #9bb02a;
+}
+.dex-chip[data-type='rock'] {
+  --t: #8f7c54;
+}
+.dex-chip[data-type='ghost'] {
+  --t: #5a3596;
+}
+.dex-chip[data-type='dragon'] {
+  --t: #4c3fd1;
+}
+.dex-chip[data-type='dark'] {
+  --t: #3b2d52;
+}
+.dex-chip[data-type='steel'] {
+  --t: #9aa3b5;
+}
+.dex-chip[data-type='fairy'] {
+  --t: #f0a3c6;
+}
+
+/* ===== Ficha ===== */
+
+.dex-detail {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px 12px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+}
+
+.dex-detail-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px 10px;
+  padding-bottom: 7px;
+}
+
+.dex-to-list {
+  grid-column: 1 / -1;
+}
+
+@container (min-width: 400px) {
+  .dex-detail-bar {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .dex-to-list {
+    grid-column: auto;
+  }
+}
+
+/* Imagen a un lado con número y tipos; el nombre y la ficha, a todo el ancho */
+.dex-card {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 8px 12px;
+  align-items: start;
+}
+
+.dex-detail-body {
+  grid-column: 1 / -1;
+}
+
+.dex-detail-name {
+  grid-column: 1 / -1;
+}
+
+@container (min-width: 400px) {
+  .dex-card {
+    grid-template-columns: 176px minmax(0, 1fr);
+  }
+
+  .dex-picture {
+    width: 176px;
+  }
+}
+
+.dex-picture {
+  display: grid;
+  place-items: center;
+  width: 132px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.dex-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.dex-picture .dex-silhouette {
+  width: 70%;
+  height: 70%;
+}
+
+.dex-detail-id {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.dex-detail-number {
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dex-detail-name {
+  font:
+    400 1.5rem/1.1 Bungee,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.dex-detail-body {
+  display: grid;
+  gap: 10px;
+}
+
+/* Una ficha de una columna cuando el diálogo es muy estrecho */
+@container (max-width: 250px) {
+  .dex-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dex-genus,
+.dex-note {
+  font-weight: 700;
+}
+
+.dex-stats {
+  display: flex;
+  gap: 10px;
+}
+
+.dex-stat {
+  flex: 1;
+  padding: 6px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.dex-stat dt {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.dex-stat dd {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.dex-text {
+  max-width: 70ch;
+}
+
+.dex-subtitle {
+  margin-top: 4px;
+  font:
+    400 1.125rem/1.1 Bungee,
+    sans-serif;
+}
+
+.dex-abilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.dex-abilities li {
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: #fff;
+  font-weight: 700;
+}
+
+.dex-error {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding-bottom: 7px;
+}
+
+/* Evoluciones: una fila por etapa, con una flecha hacia abajo entre ellas */
+.dex-evo {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.dex-stage {
+  position: relative;
+}
+
+.dex-stage + .dex-stage::before {
+  position: absolute;
+  top: -13px;
+  left: 20px;
+  border: solid transparent;
+  border-width: 10px 8px 0;
+  border-top-color: var(--ink);
+  content: '';
+}
+
+.dex-stage-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.dex-evo-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 3px 12px 3px 3px;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+
+button.dex-evo-item {
+  cursor: pointer;
+}
+
+button.dex-evo-item:active {
+  background: #fff6dc;
+}
+
+.dex-evo-item.is-current {
+  background: var(--mustard);
+}
+
+.dex-evo-label {
+  display: grid;
+  gap: 1px;
+}
+
+.dex-here {
+  justify-self: start;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+/* ===== Pie ===== */
+
+.dex-bottom {
+  display: grid;
+  flex: none;
+  gap: 10px;
+  padding-bottom: 7px;
+}
+
+.dex-give {
+  width: 100%;
+}
+
+.dex-foot {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* ===== Poco alto (móvil apaisado o con el teclado abierto): el diálogo se desplaza por dentro ===== */
+
+@media (max-height: 520px) {
+  .dex {
+    height: auto;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .dex[open] {
+    display: block;
+  }
+
+  .dex-shell {
+    padding: 8px 10px 12px;
+  }
+
+  .dex-screen {
+    flex: none;
+  }
+
+  .dex-viewport {
+    flex: none;
+    height: max(230px, 60dvh);
+  }
+
+  .dex-detail {
+    overflow: visible;
+  }
+}
+
+@media (max-height: 520px) and (min-width: 600px) {
+  .dex {
+    width: min(640px, 100vw - 24px);
+  }
+
+  .dex-tools {
+    grid-template-columns: auto minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+  }
+
+  .dex-count {
+    grid-column: auto;
+    padding-bottom: 12px;
+  }
+
+  .dex-field-search {
+    grid-column: auto;
+  }
+}

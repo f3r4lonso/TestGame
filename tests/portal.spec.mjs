@@ -1,9 +1,11 @@
 /* global AudioContext, CSSAnimation, document, getComputedStyle, history, Scores, KeyboardEvent, MutationObserver, OscillatorNode, requestAnimationFrame -- dentro de evaluate */
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { bossLines } from '../games/portal/boss-lines.js';
 import { games, hallGames, playersLabel, searchGames } from '../games/portal/catalog.js';
 import { ENTER_MS } from '../games/portal/config.js';
 import { stations } from '../games/portal/layout.js';
+import { searchSpecies } from '../games/portal/pokedex/search.js';
 import { collectErrors, enterHall, expectNoHorizontalOverflow } from './helpers.mjs';
 
 const SIZES = [
@@ -2370,3 +2372,815 @@ for (const [name, how] of [
     expect(await runningScreens(page)).toEqual(await visibleScreens(page));
   });
 }
+
+// ===== La Pokédex del jefe =====
+// Las imágenes salen de raw.githubusercontent.com y aquí se simulan. El JSON viene del servidor local.
+
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==',
+  'base64',
+);
+const dexIndex = JSON.parse(
+  readFileSync(new URL('../games/portal/pokedex/data/index.json', import.meta.url), 'utf8'),
+);
+const count = (query) => searchSpecies(dexIndex.species, query).length;
+
+// `fail`: todas las imágenes dan 404. Devuelve la lista de URL pedidas.
+async function mockSprites(page, { fail = false } = {}) {
+  const urls = [];
+  await page.route('https://raw.githubusercontent.com/**', (route) => {
+    urls.push(route.request().url());
+    return fail
+      ? route.fulfill({ status: 404, contentType: 'text/plain', body: 'no' })
+      : route.fulfill({ contentType: 'image/png', body: PNG });
+  });
+  return urls;
+}
+
+// Peticiones a los datos de la Pokédex (el módulo y su CSS no cuentan).
+function watchData(page) {
+  const urls = [];
+  page.on('request', (request) => {
+    if (/\/games\/portal\/pokedex\/data\//.test(request.url())) urls.push(request.url());
+  });
+  return urls;
+}
+
+const dexDialog = (page) => page.locator('#pokedex');
+const dexPocketHall = (page) => page.locator('.hall-boss .dex-pocket');
+const dexPocketDesk = (page) => page.locator('#entrance .dex-pocket');
+const dexButton = (page) => page.locator('#controls').getByRole('button', { name: 'Pokédex' });
+const dexRows = (page) => page.locator('.dex-row');
+const dexCount = (page) => page.locator('.dex-count');
+const dexSearch = (page) => dexDialog(page).getByLabel('Buscar');
+const dexViewport = (page) => page.locator('.dex-viewport');
+const dexRowOf = (page, name) => dexRows(page).filter({ hasText: name });
+const dexPockets = (page) => page.locator('[data-pocket]');
+const dexBack = (page) => dexDialog(page).getByRole('button', { name: 'Devolver al jefe' });
+const dexClose = (page) => dexDialog(page).getByRole('button', { name: 'Cerrar', exact: true });
+const dexDetail = (page) => page.locator('.dex-detail');
+const dexRetry = (page) => dexDialog(page).getByRole('button', { name: 'Reintentar' });
+const dexToList = (page) => dexDetail(page).getByRole('button', { name: 'Volver a la lista' });
+const focusedRow = (page) => page.locator('.dex-row button:focus');
+
+// Con el jefe de la butaca a la vista y su bolsillo enfocable.
+async function toBossPocket(page) {
+  await centerOn(hallBoss(page));
+  await expect(dexPocketHall(page)).toBeVisible();
+}
+
+async function openDexFromPocket(page) {
+  await toBossPocket(page);
+  await dexPocketHall(page).click();
+  await expect(dexDialog(page)).toBeVisible();
+  await expect(dexCount(page)).toHaveText('1025 Pokémon');
+}
+
+const scrollList = (page, top) => dexViewport(page).evaluate((el, y) => (el.scrollTop = y), top);
+const listTop = (page) => dexViewport(page).evaluate((el) => el.scrollTop);
+const detailNumber = (page) => dexDetail(page).locator('.dex-detail-number');
+
+async function openSpecies(page, query, name) {
+  await dexSearch(page).fill(query);
+  await dexRowOf(page, name).first().click();
+  await expect(dexDetail(page)).toBeVisible();
+}
+
+test.describe('Pokédex del jefe', () => {
+  test('asoma del bolsillo de la butaca y no se pide nada hasta sacarla', async ({ page }) => {
+    const errors = collectErrors(page);
+    const data = watchData(page);
+    const sprites = await mockSprites(page);
+    await enterHall(page);
+    await toBossPocket(page);
+    await expect(dexPocketHall(page)).toHaveAccessibleName(
+      /^Sacar la Pokédex del bolsillo del jefe/,
+    );
+    const box = await dexPocketHall(page).boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    await expect(page.locator('.hall-boss [data-pocket] > *')).not.toHaveCount(0);
+    await page.waitForTimeout(500);
+    expect(data).toEqual([]);
+    expect(sprites).toEqual([]);
+    await expect(dexDialog(page)).toHaveCount(0); // sin abrir, ni el diálogo está en la página
+    expect(errors).toEqual([]);
+  });
+
+  test('un clic la saca: se abre el diálogo, los dos bolsillos quedan vacíos y el jefe contesta', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await expect(dexDialog(page).getByRole('heading', { name: 'Pokédex', level: 2 })).toBeVisible();
+    await expect(dexPockets(page)).toHaveCount(2);
+    await expect(page.locator('[data-pocket] > *')).toHaveCount(0);
+    await expect(page.locator('.dex-pocket:visible')).toHaveCount(0);
+    expect(await page.evaluate(() => sessionStorage.getItem('sma_portal_pokedex'))).toBe('taken');
+    const said = await page.locator('[aria-live="polite"]').textContent();
+    expect(bossLines.pokedex).toContain(said);
+    expect(errors).toEqual([]);
+  });
+
+  test('Enter la saca con el teclado', async ({ page }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await toBossPocket(page);
+    await dexPocketHall(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(dexDialog(page)).toBeVisible();
+    await expect(dexCount(page)).toHaveText('1025 Pokémon');
+  });
+
+  test('arrastrarla fuera del bolsillo con el ratón la saca', async ({ page }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await toBossPocket(page);
+    const box = await dexPocketHall(page).boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 12);
+    await expect(dexDialog(page)).toHaveCount(0); // con menos de 24 px aún no
+    await page.mouse.move(x, y - 40, { steps: 6 });
+    await page.mouse.up();
+    await expect(dexDialog(page)).toBeVisible();
+    await expect(page.locator('[data-pocket] > *')).toHaveCount(0);
+  });
+
+  test('arrastrar el pasillo con el ratón no la saca', async ({ page }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await toBossPocket(page);
+    const box = await dexPocketHall(page).boundingBox();
+    const view = await page.locator('#hallway').boundingBox();
+    // Desde un hueco del pasillo, hasta dejar el puntero sobre el bolsillo.
+    await page.mouse.move(view.x + 8, box.y - 30);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 10 });
+    await page.mouse.up();
+    await page.waitForTimeout(300);
+    await expect(dexDialog(page)).toHaveCount(0);
+    await expect(page.locator('[data-pocket] > *')).not.toHaveCount(0);
+  });
+
+  test.describe('con el dedo', () => {
+    test.use({ hasTouch: true });
+
+    // Una sola sesión por página: el gesto empieza y acaba en ella.
+    const sessions = new WeakMap();
+    const touch = async (page, type, points) => {
+      if (!sessions.has(page)) sessions.set(page, await page.context().newCDPSession(page));
+      await sessions.get(page).send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    };
+
+    test('arrastrarla hacia arriba la saca', async ({ page }) => {
+      await mockSprites(page);
+      await enterHall(page);
+      await toBossPocket(page);
+      const box = await dexPocketHall(page).boundingBox();
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      await touch(page, 'touchStart', [{ x, y }]);
+      for (let step = 1; step <= 8; step++) {
+        await touch(page, 'touchMove', [{ x, y: y - step * 6 }]);
+      }
+      await touch(page, 'touchEnd', []);
+      await expect(dexDialog(page)).toBeVisible();
+      await expect(page.locator('[data-pocket] > *')).toHaveCount(0);
+    });
+
+    test('un toque la saca', async ({ page }) => {
+      await mockSprites(page);
+      await enterHall(page);
+      await toBossPocket(page);
+      await dexPocketHall(page).tap();
+      await expect(dexDialog(page)).toBeVisible();
+      await expect(page.locator('[data-pocket] > *')).toHaveCount(0);
+    });
+
+    test('un gesto lateral del pasillo no la saca', async ({ page }) => {
+      await mockSprites(page);
+      await enterHall(page);
+      await toBossPocket(page);
+      const box = await dexPocketHall(page).boundingBox();
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      const before = await scrollLeft(page);
+      await touch(page, 'touchStart', [{ x, y }]);
+      for (let step = 1; step <= 8; step++) {
+        await touch(page, 'touchMove', [{ x: x - step * 12, y }]);
+      }
+      await touch(page, 'touchEnd', []);
+      await settledScroll(page); // el pasillo sigue deslizándose un rato
+      await expect(dexDialog(page)).toHaveCount(0);
+      await expect(page.locator('[data-pocket] > *')).not.toHaveCount(0);
+      expect(await scrollLeft(page)).toBeGreaterThan(before + 40); // el pasillo sí se movió
+    });
+  });
+
+  test('cerrarla se la queda el visitante: botón en los controles y bolsillos vacíos, también al recargar', async ({
+    page,
+  }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await dexClose(page).click();
+    await expect(dexDialog(page)).toBeHidden();
+    await expect(dexButton(page)).toBeVisible();
+    await expect(dexButton(page)).toBeFocused();
+    await expect(page.locator('[data-pocket] > *')).toHaveCount(0);
+    await page.reload();
+    await expect(dexButton(page)).toBeVisible();
+    await expect(page.locator('[data-pocket] > *')).toHaveCount(0);
+    await expect(page.locator('.dex-pocket:visible')).toHaveCount(0);
+    // Desde el botón se vuelve a abrir.
+    await dexButton(page).click();
+    await expect(dexDialog(page)).toBeVisible();
+    await expect(dexCount(page)).toHaveText('1025 Pokémon');
+  });
+
+  test('Devolver al jefe la pone en los dos bolsillos, quita el botón y el jefe contesta', async ({
+    page,
+  }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await dexBack(page).click();
+    await expect(dexDialog(page)).toBeHidden();
+    await expect(dexButton(page)).toHaveCount(0);
+    await expect(page.locator('[data-pocket]:not(:empty)')).toHaveCount(2);
+    await expect(dexPocketHall(page)).toBeVisible();
+    // Acaba de contestar al sacarla y aun así contesta: devolver no espera el hueco.
+    const said = await page.locator('[aria-live="polite"]').textContent();
+    expect(bossLines.pokedexBack).toContain(said);
+    expect(await page.evaluate(() => sessionStorage.getItem('sma_portal_pokedex'))).toBeNull();
+    await page.reload();
+    await expect(dexButton(page)).toHaveCount(0);
+    await expect(page.locator('[data-pocket]:not(:empty)')).toHaveCount(2);
+  });
+
+  test('un jefe dormido murmura sin despertar y uno despierto protesta y la sujeta', async ({
+    page,
+  }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await toBossPocket(page);
+    await expect(hallBoss(page)).not.toHaveClass(/awake/);
+    await dexPocketHall(page).click();
+    await expect(dexDialog(page)).toBeVisible();
+    await expect(hallBoss(page)).not.toHaveClass(/awake/);
+    await expect(hallBoss(page)).not.toHaveClass(/dex-grab/);
+    await dexBack(page).click();
+    await expect(hallBoss(page)).not.toHaveClass(/awake/);
+    await bossBody(page).click();
+    await expect(hallBoss(page)).toHaveClass(/awake/);
+    await dexPocketHall(page).click();
+    await expect(hallBoss(page)).toHaveClass(/dex-grab/);
+    await expect(hallBoss(page)).toHaveClass(/awake/);
+  });
+
+  test('en el mostrador, sin nombre: se saca y se abre sin abrir el paso al pasillo', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await mockSprites(page);
+    await page.goto('/');
+    await expect(dexPocketDesk(page)).toBeVisible();
+    await dexPocketDesk(page).click();
+    await expect(dexDialog(page)).toBeVisible();
+    await expect(dexCount(page)).toHaveText('1025 Pokémon');
+    expect(bossLines.pokedex).toContain(await bossSays(page).textContent());
+    await expect(page.locator('#hallway')).toHaveAttribute('inert', '');
+    await expect(page.locator('#entrance')).not.toHaveClass(/open/);
+    await page.keyboard.press('Escape');
+    await expect(dexDialog(page)).toBeHidden();
+    await expect(page.locator('#hallway')).toHaveAttribute('inert', '');
+    await expect(page.locator('#entrance')).not.toHaveClass(/open/);
+    // El botón de los controles se usa en el mostrador igual que el del sonido.
+    await expect(dexButton(page)).toBeVisible();
+    await expect(dexButton(page)).toBeFocused();
+    await expect(page.locator('#btn-plan')).toBeHidden(); // lo demás sigue apagado
+    await dexButton(page).click();
+    await expect(dexDialog(page)).toBeVisible();
+    await dexBack(page).click();
+    await expect(dexDialog(page)).toBeHidden();
+    await expect(page.locator('#entrance')).not.toHaveClass(/open/);
+    expect(bossLines.pokedexBack).toContain(await bossSays(page).textContent());
+    await expect(dexPocketDesk(page)).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('al volver a la entrada con la Pokédex guardada, su botón sigue a mano', async ({
+    page,
+  }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await dexClose(page).click();
+    await backToDesk(page).click();
+    await expect(dexButton(page)).toBeVisible();
+    await dexButton(page).click();
+    await expect(dexDialog(page)).toBeVisible();
+    await expect(dexCount(page)).toHaveText('1025 Pokémon');
+  });
+
+  test('con un juego abierto no se puede abrir', async ({ page }) => {
+    await mockSprites(page);
+    await mockExternal(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await dexClose(page).click();
+    await openGame(page, 'snake');
+    await expect(page.locator('#controls')).toHaveJSProperty('inert', true);
+    await expect(dexDialog(page)).toBeHidden();
+    await closeGame(page);
+  });
+
+  test('el contador sigue a los filtros y solo hay unas pocas filas en el DOM', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    expect(await dexRows(page).count()).toBeLessThanOrEqual(80);
+    expect(await dexRows(page).count()).toBeGreaterThan(5);
+    await expect(dexRows(page).first()).toContainText('#001');
+    await expect(dexRows(page).first()).toContainText('Bulbasaur');
+    await expect(dexRows(page).first()).toContainText('Planta');
+    await expect(dexRows(page).first()).toContainText('Veneno');
+    await expect(dexRows(page).first()).toHaveAttribute('aria-setsize', '1025');
+    await expect(dexRows(page).first()).toHaveAttribute('aria-posinset', '1');
+    await scrollList(page, 10_000_000);
+    await expect(dexRowOf(page, 'Pecharunt')).toBeVisible();
+    await expect(dexRowOf(page, 'Pecharunt')).toContainText('#1025');
+    await expect(dexRowOf(page, 'Pecharunt')).toHaveAttribute('aria-posinset', '1025');
+    expect(await dexRows(page).count()).toBeLessThanOrEqual(80);
+    await scrollList(page, 100 * 64);
+    expect(await dexRows(page).count()).toBeLessThanOrEqual(80);
+    expect(errors).toEqual([]);
+  });
+
+  test('con el teclado: Tab entra en la lista y flechas, Re Pág, Av Pág, Inicio y Fin la recorren', async ({
+    page,
+  }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await dexDialog(page).getByLabel('Generación').focus();
+    await page.keyboard.press('Tab');
+    await expect(dexRows(page).first().getByRole('button')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(focusedRow(page)).toContainText('Venusaur');
+    await page.keyboard.press('ArrowUp');
+    await expect(focusedRow(page)).toContainText('Ivysaur');
+    await page.keyboard.press('PageDown');
+    await expect
+      .poll(async () => Number(/#(\d+)/.exec(await focusedRow(page).textContent())[1]))
+      .toBeGreaterThanOrEqual(5); // salta casi una pantalla desde el 2
+    await page.keyboard.press('PageUp');
+    await expect(focusedRow(page)).toContainText('Ivysaur');
+    await page.keyboard.press('End');
+    await expect(focusedRow(page)).toContainText('Pecharunt');
+    expect(await dexRows(page).count()).toBeLessThanOrEqual(80);
+    await page.keyboard.press('Home');
+    await expect(focusedRow(page)).toContainText('Bulbasaur');
+    expect(await listTop(page)).toBe(0);
+    await page.keyboard.press('Enter');
+    await expect(dexDetail(page)).toBeVisible();
+    await expect(dexDetail(page).getByRole('heading', { name: 'Bulbasaur' })).toBeVisible();
+  });
+
+  test('buscar pikachu deja una y su ficha trae categoría, tipo, medidas, habilidades y evoluciones', async ({
+    page,
+  }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await dexSearch(page).fill('pikachu');
+    await expect(dexCount(page)).toHaveText('1 Pokémon');
+    await expect(dexRows(page)).toHaveCount(1);
+    await dexRows(page).first().click();
+    const detail = dexDetail(page);
+    await expect(detail.getByRole('heading', { name: 'Pikachu' })).toBeVisible();
+    await expect(detailNumber(page)).toHaveText('#025');
+    await expect(detail).toContainText('Pokémon Ratón');
+    await expect(detail.locator('.dex-chip')).toHaveText(['Eléctrico']);
+    await expect(detail).toContainText('0,4 m');
+    await expect(detail).toContainText('6 kg');
+    await expect(detail).toContainText('Las bolsas de las mejillas');
+    await expect(detail).toContainText('Electricidad Estática');
+    await expect(detail).toContainText('Pararrayos');
+    const stages = detail.locator('.dex-stage');
+    await expect(stages).toHaveCount(3);
+    await expect(stages.nth(0)).toContainText('Pichu');
+    await expect(stages.nth(1)).toContainText('Pikachu');
+    await expect(stages.nth(1).locator('[aria-current="true"]')).toHaveCount(1);
+    await expect(stages.nth(1).getByRole('button')).toHaveCount(0); // la actual no es un botón
+    await expect(stages.nth(2).getByRole('button', { name: /Raichu/ })).toBeVisible();
+    await expect(detail.locator('img.dex-art')).toHaveAttribute('alt', 'Pikachu');
+    await expect(detail.locator('img.dex-art')).toHaveAttribute(
+      'src',
+      'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png',
+    );
+    await expect(detail.locator('img.dex-art')).toHaveAttribute('referrerpolicy', 'no-referrer');
+
+    await stages
+      .nth(2)
+      .getByRole('button', { name: /Raichu/ })
+      .click();
+    await expect(detailNumber(page)).toHaveText('#026');
+    await expect(detail.getByRole('heading', { name: 'Raichu' })).toBeVisible();
+    await expect(detail.locator('.dex-stage').nth(2).locator('[aria-current="true"]')).toHaveCount(
+      1,
+    );
+  });
+
+  test('anterior y siguiente recorren por número y se apagan en el 1 y en el 1025', async ({
+    page,
+  }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await openSpecies(page, '25', 'Pikachu');
+    const prev = dexDetail(page).getByRole('button', { name: 'Anterior' });
+    const next = dexDetail(page).getByRole('button', { name: 'Siguiente' });
+    await next.click();
+    await expect(detailNumber(page)).toHaveText('#026');
+    await prev.click();
+    await prev.click();
+    await expect(detailNumber(page)).toHaveText('#024');
+    await dexToList(page).click();
+    await openSpecies(page, '1', 'Bulbasaur');
+    await expect(prev).toBeDisabled();
+    await expect(next).toBeEnabled();
+    await dexToList(page).click();
+    await openSpecies(page, '1025', 'Pecharunt');
+    await expect(next).toBeDisabled();
+    await expect(prev).toBeEnabled();
+    await expect(dexDetail(page)).toContainText('Pokémon Controlador');
+    await prev.click();
+    await expect(detailNumber(page)).toHaveText('#1024');
+  });
+
+  test('buscar por nombre sin signos, por número y filtrar por tipo y generación', async ({
+    page,
+  }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await dexSearch(page).fill('mrmime');
+    await expect(dexCount(page)).toHaveText('1 Pokémon');
+    await expect(dexRows(page).first()).toContainText('Mr. Mime');
+    await dexSearch(page).fill('#025');
+    await expect(dexRows(page).first()).toContainText('Pikachu');
+    await dexSearch(page).fill('');
+    await expect(dexCount(page)).toHaveText('1025 Pokémon');
+
+    await dexDialog(page).getByLabel('Tipo').selectOption('electric');
+    await expect(dexCount(page)).toHaveText(`${count({ type: 'electric' })} Pokémon`);
+    await dexDialog(page).getByLabel('Generación').selectOption('1');
+    await expect(dexCount(page)).toHaveText(`${count({ type: 'electric', gen: 1 })} Pokémon`);
+    await expect(dexRows(page).first().locator('.dex-chip').first()).toHaveText('Eléctrico');
+    await dexDialog(page).getByLabel('Tipo').selectOption('all');
+    await expect(dexCount(page)).toHaveText('151 Pokémon');
+    await dexDialog(page).getByLabel('Generación').selectOption('9');
+    await expect(dexCount(page)).toHaveText('120 Pokémon');
+    await dexDialog(page).getByLabel('Generación').selectOption('all');
+    await expect(dexCount(page)).toHaveText('1025 Pokémon');
+  });
+
+  test('sin resultados lo dice y Quitar filtros lo restablece; cada cambio vuelve arriba', async ({
+    page,
+  }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await scrollList(page, 300 * 64);
+    await expect.poll(() => listTop(page)).toBeGreaterThan(1000);
+    await dexSearch(page).fill('s');
+    await expect.poll(() => listTop(page)).toBe(0);
+    await scrollList(page, 100 * 64);
+    await dexDialog(page).getByLabel('Tipo').selectOption('water');
+    await expect.poll(() => listTop(page)).toBe(0);
+    await dexSearch(page).fill('zzzz');
+    await expect(dexCount(page)).toHaveText('0 Pokémon');
+    await expect(dexDialog(page)).toContainText('No hay ningún Pokémon con eso');
+    await expect(dexRows(page)).toHaveCount(0);
+    await dexDialog(page).getByRole('button', { name: 'Quitar filtros' }).click();
+    await expect(dexCount(page)).toHaveText('1025 Pokémon');
+    await expect(dexSearch(page)).toHaveValue('');
+    await expect(dexDialog(page).getByLabel('Tipo')).toHaveValue('all');
+    await expect(dexRows(page).first()).toContainText('Bulbasaur');
+  });
+
+  test('respuesta lenta: abrir el 25 y después el 1025 deja el 1025', async ({ page }) => {
+    await mockSprites(page);
+    let release;
+    const held = new Promise((resolve) => (release = resolve));
+    await page.route('**/pokedex/data/gen-1.json', async (route) => {
+      await held;
+      await route.continue();
+    });
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await openSpecies(page, '25', 'Pikachu');
+    await expect(detailNumber(page)).toHaveText('#025');
+    await expect(dexDetail(page)).not.toContainText('Pokémon Ratón'); // sigue esperando
+    await dexToList(page).click();
+    await openSpecies(page, '1025', 'Pecharunt');
+    await expect(dexDetail(page)).toContainText('Pokémon Controlador');
+    release();
+    await page.waitForTimeout(500);
+    await expect(detailNumber(page)).toHaveText('#1025');
+    await expect(dexDetail(page).getByRole('heading', { name: 'Pecharunt' })).toBeVisible();
+    await expect(dexDetail(page)).toContainText('Pokémon Controlador');
+    await expect(dexDetail(page)).not.toContainText('Pokémon Ratón');
+  });
+
+  test('si falla el índice sale Reintentar y funciona; la lista nunca queda a medias', async ({
+    page,
+  }) => {
+    await mockSprites(page);
+    let failures = 1;
+    await page.route('**/pokedex/data/index.json', (route) =>
+      failures-- > 0 ? route.fulfill({ status: 500, body: 'error' }) : route.continue(),
+    );
+    await enterHall(page);
+    await toBossPocket(page);
+    await dexPocketHall(page).click();
+    await expect(dexRetry(page)).toBeVisible();
+    await expect(dexDialog(page)).toContainText('No se pudo cargar');
+    await expect(dexRows(page)).toHaveCount(0);
+    await dexRetry(page).click();
+    await expect(dexCount(page)).toHaveText('1025 Pokémon');
+    await expect(dexRetry(page)).toHaveCount(0);
+    await expect(dexRows(page).first()).toContainText('Bulbasaur');
+  });
+
+  test('si falla una ficha sale Reintentar, funciona y no se vuelve a pedir lo que ya llegó', async ({
+    page,
+  }) => {
+    await mockSprites(page);
+    const data = watchData(page);
+    let failures = 1;
+    await page.route('**/pokedex/data/gen-1.json', (route) =>
+      failures-- > 0 ? route.fulfill({ status: 500, body: 'error' }) : route.continue(),
+    );
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await openSpecies(page, 'pikachu', 'Pikachu');
+    await expect(dexRetry(page)).toBeVisible();
+    await expect(dexDetail(page).getByRole('heading', { name: 'Pikachu' })).toBeVisible();
+    await dexRetry(page).click();
+    await expect(dexDetail(page)).toContainText('Pokémon Ratón');
+    await dexDetail(page).getByRole('button', { name: 'Siguiente' }).click();
+    await expect(detailNumber(page)).toHaveText('#026');
+    await expect(dexDetail(page)).toContainText('Pokémon Ratón'); // Raichu, de memoria
+    expect(data.filter((url) => url.endsWith('gen-1.json'))).toHaveLength(2); // el fallo y el reintento
+  });
+
+  test('con las imágenes en 404 salen siluetas y todo lo demás sigue funcionando', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await mockSprites(page, { fail: true });
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await expect(dexRows(page).first().locator('.dex-silhouette')).toBeVisible();
+    await expect(dexRows(page).first()).toContainText('Bulbasaur');
+    await openSpecies(page, 'pikachu', 'Pikachu');
+    await expect(dexDetail(page).locator('.dex-silhouette').first()).toBeVisible();
+    await expect(dexDetail(page)).toContainText('Pokémon Ratón');
+    await expect(dexDetail(page).getByRole('heading', { name: 'Pikachu' })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('solo las filas a la vista piden imagen, con carga diferida y sin enviar el origen', async ({
+    page,
+  }) => {
+    const sprites = await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    const first = dexRows(page).first().locator('img');
+    await expect(first).toHaveAttribute('referrerpolicy', 'no-referrer');
+    await expect(first).toHaveAttribute('loading', 'lazy');
+    await expect(first).toHaveAttribute('decoding', 'async');
+    await expect(first).toHaveAttribute('alt', '');
+    await expect(first).toHaveAttribute(
+      'src',
+      'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png',
+    );
+    await page.waitForTimeout(400);
+    expect(sprites.length).toBeGreaterThan(3);
+    expect(sprites.length).toBeLessThan(30);
+    expect(sprites.every((url) => /\/sprites\/pokemon\/\d+\.png$/.test(url))).toBe(true);
+  });
+
+  test('el pie lleva el aviso de derechos tal cual', async ({ page }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await expect(dexDialog(page).locator('.dex-foot')).toHaveText(
+      'Datos de PokéAPI. Pokémon es marca de Nintendo, Creatures y GAME FREAK. Web no oficial',
+    );
+  });
+
+  test('Escape: de la ficha a la lista y de la lista a cerrar, con el foco en su sitio', async ({
+    page,
+  }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await dexSearch(page).fill('pikachu');
+    await dexRows(page).first().getByRole('button').focus();
+    await page.keyboard.press('Enter');
+    await expect(dexDetail(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dexDetail(page)).toBeHidden();
+    await expect(dexDialog(page)).toBeVisible();
+    await expect(dexRows(page).first().getByRole('button')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dexDialog(page)).toBeHidden();
+    await expect(dexButton(page)).toBeFocused(); // el bolsillo ya no existe
+    // Abierta desde los controles, el foco vuelve a ellos; Devolver lo deja en un control útil.
+    await page.keyboard.press('Enter');
+    await expect(dexDialog(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dexButton(page)).toBeFocused();
+    await dexButton(page).click();
+    await dexBack(page).click();
+    await expect(dexDialog(page)).toBeHidden();
+    await expect(page.locator('#btn-sound')).toBeFocused();
+  });
+
+  test('devolverla tras sacarla del bolsillo devuelve el foco a ese bolsillo', async ({ page }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await toBossPocket(page);
+    await dexPocketHall(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(dexDialog(page)).toBeVisible();
+    await dexBack(page).click();
+    await expect(dexPocketHall(page)).toBeFocused();
+  });
+
+  test('con la Pokédex en los controles caben cinco botones de 44 px a 360 px', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await dexClose(page).click();
+    const boxes = await page
+      .locator('#controls > button:visible')
+      .evaluateAll((all) => all.map((b) => b.getBoundingClientRect().toJSON()));
+    expect(boxes).toHaveLength(5);
+    for (const box of boxes) {
+      expect(box.width).toBeGreaterThanOrEqual(43.5);
+      expect(box.height).toBeGreaterThanOrEqual(43.5);
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(360);
+    }
+    await expectNoHorizontalOverflow(page);
+  });
+
+  for (const size of [
+    { width: 360, height: 740 },
+    { width: 740, height: 360 },
+    { width: 1366, height: 768 },
+  ]) {
+    test(`${size.width}x${size.height}: el diálogo cabe, se desplaza por dentro y no desborda`, async ({
+      page,
+    }) => {
+      const errors = collectErrors(page);
+      await page.setViewportSize(size);
+      await mockSprites(page);
+      await enterHall(page);
+      await openDexFromPocket(page);
+      await expectNoHorizontalOverflow(page);
+      await expectInView(dexSearch(page));
+      await expect(dexRows(page).first()).toBeVisible();
+      const dialogBox = await dexDialog(page).boundingBox();
+      expect(dialogBox.x).toBeGreaterThanOrEqual(0);
+      expect(dialogBox.y).toBeGreaterThanOrEqual(0);
+      expect(dialogBox.x + dialogBox.width).toBeLessThanOrEqual(size.width + 1);
+      expect(dialogBox.y + dialogBox.height).toBeLessThanOrEqual(size.height + 1);
+      await openSpecies(page, 'pikachu', 'Pikachu');
+      await expectNoHorizontalOverflow(page);
+      // En lo bajo la ficha entera se alcanza desplazando dentro del diálogo.
+      const raichu = dexDetail(page).getByRole('button', { name: /Raichu/ });
+      await raichu.scrollIntoViewIfNeeded();
+      await expect(raichu).toBeInViewport();
+      await expectNoHorizontalOverflow(page);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test('con el teclado del móvil abierto (360x400) el campo y la lista siguen a la vista', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 400 });
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await expectInView(dexSearch(page));
+    await expect(dexRows(page).first()).toBeInViewport();
+    await expectNoHorizontalOverflow(page);
+  });
+
+  test('con menos movimiento no hay animaciones del diálogo ni de la sujeción', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    const motion = await dexDialog(page).evaluate((el) => {
+      const style = getComputedStyle(el);
+      return [style.animationName, style.transitionDuration];
+    });
+    expect(motion[0]).toBe('none');
+    expect(motion[1].split(',').every((time) => parseFloat(time) === 0)).toBe(true);
+    await dexClose(page).click();
+    await dexButton(page).click();
+    await dexBack(page).click();
+    await bossBody(page).click();
+    await dexPocketHall(page).click();
+    await expect(hallBoss(page)).not.toHaveClass(/dex-grab/);
+  });
+
+  test('con el sonido apagado no crea ningún AudioContext al sacarla ni devolverla', async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      globalThis.contexts = 0;
+      const Original = globalThis.AudioContext;
+      globalThis.AudioContext = class extends Original {
+        constructor(...args) {
+          super(...args);
+          globalThis.contexts++;
+        }
+      };
+    });
+    await mockSprites(page);
+    await enterHall(page);
+    await openDexFromPocket(page);
+    await dexBack(page).click();
+    expect(await page.evaluate(() => globalThis.contexts)).toBe(0);
+  });
+
+  test('con el sonido encendido suena pop al sacarla y coin al devolverla', async ({ page }) => {
+    await spyOnSound(page);
+    await mockSprites(page);
+    await enterHall(page);
+    await soundButton(page).click();
+    await takePlayed(page);
+    await openDexFromPocket(page);
+    expect(await takePlayed(page)).toEqual(['sine']); // pop
+    await dexBack(page).click();
+    // Suena al cerrarse el diálogo, un instante después del clic.
+    const heard = [];
+    await expect(async () => {
+      heard.push(...(await takePlayed(page)));
+      expect(heard).toEqual(['triangle', 'triangle']); // coin
+    }).toPass();
+  });
+
+  test('desactivada con la constante: no hay botón, texto ni peticiones', async ({ page }) => {
+    const errors = collectErrors(page);
+    const requested = [];
+    page.on('request', (request) => requested.push(request.url()));
+    const real = readFileSync(new URL('../games/portal/config.js', import.meta.url), 'utf8');
+    expect(real).toMatch(/POKEDEX_ENABLED = true/);
+    await page.route('**/games/portal/config.js', (route) =>
+      route.fulfill({
+        contentType: 'text/javascript',
+        body: real.replace('POKEDEX_ENABLED = true', 'POKEDEX_ENABLED = false'),
+      }),
+    );
+    await enterHall(page);
+    await expect(page.locator('.cabinet')).toHaveCount(16);
+    await page.waitForLoadState('networkidle');
+    await page.waitForTimeout(2500); // más que el plazo de la carga diferida
+    await centerOn(hallBoss(page));
+    const trace = await page.evaluate(() => ({
+      html: document.documentElement.outerHTML,
+      names: [...document.querySelectorAll('[aria-label], [title]')].map(
+        (el) => el.getAttribute('aria-label') ?? el.getAttribute('title'),
+      ),
+      pockets: document.querySelectorAll('[data-pocket] > *').length,
+    }));
+    expect(trace.html).not.toMatch(/pok[eé]dex/i);
+    expect(trace.names.join('|')).not.toMatch(/pok[eé]dex/i);
+    expect(trace.pockets).toBe(0);
+    await expect(page.locator('.dex-pocket')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /Pokédex/ })).toHaveCount(0);
+    expect(requested.filter((url) => url.includes('/games/portal/pokedex/'))).toEqual([]);
+    expect(requested.filter((url) => url.includes('raw.githubusercontent.com'))).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+});

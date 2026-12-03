@@ -4,6 +4,7 @@ import { createBossBrain } from './games/portal/boss-brain.js';
 import { bossLines } from './games/portal/boss-lines.js';
 import { createCabinet, refreshRecord } from './games/portal/cabinet.js';
 import { games } from './games/portal/catalog.js';
+import { POKEDEX_ENABLED } from './games/portal/config.js';
 import { createEntrance } from './games/portal/entrance.js';
 import { createAboutSign, createFloorPlan } from './games/portal/floor-plan.js';
 import { createHallway } from './games/portal/hallway.js';
@@ -38,9 +39,12 @@ function openGame(game, trigger) {
   setHallActive(false);
 }
 
+// Un solo cerebro para los dos jefes: el hueco entre bocadillos cuenta para el conjunto.
+const brain = createBossBrain({ lines: bossLines });
+
 // El jefe se construye con el pasillo: `hallway` aún no existe y solo se consulta al reaccionar.
 const boss = createBoss({
-  brain: createBossBrain({ lines: bossLines }),
+  brain,
   hallway: { isVisible: (id) => hallway.isVisible(id) },
   sound,
 });
@@ -63,11 +67,13 @@ const hallway = createHallway(document.getElementById('hallway'), {
 
 const floorPlan = createFloorPlan({ hallway, openGame });
 
-// En la entrada solo queda a mano el botón del sonido.
+// En la entrada solo queda a mano el botón del sonido y lo que se marque con `data-at-desk`.
 function setAtDesk(on) {
   document.body.classList.toggle('at-desk', on);
   hallway.setActive(!on);
-  for (const control of controls.children) control.inert = on && control !== soundButton;
+  for (const control of controls.children) {
+    control.inert = on && control !== soundButton && !control.hasAttribute('data-at-desk');
+  }
 }
 
 const entrance = createEntrance(document.getElementById('entrance'), {
@@ -105,6 +111,38 @@ soundButton.addEventListener('click', () => {
   soundButton.setAttribute('aria-pressed', String(sound.toggle()));
   sound.play('pop');
 });
+
+// La Pokédex del jefe es opcional y queda fuera del camino crítico: se carga con la página ya lista
+// y sin nada que la nombre mientras la constante esté apagada.
+if (POKEDEX_ENABLED) {
+  // Contesta el jefe de donde se sacó; al devolverla, el del lugar donde está quien juega.
+  const bossAnswers = (source, atDesk) => {
+    if (!atDesk) {
+      boss.disturb(source);
+      return;
+    }
+    const line = brain.react(source);
+    if (line) entrance.speak(line);
+  };
+  const mount = () =>
+    import('./games/portal/pokedex/index.js')
+      .then(({ mountPokedex }) =>
+        mountPokedex({
+          pockets: [...document.querySelectorAll('[data-pocket]')],
+          controls,
+          sound,
+          onTake: ({ pocket }) => bossAnswers('pokedex', Boolean(pocket.closest('#entrance'))),
+          onReturn: () => bossAnswers('pokedexBack', document.body.classList.contains('at-desk')),
+        }),
+      )
+      .catch((error) => console.warn('Sin Pokédex:', error));
+  const whenIdle = () =>
+    'requestIdleCallback' in globalThis
+      ? requestIdleCallback(mount, { timeout: 1000 })
+      : setTimeout(mount, 300);
+  if (document.readyState === 'complete') whenIdle();
+  else addEventListener('load', whenIdle, { once: true });
+}
 
 const fullscreen = document.getElementById('btn-fullscreen');
 fullscreen.hidden = !document.fullscreenEnabled; // por ejemplo, en iPhone

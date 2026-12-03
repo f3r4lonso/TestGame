@@ -171,6 +171,8 @@ export function createEntrance(root, { onEnter, sound }) {
   });
 
   return {
+    // El jefe del mostrador dice otra frase por su voz de siempre (la única región viva del mostrador).
+    speak: say,
     // `editing`: se viene del pasillo, para cambiar el nombre o volver a entrar.
     show({ editing = false } = {}) {
       const name = knownName();

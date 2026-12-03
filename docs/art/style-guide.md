@@ -164,3 +164,20 @@ Ningún dibujo usa personajes ajenos. Los de Monstruomemo son monstruos propios.
 - **Bolsillo:** `<g data-pocket>` está vacío y su 0,0 es el centro de la boca del bolsillo. Cabe un aparato entre
   x -28 y 28, e y -44 y 48. El frente del bolsillo tapa lo que queda por debajo de 0.
 - El SVG no lleva nombre accesible: lo pone quien lo inserta, según el estado del jefe.
+
+## La Pokédex del jefe
+
+Módulo aparte (`games/portal/pokedex/`, estilos en `pokedex.css`) que se desactiva con `POKEDEX_ENABLED`. Dibujo propio,
+sin logotipos ni marcas.
+
+- **Aparato en el bolsillo:** carcasa tomate con canto tinta, pantalla cian `#8fe3ee` y dos botones (mostaza y crema).
+  Asoma por la boca del bolsillo, inclinado 5°. En la butaca el bolsillo va a 0,8: el dibujo se escala a 1,25.
+- **Diálogo con forma de consola:** carcasa tomate sin texto encima. El título va en una placa tinta con letra mostaza; la
+  pantalla es de papel crema con canto tinta y una esquina inferior más redonda; el aviso de derechos, en una placa tinta
+  con letra crema. Sobre el papel el foco usa el anillo de tinta.
+- **Filas:** alto fijo de 64 px. Número, nombre y tipos con la miniatura a la izquierda.
+- **Tipos:** placa blanca con el nombre siempre escrito. El cuadrito de color solo acompaña y nunca es lo único que dice
+  el tipo.
+- **Sin imagen:** la silueta propia (un bicho de tinta con ojos crema), nunca un personaje.
+- **Movimiento:** el diálogo entra con `transform` y `opacity`; el jefe despierto sujeta el aparato con una sacudida de
+  `transform` (`.dex-grab`). Con menos movimiento no hay ninguna de las dos.
