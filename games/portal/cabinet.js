@@ -6,6 +6,9 @@ import { bestScore } from './storage.js';
 const points = new Intl.NumberFormat('es-ES', { useGrouping: 'always' });
 
 // Mueble de 200 x 360. Los colores del esmalte los pone style.css.
+// `.screen` y `.slot` marcan la pantalla y la ranura: player.js y hallway.js las miden en vez de
+// copiar medidas. La pantalla es un rectángulo aparte porque el <svg> del dibujo mide también lo
+// que asoma y recorta (las olas de Acorazado, por ejemplo).
 function furniture(game, doorX) {
   const star = game.featured
     ? '<path class="star" d="M100-19l6 12 13 2-10 9 3 13-12-6-12 6 3-13-10-9 13-2z"/>'
@@ -20,6 +23,7 @@ function furniture(game, doorX) {
     <rect x="20" y="14" width="160" height="38" rx="7" fill="#fff1d2"/>
     <rect x="21" y="62" width="158" height="130" rx="13" fill="#201744"/>
     <svg x="30" y="71" width="140" height="110" viewBox="0 0 140 110">${cabinetArt(game.id)}</svg>
+    <rect class="screen" x="30" y="71" width="140" height="110" fill="none"/>
     <path d="M34 71h38L34 128z" fill="#fff" opacity=".12"/>
     <rect x="27" y="68" width="146" height="116" rx="12" fill="none" stroke="#201744" stroke-width="8"/>
     <path d="M22 200h156l14 36H8z" fill="#201744"/>
@@ -41,7 +45,8 @@ function furniture(game, doorX) {
       <rect width="64" height="74" rx="6" fill="#201744"/>
       <rect x="5" y="5" width="54" height="64" rx="3" fill="#3b2f6b"/>
       <path d="M11 11h18v26H11zM35 11h18v26H35z" fill="#f7c23c"/>
-      <path d="M18 15h4v18h-4zM42 15h4v18h-4z" fill="#201744"/>
+      <path class="slot" d="M18 15h4v18h-4z" fill="#201744"/>
+      <path d="M42 15h4v18h-4z" fill="#201744"/>
       <rect x="17" y="46" width="30" height="17" rx="3" fill="#150e30"/>
     </g>
     ${star}`;

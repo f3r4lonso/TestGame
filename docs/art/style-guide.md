@@ -135,6 +135,7 @@ piezas no llevan atributo `transform`, porque una transformación CSS lo sustitu
 | Juego         | Piezas                                                                 |
 | ------------- | ---------------------------------------------------------------------- |
 | `mago`        | `loop-flag`, `loop-orb`                                                |
+| `element-td`  | `loop-element-spark`                                                   |
 | `fruitninja`  | `loop-half-a`, `loop-half-b`, `loop-juice`, `loop-spark`, `loop-slash` |
 | `arcanoel`    | `loop-brick`, `loop-ball`, `loop-paddle`                               |
 | `snake`       | `loop-snake`, `loop-apple`                                             |

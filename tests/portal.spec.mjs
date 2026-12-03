@@ -1,4 +1,4 @@
-/* global AudioContext, document, history, Scores, KeyboardEvent, MutationObserver, requestAnimationFrame -- dentro de evaluate */
+/* global AudioContext, CSSAnimation, document, history, Scores, KeyboardEvent, MutationObserver, requestAnimationFrame -- dentro de evaluate */
 import { test, expect } from '@playwright/test';
 import { games, hallGames, playersLabel, searchGames } from '../games/portal/catalog.js';
 import { ENTER_MS } from '../games/portal/config.js';
@@ -1371,4 +1371,256 @@ test('"Nosotros" agrupa cada juego por sus jugadores y nombra los externos', asy
   expect(external).toHaveLength(4);
   const line = items.find((item) => /externas/.test(item));
   for (const game of games) expect(line.includes(game.title), game.title).toBe(!!game.external);
+});
+
+// Pantallas encendidas
+
+const LOOPS = {
+  mago: ['flag', 'orb'],
+  'element-td': ['element-spark'],
+  fruitninja: ['half-a', 'half-b', 'juice', 'spark', 'slash'],
+  arcanoel: ['brick', 'ball', 'paddle'],
+  snake: ['snake', 'apple'],
+  tetris: ['piece'],
+  2048: ['tile', 'merge'],
+  minesweeper: ['mine', 'flagged'],
+  memory: ['match-a', 'match-b', 'card'],
+  chess: ['knight'],
+  go: ['stone'],
+  checkers: ['king'],
+  connect4: ['disc'],
+  tictactoe: ['mark', 'line'],
+  battleship: ['wave-back', 'ship', 'wave-front', 'target'],
+  solitaire: ['ace'],
+};
+
+// Máquinas con alguna animación CSS corriendo dentro (el jefe y los juguetes quedan fuera).
+const runningScreens = (page) =>
+  page.evaluate(() => {
+    const ids = new Set();
+    for (const animation of document.getAnimations()) {
+      if (!(animation instanceof CSSAnimation) || animation.playState !== 'running') continue;
+      const owner = animation.effect?.target?.closest?.('.cabinet');
+      if (owner) ids.add(owner.dataset.game);
+    }
+    return [...ids].sort();
+  });
+
+// Las que enseñan al menos una cuarta parte de su pantalla dentro del pasillo.
+const visibleScreens = (page) =>
+  page.evaluate(() => {
+    const view = document.querySelector('#hallway').getBoundingClientRect();
+    return [...document.querySelectorAll('.cabinet')]
+      .filter((cabinet) => {
+        const box = cabinet.querySelector('.screen').getBoundingClientRect();
+        const wide = Math.min(box.right, view.right) - Math.max(box.left, view.left);
+        const high = Math.min(box.bottom, view.bottom) - Math.max(box.top, view.top);
+        return wide > 0 && high > 0 && (wide * high) / (box.width * box.height) >= 0.25;
+      })
+      .map((cabinet) => cabinet.dataset.game)
+      .sort();
+  });
+
+const expectLit = (page) =>
+  expect
+    .poll(async () => {
+      const [running, visible] = await Promise.all([runningScreens(page), visibleScreens(page)]);
+      return running.length > 0 && JSON.stringify(running) === JSON.stringify(visible);
+    })
+    .toBe(true);
+const expectDark = async (page) => {
+  await expect.poll(() => runningScreens(page)).toEqual([]);
+  await expect(page.locator('.screen-on')).toHaveCount(0);
+};
+
+test('las pantallas encendidas son las de las máquinas visibles y cambian al desplazarse', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await enterHall(page);
+  await expectLit(page);
+  const before = await runningScreens(page);
+  await page.locator('#hallway').evaluate((hall) => {
+    hall.scrollLeft = hall.scrollWidth;
+  });
+  await expectLit(page);
+  expect(await runningScreens(page)).not.toEqual(before);
+  await page.locator('#hallway').evaluate((hall) => {
+    hall.scrollLeft = hall.scrollWidth / 2;
+  });
+  await expectLit(page);
+  expect(errors).toEqual([]);
+});
+
+test('las pantallas se apagan con un juego abierto y vuelven al cerrarlo', async ({ page }) => {
+  await enterHall(page);
+  await expectLit(page);
+  await openGame(page, 'snake');
+  await expectDark(page);
+  await closeGame(page);
+  await expectLit(page);
+});
+
+test('las pantallas se apagan con la pestaña oculta', async ({ page }) => {
+  await enterHall(page);
+  await expectLit(page);
+  const hide = (hidden) =>
+    page.evaluate((value) => {
+      for (const key of ['hidden', 'visibilityState']) {
+        Object.defineProperty(document, key, {
+          configurable: true,
+          get: () => (key === 'hidden' ? value : value ? 'hidden' : 'visible'),
+        });
+      }
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  await hide(true);
+  await expectDark(page);
+  await hide(false);
+  await expectLit(page);
+});
+
+test('las pantallas se apagan con el plano abierto y en la entrada', async ({ page }) => {
+  await enterHall(page);
+  await expectLit(page);
+  await openPlan(page);
+  await expectDark(page);
+  await page.keyboard.press('Escape');
+  await expect(plan(page)).toBeHidden();
+  await expectLit(page);
+  await page.getByRole('button', { name: 'Volver a la entrada' }).click();
+  await expectDark(page);
+});
+
+test('sin pasar por la entrada las pantallas están apagadas', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('body.at-desk')).toHaveCount(1);
+  await expectDark(page);
+});
+
+test('con movimiento reducido las pantallas no se encienden nunca', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enterHall(page);
+  await expect(page.locator('.cabinet')).toHaveCount(16);
+  await expectDark(page);
+  await page.locator('#hallway').evaluate((hall) => {
+    hall.scrollLeft = hall.scrollWidth;
+  });
+  await expectDark(page);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+
+  // Al activarlo con la página abierta, se apagan.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expectLit(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expectDark(page);
+});
+
+test('cada pieza de cada dibujo tiene su bucle: transform u opacity, de 2 a 5 s', async ({
+  page,
+}) => {
+  await enterHall(page);
+  await expect(page.locator('.cabinet')).toHaveCount(16);
+  const report = await page.evaluate(() => {
+    // Enciende todas a la vez solo para revisar la hoja de estilos.
+    const cabinets = [...document.querySelectorAll('.cabinet')];
+    for (const cabinet of cabinets) cabinet.classList.add('screen-on');
+    const out = {};
+    for (const cabinet of cabinets) {
+      const parts = {};
+      for (const part of cabinet.querySelectorAll('[class^="loop-"]')) {
+        const name = part.getAttribute('class').slice(5);
+        parts[name] = part.getAnimations().map((animation) => {
+          const { duration, iterations } = animation.effect.getTiming();
+          const props = new Set(
+            animation.effect.getKeyframes().flatMap((frame) => Object.keys(frame)),
+          );
+          for (const key of ['offset', 'easing', 'composite', 'computedOffset']) props.delete(key);
+          return { duration, iterations, props: [...props].sort() };
+        });
+        if (part.hasAttribute('transform')) parts[name].push('transform-attr');
+      }
+      out[cabinet.dataset.game] = parts;
+    }
+    for (const cabinet of cabinets) cabinet.classList.remove('screen-on');
+    return out;
+  });
+  expect(Object.keys(report).sort()).toEqual(Object.keys(LOOPS).sort());
+  for (const [id, names] of Object.entries(LOOPS)) {
+    expect(Object.keys(report[id]).sort(), id).toEqual([...names].sort());
+    for (const [name, animations] of Object.entries(report[id])) {
+      expect(animations.length, `${id} ${name}`).toBeGreaterThan(0);
+      for (const animation of animations) {
+        expect(animation, `${id} ${name}`).not.toBe('transform-attr');
+        expect(animation.iterations).toBe(Infinity);
+        expect(animation.duration).toBeGreaterThanOrEqual(2000);
+        expect(animation.duration).toBeLessThanOrEqual(5000);
+        for (const prop of animation.props) expect(['opacity', 'transform']).toContain(prop);
+      }
+    }
+  }
+});
+
+test('Conecta 4: la ficha se ve caer por los huecos del tablero', async ({ page }) => {
+  await enterHall(page);
+  await cabinet(page, 'connect4').evaluate((element) => {
+    element.scrollIntoView({ inline: 'center', behavior: 'instant' });
+  });
+  await expect.poll(() => runningScreens(page)).toContain('connect4');
+  const seen = await cabinet(page, 'connect4').evaluate((element) => {
+    const box = element.querySelector('.screen').getBoundingClientRect();
+    const disc = element.querySelector('.loop-disc');
+    const animation = disc.getAnimations()[0];
+    animation.pause();
+    const total = animation.effect.getComputedTiming().duration;
+    const rows = [1, 2].map((row) => [
+      box.left + (120 * box.width) / 140,
+      box.top + ((33 + row * 16.8) * box.height) / 110,
+    ]);
+    let hits = 0;
+    for (let at = 0; at < total; at += total / 200) {
+      animation.currentTime = at;
+      if (
+        rows.some(([x, y]) => {
+          const top = document.elementsFromPoint(x, y)[0];
+          return top && disc.contains(top);
+        })
+      ) {
+        hits += 1;
+      }
+    }
+    animation.play();
+    return hits;
+  });
+  expect(seen).toBeGreaterThan(5);
+});
+
+test('Acorazado: las olas cubren la pantalla aunque se desplacen un periodo entero', async ({
+  page,
+}) => {
+  await enterHall(page);
+  const spans = await cabinet(page, 'battleship').evaluate((element) =>
+    ['wave-back', 'wave-front'].map((name) => {
+      const box = element.querySelector(`.loop-${name} path`).getBBox();
+      return [box.x, box.x + box.width];
+    }),
+  );
+  for (const [left, right] of spans) {
+    expect(left).toBeLessThanOrEqual(-40);
+    expect(right).toBeGreaterThanOrEqual(180);
+  }
+});
+
+test('cada máquina marca su pantalla y su ranura para la ficha y la cámara', async ({ page }) => {
+  await enterHall(page);
+  await expect(page.locator('.cabinet .screen')).toHaveCount(16);
+  await expect(page.locator('.cabinet .slot')).toHaveCount(16);
+  // La pantalla mide lo que el cristal, también con dibujos que asoman (olas, líneas).
+  const ratios = await page.locator('.cabinet').evaluateAll((all) =>
+    all.map((element) => {
+      const glass = element.querySelector('.screen').getBoundingClientRect();
+      return glass.width / element.getBoundingClientRect().width;
+    }),
+  );
+  for (const ratio of ratios) expect(ratio).toBeCloseTo(0.7, 1);
 });

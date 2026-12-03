@@ -68,6 +68,43 @@ export function createHallway(root, { stations, build, onSpot }) {
   let position = 0;
   let lean = 0;
 
+  // Pantallas encendidas (`.screen-on`, ver style.css): las de las máquinas con una parte útil de
+  // la pantalla a la vista, solo con el pasillo activo, la pestaña visible, sin diálogo encima
+  // y sin movimiento reducido.
+  const inView = new Set();
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        const cabinet = target.closest('.cabinet');
+        if (isIntersecting) inView.add(cabinet);
+        else inView.delete(cabinet);
+      }
+      lightScreens();
+    },
+    { root, threshold: 0.25 },
+  );
+  for (const { element } of places.values()) {
+    const screen = element.querySelector('.screen');
+    if (screen) observer.observe(screen);
+  }
+
+  function lightScreens() {
+    const on =
+      active && !document.hidden && !calm.matches && !document.querySelector('dialog[open]');
+    for (const { element } of places.values()) {
+      element.classList.toggle('screen-on', on && inView.has(element));
+    }
+  }
+
+  document.addEventListener('visibilitychange', lightScreens);
+  calm.addEventListener('change', lightScreens);
+  // Un diálogo se abre con `showModal` y solo cambia su atributo `open`.
+  new MutationObserver(lightScreens).observe(document.body, {
+    attributes: true,
+    attributeFilter: ['open'],
+    subtree: true,
+  });
+
   const limit = (x) => clamp(x, 0, root.scrollWidth - root.clientWidth);
 
   function center(id) {
@@ -322,6 +359,7 @@ export function createHallway(root, { stations, build, onSpot }) {
       }
       active = on;
       root.inert = !on;
+      lightScreens();
       resuming = on;
       queueMicrotask(() => {
         resuming = false;

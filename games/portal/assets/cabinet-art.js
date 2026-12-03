@@ -394,17 +394,31 @@ function checkers() {
 
 function connect4() {
   const colors = { r: TOMATO, y: MUSTARD, Y: MUSTARD, o: INK };
-  const hole = (key, x, y) =>
-    dot(20 + x * 20, 33 + y * 16.8, 7.5, colors[key]) +
-    (key === 'o' ? '' : dot(20 + x * 20, 33 + y * 16.8, 4, key === 'r' ? '#b8301c' : '#d99a1f')) +
-    (key === 'Y'
-      ? `<circle cx="${20 + x * 20}" cy="${33 + y * 16.8}" r="7.5" fill="none" stroke="#fff" stroke-width="2.5"/>`
-      : '');
+  const cx = (x) => 20 + x * 20;
+  const cy = (y) => 33 + y * 16.8;
+  // Las fichas puestas van sobre el tablero; los huecos vacíos son agujeros de verdad, para
+  // que la ficha que cae se vea pasar por detrás.
+  const piece = (key, x, y) =>
+    key === 'o'
+      ? ''
+      : dot(cx(x), cy(y), 7.5, colors[key]) +
+        dot(cx(x), cy(y), 4, key === 'r' ? '#b8301c' : '#d99a1f') +
+        (key === 'Y'
+          ? `<circle cx="${cx(x)}" cy="${cy(y)}" r="7.5" fill="none" stroke="#fff" stroke-width="2.5"/>`
+          : '');
+  const frame =
+    'M12 21H128A7 7 0 0 1 135 28V103A7 7 0 0 1 128 110H12A7 7 0 0 1 5 103V28A7 7 0 0 1 12 21z';
+  const cutouts = grid(
+    6,
+    5,
+    (x, y) => `M${cx(x) - 7.5} ${cy(y)}a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0z`,
+  );
   return (
     backdrop('#15102e') +
+    shape(frame, INK) +
     loop('disc', dot(120, 11, 7.5, TOMATO) + dot(120, 11, 4, '#b8301c')) +
-    rect(5, 21, 130, 89, '#3f7bea', 7) +
-    plan(['oooooo', 'ooooYo', 'oooYro', 'orYryo', 'rYryrr'], hole)
+    `<path d="${frame}${cutouts}" fill="#3f7bea" fill-rule="evenodd"/>` +
+    plan(['oooooo', 'ooooYo', 'oooYro', 'orYryo', 'rYryrr'], piece)
   );
 }
 
@@ -444,8 +458,9 @@ function battleship() {
     dot(56, 66, 2.5, INK) +
     dot(72, 66, 2.5, INK) +
     dot(88, 66, 2.5, INK);
+  // Se repite cada 40: de -60 a 200, un periodo entero de margen a cada lado del lienzo.
   const wave = (y, fill) =>
-    shape(`M-20 ${y}q10-10 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0 20 0V130H-20z`, fill);
+    shape(`M-60 ${y}q10-10 20 0t${'20 0 '.repeat(12).trim()}V130H-60z`, fill);
   return (
     backdrop('#a9dfe8') +
     loop('wave-back', wave(76, '#2f86b8')) +

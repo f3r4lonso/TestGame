@@ -29,12 +29,12 @@ function playEntrance(cabinet, done) {
   const view = hall.getBoundingClientRect();
   const box = cabinet.getBoundingClientRect();
 
-  // La ranura está en el panel izquierdo de la puerta de las monedas.
-  const door = cabinet.querySelector('.door').getBoundingClientRect();
-  const slotY = door.top + door.height * 0.32;
+  // La ranura es la marcada en el panel izquierdo de la puerta de las monedas.
+  const slot = cabinet.querySelector('.slot').getBoundingClientRect();
+  const slotY = slot.top + slot.height / 2;
   const coin = document.createElement('div');
   coin.className = 'coin';
-  coin.style.left = `${door.left + door.width * 0.31}px`;
+  coin.style.left = `${slot.left + slot.width / 2}px`;
   coin.style.top = `${slotY}px`;
   coin.style.width = `${box.width * 0.2}px`;
   document.body.append(coin);
@@ -51,12 +51,13 @@ function playEntrance(cabinet, done) {
     { duration: COIN_MS, fill: 'forwards' },
   );
 
-  // Pantalla del mueble, según el dibujo de 200 x 360 de cabinet.js.
+  // Pantalla del mueble: la marcada en su dibujo.
+  const glass = cabinet.querySelector('.screen').getBoundingClientRect();
   const screen = {
-    x: box.left + box.width / 2 - view.left,
-    y: box.top + box.height * 0.35 - view.top,
-    width: box.width * 0.7,
-    height: box.height * 0.306,
+    x: glass.left + glass.width / 2 - view.left,
+    y: glass.top + glass.height / 2 - view.top,
+    width: glass.width,
+    height: glass.height,
   };
   const scale = Math.max(1.1, Math.min(view.width / screen.width, view.height / screen.height));
   // El punto fijo que deja la pantalla en el centro, sin enseñar lo que hay fuera del pasillo.

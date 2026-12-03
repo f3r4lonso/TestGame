@@ -1309,6 +1309,454 @@ body {
   outline-offset: 6px; /* con el aro de tinta, 12 px: lo que deja el pasillo bajo en apaisado */
   box-shadow: 0 0 0 6px var(--ink);
 }
+
+/* ===== Pantallas encendidas =====
+   `.screen-on` (games/portal/hallway.js) enciende los bucles de las piezas `loop-*` de los dibujos
+   (games/portal/assets/cabinet-art.js). La lista de piezas por juego está en docs/art/style-guide.md.
+   Reglas: solo `transform` y `opacity`; de 2 a 5 s por vuelta; sin saltos de brillo; en reposo (sin
+   `.screen-on`) y en cualquier fotograma el dibujo se ve completo. Distancias en unidades del
+   dibujo (lienzo de 140 x 110). Sin `will-change`: son 16 pantallas. */
+.cabinet {
+  --loop-flag-time: 2.6s;
+  --loop-flag-tilt: 7deg;
+  --loop-orb-time: 3s;
+  --loop-orb-rise: 3px;
+  --loop-cut-time: 3.6s;
+  --loop-cut-gap: 5px;
+  --loop-juice-time: 2.4s;
+  --loop-juice-drop: 3px;
+  --loop-spark-time: 2s;
+  --loop-slash-time: 4s;
+  --loop-slash-reach: 10px;
+  --loop-brick-time: 3.2s;
+  --loop-brick-fall: 10px;
+  --loop-ball-time: 2.4s;
+  --loop-ball-run: 12px;
+  --loop-paddle-time: 3s;
+  --loop-paddle-run: 20px;
+  --loop-snake-time: 2.4s;
+  --loop-snake-run: 5px;
+  --loop-apple-time: 2s;
+  --loop-piece-time: 4s;
+  --loop-piece-row: 12px;
+  --loop-tile-time: 3s;
+  --loop-tile-slide: 4px;
+  --loop-merge-time: 3s;
+  --loop-mine-time: 2.2s;
+  --loop-flagged-time: 2.2s;
+  --loop-flagged-tilt: 8deg;
+  --loop-match-time: 3.2s;
+  --loop-match-hop: 4px;
+  --loop-card-time: 3.6s;
+  --loop-knight-time: 3s;
+  --loop-stone-time: 4s;
+  --loop-stone-drop: 14px;
+  --loop-king-time: 3.2s;
+  --loop-king-run: 10px;
+  --loop-disc-time: 4s;
+  --loop-disc-fall: 72px; /* del borde de arriba al cuarto hueco de la columna de la derecha */
+  --loop-mark-time: 4s;
+  --loop-line-time: 4s;
+  --loop-wave-back-time: 5s;
+  --loop-wave-front-time: 4s;
+  --loop-wave-period: 40px; /* lo que mide una ola; el dibujo lleva un periodo de margen */
+  --loop-ship-time: 3.4s;
+  --loop-target-time: 2.2s;
+  --loop-ace-time: 3s;
+  --loop-element-time: 2.4s;
+}
+
+.screen-on [class^='loop-'] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.screen-on .loop-flag {
+  transform-origin: 0 50%;
+  animation: loop-flag var(--loop-flag-time) ease-in-out infinite;
+}
+.screen-on .loop-orb {
+  animation: loop-orb var(--loop-orb-time) ease-in-out infinite;
+}
+.screen-on .loop-half-a,
+.screen-on .loop-half-b {
+  animation: loop-cut var(--loop-cut-time) ease-in-out infinite;
+}
+.screen-on .loop-juice {
+  animation: loop-juice var(--loop-juice-time) ease-in-out infinite;
+}
+.screen-on .loop-spark {
+  animation: loop-spark var(--loop-spark-time) ease-in-out infinite;
+}
+.screen-on .loop-slash {
+  animation: loop-slash var(--loop-slash-time) ease-in-out infinite;
+}
+.screen-on .loop-brick {
+  animation: loop-brick var(--loop-brick-time) ease-in-out infinite;
+}
+.screen-on .loop-ball {
+  animation: loop-ball var(--loop-ball-time) ease-in-out infinite;
+}
+.screen-on .loop-paddle {
+  animation: loop-paddle var(--loop-paddle-time) ease-in-out infinite;
+}
+.screen-on .loop-snake {
+  animation: loop-snake var(--loop-snake-time) ease-in-out infinite;
+}
+.screen-on .loop-apple {
+  transform-origin: 50% 100%;
+  animation: loop-apple var(--loop-apple-time) ease-in-out infinite;
+}
+.screen-on .loop-piece {
+  animation: loop-piece var(--loop-piece-time) ease-in-out infinite;
+}
+.screen-on .loop-tile {
+  animation: loop-tile var(--loop-tile-time) ease-in-out infinite;
+}
+.screen-on .loop-merge {
+  animation: loop-merge var(--loop-merge-time) ease-in-out infinite;
+}
+.screen-on .loop-mine {
+  animation: loop-mine var(--loop-mine-time) ease-in-out infinite;
+}
+.screen-on .loop-flagged {
+  transform-origin: 100% 100%;
+  animation: loop-flagged var(--loop-flagged-time) ease-in-out infinite;
+}
+.screen-on .loop-match-a,
+.screen-on .loop-match-b {
+  animation: loop-match var(--loop-match-time) ease-in-out infinite;
+}
+.screen-on .loop-match-b {
+  animation-delay: calc(var(--loop-match-time) / -2);
+}
+.screen-on .loop-card {
+  animation: loop-card var(--loop-card-time) ease-in-out infinite;
+}
+.screen-on .loop-knight {
+  transform-origin: 50% 100%;
+  animation: loop-knight var(--loop-knight-time) ease-in-out infinite;
+}
+.screen-on .loop-stone {
+  animation: loop-stone var(--loop-stone-time) ease-in-out infinite;
+}
+.screen-on .loop-king {
+  animation: loop-king var(--loop-king-time) ease-in-out infinite;
+}
+.screen-on .loop-disc {
+  animation: loop-disc var(--loop-disc-time) ease-in-out infinite;
+}
+.screen-on .loop-mark {
+  animation: loop-mark var(--loop-mark-time) ease-in-out infinite;
+}
+.screen-on .loop-line {
+  animation: loop-line var(--loop-line-time) ease-in-out infinite;
+}
+/* Las olas avanzan sin parar: lineales, y la de delante va al revés. */
+.screen-on .loop-wave-back {
+  animation: loop-wave var(--loop-wave-back-time) linear infinite;
+}
+.screen-on .loop-wave-front {
+  animation: loop-wave var(--loop-wave-front-time) linear infinite reverse;
+}
+.screen-on .loop-ship {
+  transform-origin: 50% 100%;
+  animation: loop-ship var(--loop-ship-time) ease-in-out infinite;
+}
+.screen-on .loop-target {
+  animation: loop-target var(--loop-target-time) ease-in-out infinite;
+}
+.screen-on .loop-ace {
+  animation: loop-ace var(--loop-ace-time) ease-in-out infinite;
+}
+.screen-on .loop-element-spark {
+  animation: loop-element var(--loop-element-time) ease-in-out infinite;
+}
+
+@keyframes loop-flag {
+  25% {
+    transform: rotate(var(--loop-flag-tilt));
+  }
+  75% {
+    transform: rotate(calc(var(--loop-flag-tilt) * -1));
+  }
+}
+
+@keyframes loop-orb {
+  50% {
+    transform: translateY(calc(var(--loop-orb-rise) * -1)) scale(1.08);
+  }
+}
+
+/* Las dos mitades se abren y se cierran. Cada una mueve su "abajo", que las aparta. */
+@keyframes loop-cut {
+  45% {
+    transform: translateY(var(--loop-cut-gap));
+  }
+}
+
+@keyframes loop-juice {
+  50% {
+    opacity: 0.55;
+    transform: translateY(var(--loop-juice-drop));
+  }
+}
+
+@keyframes loop-spark {
+  50% {
+    transform: rotate(45deg) scale(0.65);
+  }
+}
+
+@keyframes loop-slash {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--loop-slash-reach) * -1), var(--loop-slash-reach));
+  }
+  22%,
+  70% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--loop-slash-reach) / 2), calc(var(--loop-slash-reach) / -2));
+  }
+}
+
+/* El ladrillo roto cae y se apaga; vuelve a su sitio ya invisible. */
+@keyframes loop-brick {
+  60% {
+    opacity: 1;
+    transform: translateY(var(--loop-brick-fall)) rotate(14deg);
+  }
+  85% {
+    opacity: 0;
+    transform: translateY(calc(var(--loop-brick-fall) * 1.3)) rotate(20deg);
+  }
+  86% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes loop-ball {
+  50% {
+    transform: translate(calc(var(--loop-ball-run) * -1), calc(var(--loop-ball-run) * 1.2));
+  }
+}
+
+@keyframes loop-paddle {
+  50% {
+    transform: translateX(var(--loop-paddle-run));
+  }
+}
+
+@keyframes loop-snake {
+  50% {
+    transform: translateX(var(--loop-snake-run));
+  }
+}
+
+@keyframes loop-apple {
+  50% {
+    transform: rotate(-3deg) scale(1.08);
+  }
+}
+
+/* La pieza baja una fila cada 0,8 s, a saltos, se apaga y vuelve arriba ya invisible. */
+@keyframes loop-piece {
+  0% {
+    transform: translateY(0);
+    animation-timing-function: step-end;
+  }
+  20% {
+    transform: translateY(var(--loop-piece-row));
+    animation-timing-function: step-end;
+  }
+  40% {
+    transform: translateY(calc(var(--loop-piece-row) * 2));
+    animation-timing-function: step-end;
+  }
+  60%,
+  80% {
+    opacity: 1;
+    transform: translateY(calc(var(--loop-piece-row) * 3));
+    animation-timing-function: ease-in-out;
+  }
+  92% {
+    opacity: 0;
+    transform: translateY(calc(var(--loop-piece-row) * 3));
+    animation-timing-function: step-end;
+  }
+  96% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}
+
+@keyframes loop-tile {
+  50% {
+    transform: translateX(var(--loop-tile-slide));
+  }
+}
+
+@keyframes loop-merge {
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes loop-mine {
+  50% {
+    transform: rotate(12deg) scale(1.1);
+  }
+}
+
+@keyframes loop-flagged {
+  25% {
+    transform: rotate(var(--loop-flagged-tilt));
+  }
+  75% {
+    transform: rotate(calc(var(--loop-flagged-tilt) * -1));
+  }
+}
+
+@keyframes loop-match {
+  50% {
+    transform: translateY(calc(var(--loop-match-hop) * -1)) scale(1.04);
+  }
+}
+
+@keyframes loop-card {
+  25% {
+    transform: rotate(3deg);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+  75% {
+    transform: rotate(-3deg);
+  }
+}
+
+@keyframes loop-knight {
+  50% {
+    transform: translateY(-5px) rotate(-5deg);
+  }
+}
+
+/* La piedra cae sobre el tablero mientras aparece. */
+@keyframes loop-stone {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(var(--loop-stone-drop) * -1));
+  }
+  15%,
+  80% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes loop-king {
+  50% {
+    transform: translate(var(--loop-king-run), calc(var(--loop-king-run) * -1));
+  }
+}
+
+/* Cae por los huecos del tablero, se queda en el último y se apaga; vuelve arriba ya invisible. */
+@keyframes loop-disc {
+  0%,
+  10% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.6);
+  }
+  50%,
+  85% {
+    opacity: 1;
+    transform: translateY(var(--loop-disc-fall));
+    animation-timing-function: ease-in-out;
+  }
+  92% {
+    opacity: 0;
+    transform: translateY(var(--loop-disc-fall));
+  }
+  93% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes loop-mark {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  20%,
+  78% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+@keyframes loop-line {
+  0%,
+  25%,
+  90%,
+  100% {
+    opacity: 0;
+  }
+  40%,
+  75% {
+    opacity: 1;
+  }
+}
+
+@keyframes loop-wave {
+  to {
+    transform: translateX(calc(var(--loop-wave-period) * -1));
+  }
+}
+
+@keyframes loop-ship {
+  50% {
+    transform: translateY(-3px) rotate(-1.5deg);
+  }
+}
+
+@keyframes loop-target {
+  50% {
+    transform: scale(1.18);
+  }
+}
+
+@keyframes loop-ace {
+  50% {
+    transform: translateY(-5px) rotate(3deg);
+  }
+}
+
+@keyframes loop-element {
+  50% {
+    opacity: 0.7;
+    transform: translateY(-3px) scale(1.5);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
