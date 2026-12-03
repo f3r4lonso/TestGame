@@ -1,8 +1,11 @@
 // Cerebro del jefe: decide si contesta y con qué frase. Sin DOM, con reloj y azar inyectables.
 import { BUBBLE_GAP_MS } from './config.js';
 
-// `react(source)` devuelve una frase o null. Como mucho una cada BUBBLE_GAP_MS, salvo `poke`, que
-// siempre contesta. Nunca la misma frase dos veces seguidas para la misma fuente.
+// Contestan siempre, sin esperar el hueco: tocarlo a él y sacar o devolver la Pokédex.
+const ALWAYS = new Set(['poke', 'pokedex', 'pokedexBack']);
+
+// `react(source)` devuelve una frase o null. Como mucho una cada BUBBLE_GAP_MS, salvo las de ALWAYS.
+// Nunca la misma frase dos veces seguidas para la misma fuente.
 export function createBossBrain({ lines, now = Date.now, random = Math.random }) {
   const last = new Map(); // fuente -> última frase
   let spokeAt = -Infinity;
@@ -12,7 +15,7 @@ export function createBossBrain({ lines, now = Date.now, random = Math.random })
       const pool = lines[source];
       if (!pool?.length) return null;
       const time = now();
-      if (source !== 'poke' && time - spokeAt < BUBBLE_GAP_MS) return null;
+      if (!ALWAYS.has(source) && time - spokeAt < BUBBLE_GAP_MS) return null;
 
       const fresh = pool.filter((line) => line !== last.get(source));
       const options = fresh.length ? fresh : pool; // con una sola frase se repite

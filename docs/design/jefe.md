@@ -12,14 +12,15 @@ Autoría de diseño de juego. Las frases salen tal cual en `games/portal/boss-li
 
 ## Reglas de tiempo
 
-| Regla                  | Valor                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------ |
-| Hueco entre bocadillos | 4000 ms (`BUBBLE_GAP_MS`). Los juguetes que lo molestan dentro del hueco, nada |
-| Tocarlo a él (`poke`)  | Siempre contesta, sin esperar el hueco                                         |
-| Repetición             | Nunca la misma frase dos veces seguidas para la misma fuente                   |
-| Bocadillo              | Visible unos 3 s y se va solo                                                  |
-| Vuelve a dormirse      | Unos 6 s sin que nadie lo moleste; cada molestia reinicia la cuenta            |
-| Fuera de la vista      | Su queja sale en un bocadillo en el borde de la pantalla                       |
+| Regla                                                               | Valor                                                                                           |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Hueco entre bocadillos                                              | 4000 ms (`BUBBLE_GAP_MS`). Los juguetes que lo molestan dentro del hueco, nada                  |
+| Tocarlo a él (`poke`)                                               | Siempre contesta, sin esperar el hueco                                                          |
+| Sacar o devolver el aparato del bolsillo (`pokedex`, `pokedexBack`) | Siempre contestan, como `poke`. Dormido murmura y sigue dormido; despierto protesta y la sujeta |
+| Repetición                                                          | Nunca la misma frase dos veces seguidas para la misma fuente                                    |
+| Bocadillo                                                           | Visible unos 3 s y se va solo                                                                   |
+| Vuelve a dormirse                                                   | Unos 6 s sin que nadie lo moleste; cada molestia reinicia la cuenta                             |
+| Fuera de la vista                                                   | Su queja sale en un bocadillo en el borde de la pantalla                                        |
 
 ## Frases por fuente
 
@@ -53,6 +54,27 @@ Autoría de diseño de juego. Las frases salen tal cual en `games/portal/boss-li
 5. Si se atasca, se atasca. No es mi turno.
 6. Las latas caen solas. Pregúntale a la gravedad.
 7. ¡Clonc! Mis oídos se han ido de baja.
+
+### `pokedex`: le sacan el aparato del bolsillo
+
+Valen para el jefe dormido (murmura) y para el despierto (protesta), así que ninguna dice en qué estado está. No nombran
+el aparato por su marca.
+
+1. Eh… eso estaba en mi bolsillo. Bueno, llévatelo.
+2. Mmm… ahí guardo mis bichos. No los despiertes.
+3. Úsalo bien. Yo solo lo uso de pisapapeles.
+4. Mi bolsillo y yo teníamos un trato. Ya no.
+5. Sin gastarle la pila, que no hay recambio.
+6. Cinco minutitos y me lo devuelves. O diez.
+7. Zzz… ¿quién toca mi libreta de bichos?
+
+### `pokedexBack`: se lo devuelven
+
+1. Ah, mi aparato. Se echaba de menos. Un poco.
+2. Gracias. Ahora sí puedo seguir sin hacer nada.
+3. Al bolsillo, que ahí está calentito.
+4. Devuelto sin un rasguño. Te contrato… mañana.
+5. Tú sabes más bichos que yo. Quédate con la fama.
 
 ## Frases de los juguetes
 

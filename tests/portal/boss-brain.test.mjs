@@ -4,7 +4,9 @@ import { createBossBrain } from '../../games/portal/boss-brain.js';
 import { bossLines } from '../../games/portal/boss-lines.js';
 import { BUBBLE_GAP_MS } from '../../games/portal/config.js';
 
-const SOURCES = ['poke', 'forbidden', 'cans'];
+const SOURCES = ['poke', 'forbidden', 'cans', 'pokedex', 'pokedexBack'];
+// Siempre contestan, sin esperar el hueco: tocarlo y sacar o devolver la Pokédex.
+const ALWAYS = ['poke', 'pokedex', 'pokedexBack'];
 
 // Insultos y términos ofensivos en español: ninguna frase del jefe los contiene.
 const BLOCKLIST = [
@@ -122,12 +124,23 @@ test('una fuente desconocida no contesta', () => {
   assert.equal(brain.react('nada'), null);
 });
 
-test('hay al menos 20 frases, 6 por fuente, sin repetir entre fuentes', () => {
+test('sacar y devolver la Pokédex siempre contestan, aunque el jefe acabe de hablar', () => {
+  for (const source of ALWAYS) {
+    let t = 0;
+    const brain = createBossBrain({ lines: bossLines, now: () => t, random: () => 0 });
+    assert.ok(brain.react('cans'));
+    t = 100;
+    assert.ok(brain.react(source), `${source} esperó el hueco`);
+  }
+});
+
+test('hay al menos 20 frases, 6 por fuente (4 al devolver la Pokédex), sin repetir entre fuentes', () => {
   assert.deepEqual(Object.keys(bossLines).sort(), [...SOURCES].sort());
   const all = SOURCES.flatMap((source) => bossLines[source]);
   assert.ok(all.length >= 20, `solo ${all.length}`);
   for (const source of SOURCES) {
-    assert.ok(bossLines[source].length >= 6, `${source}: ${bossLines[source].length}`);
+    const min = source === 'pokedexBack' ? 4 : 6;
+    assert.ok(bossLines[source].length >= min, `${source}: ${bossLines[source].length}`);
   }
   assert.equal(new Set(all).size, all.length, 'hay frases repetidas');
 });

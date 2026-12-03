@@ -31,4 +31,22 @@ export const bossLines = {
     'Las latas caen solas. Pregúntale a la gravedad.',
     '¡Clonc! Mis oídos se han ido de baja.',
   ],
+  // Le sacan el aparato del bolsillo. Valen para el jefe dormido (murmura) y para el despierto (protesta).
+  pokedex: [
+    'Eh… eso estaba en mi bolsillo. Bueno, llévatelo.',
+    'Mmm… ahí guardo mis bichos. No los despiertes.',
+    'Úsalo bien. Yo solo lo uso de pisapapeles.',
+    'Mi bolsillo y yo teníamos un trato. Ya no.',
+    'Sin gastarle la pila, que no hay recambio.',
+    'Cinco minutitos y me lo devuelves. O diez.',
+    'Zzz… ¿quién toca mi libreta de bichos?',
+  ],
+  // Se lo devuelven.
+  pokedexBack: [
+    'Ah, mi aparato. Se echaba de menos. Un poco.',
+    'Gracias. Ahora sí puedo seguir sin hacer nada.',
+    'Al bolsillo, que ahí está calentito.',
+    'Devuelto sin un rasguño. Te contrato… mañana.',
+    'Tú sabes más bichos que yo. Quédate con la fama.',
+  ],
 };
