@@ -3,146 +3,73 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sorry, My AI Did It Game Studio | Juegos Clasicos</title>
-    <link rel="stylesheet" href="style.css" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700&family=Space+Mono&display=swap"
-      rel="stylesheet"
+    <meta name="theme-color" content="#201744" />
+    <title>Sorry, My AI Did It | Salón recreativo</title>
+    <meta
+      name="description"
+      content="Un salón recreativo con 15 juegos para el navegador, sin instalar nada."
     />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23201744'/%3E%3Cpath d='M14 13h4v10h-4zM6 22h20v5H6z' fill='%23fff1d2'/%3E%3Ccircle cx='16' cy='10' r='6' fill='%23e9472f'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script src="games/scores.js" defer></script>
+    <script src="main.js" type="module"></script>
+    <noscript>
+      <style>
+        #hall,
+        #controls {
+          display: none;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
-    <header class="portal-header">
-      <div class="container header-inner">
-        <div class="logo">SORRY, MY AI <span>DID IT</span></div>
-        <nav class="nav-links" aria-label="Secciones del portal">
-          <a href="#" class="nav-btn active" data-section="home" aria-current="page">Juegos</a>
-          <a href="#" class="nav-btn" data-section="about">Nosotros</a>
-        </nav>
-        <div class="user-controls">
-          <button
-            id="btn-fullscreen"
-            class="btn-icon"
-            type="button"
-            title="Pantalla completa"
-            aria-label="Alternar pantalla completa"
-          >
-            ⛶
-          </button>
-        </div>
+    <header class="ceiling">
+      <h1 class="brand">Sorry, my AI did it</h1>
+      <div id="controls" role="group" aria-label="Controles del salón">
+        <button
+          id="btn-fullscreen"
+          class="push push-icon"
+          type="button"
+          title="Pantalla completa"
+          aria-label="Pantalla completa"
+          aria-pressed="false"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" />
+          </svg>
+        </button>
       </div>
     </header>
 
-    <main class="portal-main">
-      <section id="section-home" class="section active">
-        <div class="hero">
-          <span class="hero-badge">Juegos clásicos, sin instalar</span>
-          <h1>Juegos Clasicos<br /><span class="highlight">en tu navegador</span></h1>
-          <p class="hero-sub">
-            Estrategia, mesa y arcade, con Mago Infinito y Monstruomemo como juegos estrella. Juega
-            solo o con un amigo en el mismo equipo. Sin instalaciones, sin registros.
-          </p>
-          <div class="hero-actions">
-            <button type="button" class="btn-primary" id="hero-catalog">Ver catálogo</button>
-            <button type="button" class="btn-ghost" id="hero-featured">
-              Jugar al juego estrella
-            </button>
-          </div>
-          <div class="hero-stats">
-            <div class="stat">
-              <span class="stat-number" data-stat="games">15</span>
-              <span class="stat-label">Juegos</span>
-            </div>
-            <div class="stat">
-              <span class="stat-number" data-stat="players">1-2</span>
-              <span class="stat-label">Jugadores</span>
-            </div>
-            <div class="stat">
-              <span class="stat-number" data-stat="categories">4</span>
-              <span class="stat-label">Categorías</span>
-            </div>
-            <div class="stat">
-              <span class="stat-number">100%</span>
-              <span class="stat-label">Gratis</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="games-grid container">
-          <h2 class="section-title">Elige tu juego</h2>
-
-          <div class="games-toolbar">
-            <label class="search-field" for="games-search">
-              <input
-                id="games-search"
-                class="search-input"
-                type="search"
-                placeholder="Buscar por título, descripción o etiqueta"
-                autocomplete="off"
-                aria-label="Buscar juegos"
-              />
-            </label>
-            <div class="filter-chips" role="group" aria-label="Filtrar por categoría">
-              <button type="button" class="chip active" data-filter="all" aria-pressed="true">
-                Todos
-              </button>
-              <button type="button" class="chip" data-filter="puzzle" aria-pressed="false">
-                Puzzle
-              </button>
-              <button type="button" class="chip" data-filter="mesa" aria-pressed="false">
-                Mesa
-              </button>
-              <button type="button" class="chip" data-filter="arcade" aria-pressed="false">
-                Arcade
-              </button>
-              <button type="button" class="chip" data-filter="cartas" aria-pressed="false">
-                Cartas
-              </button>
-            </div>
-            <p class="games-count" id="games-count" aria-live="polite">15 juegos disponibles</p>
-          </div>
-
-          <div class="grid" id="games-list" aria-label="Catálogo de juegos"></div>
-        </div>
-      </section>
-
-      <section id="section-about" class="section">
-        <div class="container">
-          <h2 class="section-title">Sobre Sorry, My AI Did It</h2>
-          <p>
-            Sorry, My AI Did It Game Studio presenta una coleccion de juegos clasicos diseñados para
-            funcionar directamente en el navegador. Ahora incluye Buscaminas, 2048, La Serpiente,
-            Tres en raya, Conecta 4, Monstruomemo, Batalla naval y Solitario. Cada juego respeta las
-            reglas basicas originales.
-          </p>
-          <h3>Como jugar</h3>
-          <ol>
-            <li>Selecciona un juego del catalogo.</li>
-            <li>
-              Mago Infinito (juego estrella, beta): defiende tus torres por oleadas con un equipo de
-              4 heroes o en solitario. Se carga desde su propia pagina.
-            </li>
-            <li>
-              Monstruomemo (juego estrella): encuentra parejas de monstruos y usa poderes para
-              superar niveles en la Tierra y el espacio.
-            </li>
-            <li>
-              Ajedrez: juega contra la IA, 1 vs 1 local o 1 vs 1 por enlace en el servidor online.
-            </li>
-            <li>Go, Damas, Conecta 4 y Batalla naval: juegos para dos en el mismo equipo.</li>
-            <li>Tres en raya: juega contra la CPU o con otra persona en el mismo equipo.</li>
-            <li>Buscaminas, 2048, La Serpiente y Solitario: juegos para un jugador.</li>
-            <li>Bloques, Corta Frutas y Rompeladrillos: 1 jugador.</li>
-            <li>Disfruta.</li>
-          </ol>
-        </div>
-      </section>
+    <main id="hall">
+      <div id="hallway" role="region" aria-label="Pasillo de máquinas"></div>
     </main>
 
-    <footer class="portal-footer">
-      <div class="container">
-        <p>© 2026 Sorry, My AI Did It Game Studio - Juegos clasicos en el navegador</p>
+    <noscript>
+      <div class="no-script">
+        <p>El salón necesita JavaScript. Estos son los juegos:</p>
+        <ul>
+          <li><a href="https://f3r4lonso.github.io/mago-infinito/">Mago Infinito</a></li>
+          <li><a href="games/fruitninja/index.html">Corta Frutas</a></li>
+          <li><a href="games/arcanoel/index.html">Rompeladrillos</a></li>
+          <li><a href="games/snake/index.html">La Serpiente</a></li>
+          <li><a href="https://f3r4lonso.github.io/monstruomemo/">Monstruomemo</a></li>
+          <li><a href="games/tetris/index.html">Bloques</a></li>
+          <li><a href="games/minesweeper/index.html">Buscaminas</a></li>
+          <li><a href="games/2048/index.html">2048</a></li>
+          <li><a href="games/chess/index.html">Ajedrez</a></li>
+          <li><a href="games/go/index.html">Go</a></li>
+          <li><a href="games/checkers/index.html">Damas</a></li>
+          <li><a href="games/tictactoe/index.html">Tres en raya</a></li>
+          <li><a href="games/connect4/index.html">Conecta 4</a></li>
+          <li><a href="games/battleship/index.html">Batalla naval</a></li>
+          <li><a href="games/solitaire/index.html">Solitario</a></li>
+        </ul>
       </div>
-    </footer>
+    </noscript>
 
     <div
       id="game-overlay"
@@ -153,34 +80,39 @@
       aria-hidden="true"
     >
       <div class="overlay-toolbar">
-        <button id="btn-back" class="btn-back" type="button">← Volver al portal</button>
+        <button id="btn-back" class="push" type="button" aria-label="Volver al salón">
+          Volver<span class="wide-only">&nbsp;al salón</span>
+        </button>
         <h2 id="overlay-title" class="overlay-title">Juego</h2>
         <div class="overlay-actions">
           <a
             id="btn-open-tab"
-            class="btn-icon"
+            class="push push-icon"
             href="#"
             target="_blank"
             rel="noopener"
             title="Abrir en pestaña nueva"
             aria-label="Abrir el juego en una pestaña nueva"
-            >↗</a
           >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 4H4v16h16v-6M14 3h7v7M21 3L11 13" />
+            </svg>
+          </a>
           <button
             id="btn-overlay-fullscreen"
-            class="btn-icon"
+            class="push push-icon"
             type="button"
             title="Pantalla completa"
             aria-label="Alternar pantalla completa del juego"
             aria-pressed="false"
           >
-            ⛶
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6" />
+            </svg>
           </button>
         </div>
       </div>
       <div id="game-container"></div>
     </div>
-
-    <script src="main.js"></script>
   </body>
 </html>

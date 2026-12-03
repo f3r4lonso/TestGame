@@ -53,6 +53,7 @@ test('filtra por categoría y combina filtro con búsqueda', () => {
   assert.equal(searchGames({ filter: 'arcade' }).length, 4);
   assert.equal(searchGames({ filter: 'arcade', query: 'logica' }).length, 0);
   assert.equal(searchGames({}).length, 15);
+  assert.equal(searchGames().length, 15);
 });
 
 test('etiqueta de jugadores en singular y plural', () => {

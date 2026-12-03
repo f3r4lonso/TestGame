@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
+import { games } from '../../games/portal/catalog.js';
 import {
   bestScore,
   cleanName,
@@ -45,8 +46,20 @@ test('cleanName recorta espacios y limita a 14 unidades sin partir caracteres', 
   assert.equal(cleanName('abcdefghijklm😀'), 'abcdefghijklm'); // 13 + 2 unidades: no se parte
   assert.equal(cleanName('abcdefghijkl😀'), 'abcdefghijkl😀');
   assert.equal(cleanName('abcdefghijklm nop'), 'abcdefghijklm'); // sin espacio final tras cortar
-  assert.equal(cleanName('abcdefghijklmé'), 'abcdefghijklm'); // letra y tilde van juntas
+  assert.equal(cleanName('abcdefghijklme\u0301'), 'abcdefghijklm'); // letra y tilde van juntas
   assert.equal(cleanName('abcdefghijkl👩‍🚀'), 'abcdefghijkl'); // emoji compuesto
+});
+
+test('cleanName funciona sin Intl.Segmenter', async (t) => {
+  const { Segmenter } = Intl;
+  t.after(() => {
+    Intl.Segmenter = Segmenter;
+  });
+  Intl.Segmenter = undefined;
+  // La consulta obliga a Node a evaluar otra copia del módulo.
+  const old = await import('../../games/portal/storage.js?sin-segmenter');
+  assert.equal(old.cleanName('  abcdefghijklmnop'), 'abcdefghijklmn');
+  assert.equal(old.cleanName('abcdefghijklm\u{1f984}'), 'abcdefghijklm'); // no parte el emoji
 });
 
 test('el nombre se guarda en la clave de scores.js y un nombre vacío no lo borra', () => {
@@ -90,11 +103,17 @@ test('bestScore distingue entre no guardar récord y no tenerlo', () => {
   assert.equal(bestScore('snake'), 120);
 });
 
-test('bestScore usa Scores en los juegos que comparten tabla', () => {
+test('bestScore pide a Scores justo los seis juegos que comparten tabla', () => {
+  const shared = { tetris: 10, arcanoel: 20, fruitninja: 30, chess: 40, go: 50, checkers: 60 };
+  const extra = { 2048: 2048, snake: 120 };
   assert.equal(bestScore('tetris'), null); // scores.js no ha cargado
-  globalThis.Scores = { best: () => 1240 };
-  assert.equal(bestScore('tetris'), 1240);
-  assert.equal(bestScore('solitaire'), undefined);
+  globalThis.Scores = { best: (id) => shared[id] ?? 999 };
+  for (const [id, best] of Object.entries(extra)) {
+    localStorage.setItem(`sma_extra_best_${id}`, String(best));
+  }
+  const expected = { ...shared, ...extra };
+  for (const { id } of games) assert.equal(bestScore(id), expected[id], id);
+  assert.equal(games.filter(({ id }) => bestScore(id) === undefined).length, 7);
   globalThis.Scores = { best: () => 0 };
   assert.equal(bestScore('tetris'), null);
 });

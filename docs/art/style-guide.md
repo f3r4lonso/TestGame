@@ -5,14 +5,14 @@ agua. Todo es plano, grueso y se puede apretar.
 
 ## Color
 
-| Nombre  | Valor     | Uso                                                               |
-| ------- | --------- | ----------------------------------------------------------------- |
-| Tinta   | `#201744` | Texto, marcos de pantalla y fondo de la página                    |
-| Moqueta | `#33246b` | Suelo y paneles oscuros                                           |
-| Pared   | `#1b8487` | Pared del pasillo                                                 |
-| Mostaza | `#f7c23c` | Botón principal; letra de los carteles de zona, sobre placa tinta |
-| Tomate  | `#e9472f` | Superficies sin texto: botón prohibido, borde de los avisos       |
-| Crema   | `#fff1d2` | Papeles, bocadillos, marquesinas y texto en oscuro                |
+| Nombre  | Valor     | Uso                                                                        |
+| ------- | --------- | -------------------------------------------------------------------------- |
+| Tinta   | `#201744` | Texto, marcos de pantalla y fondo de la página                             |
+| Moqueta | `#33246b` | Suelo y paneles oscuros                                                    |
+| Pared   | `#1b8487` | Pared del pasillo                                                          |
+| Mostaza | `#f7c23c` | Botón principal; letra sobre tinta o moqueta, como en los carteles de zona |
+| Tomate  | `#e9472f` | Superficies sin texto: botón prohibido, borde de los avisos                |
+| Crema   | `#fff1d2` | Papeles, bocadillos, marquesinas y texto en oscuro                         |
 
 El color de cada mueble está en `cabinetColors` (`games/portal/assets/cabinet-art.js`).
 
@@ -34,6 +34,7 @@ Todo texto tiene un contraste mínimo de 4,5:1, sea cual sea su tamaño y sin ex
   texto tinta, y "Web externa" y el récord, en placa o papel crema. Ningún color de texto vale para los 15 muebles: sobre
   `fruitninja` fallan todos los de esta tabla.
 - **Avisos:** texto tinta sobre crema, con el borde tomate.
+- Las letras y los números dibujados dentro de los SVG decorativos quedan fuera de esta regla: son parte de la imagen.
 - No bajes la opacidad del texto, ni siquiera en notas, textos de ejemplo de los campos o botones desactivados.
 
 Sin neón, degradados decorativos, sombras difusas ni emojis como portada.
@@ -63,15 +64,20 @@ Bungee para carteles, títulos de máquina y rótulos cortos. Familjen Grotesk p
 Las pilas son `Bungee, sans-serif` y `'Familjen Grotesk', sans-serif`. Bungee solo tiene el peso 400: pon
 `font-weight: 400` en los títulos para que el navegador no la engorde. Los dibujos también la usan.
 
-| Uso              | Letra         | Tamaño                        | Interlineado |
-| ---------------- | ------------- | ----------------------------- | ------------ |
-| Rótulo de puerta | Bungee        | `clamp(1.75rem, 6vw, 3.5rem)` | 1            |
-| Cartel de zona   | Bungee        | `clamp(2rem, 6vh, 4rem)`      | 1            |
-| Título de panel  | Bungee        | `1.5rem`                      | 1.1          |
-| Rótulo pequeño   | Bungee        | `1.125rem`                    | 1.1          |
-| Voz del jefe     | Familjen, 700 | `1.1875rem`                   | 1.35         |
-| Texto            | Familjen, 500 | `1rem`                        | 1.45         |
-| Nota             | Familjen, 500 | `0.875rem` (nunca menos)      | 1.4          |
+| Uso               | Letra         | Tamaño                                      | Interlineado |
+| ----------------- | ------------- | ------------------------------------------- | ------------ |
+| Rótulo de puerta  | Bungee        | `clamp(1.75rem, 6vw, 3.5rem)`               | 1            |
+| Cartel de zona    | Bungee        | `clamp(2rem, 6vh, 4rem)`                    | 1            |
+| Título de máquina | Bungee        | `clamp(0.875rem, 100cqi / letras, 2.25rem)` | 1            |
+| Título de panel   | Bungee        | `1.5rem`                                    | 1.1          |
+| Rótulo pequeño    | Bungee        | `1.125rem`                                  | 1.1          |
+| Voz del jefe      | Familjen, 700 | `1.1875rem`                                 | 1.35         |
+| Texto             | Familjen, 500 | `1rem`                                      | 1.45         |
+| Nota              | Familjen, 500 | `0.875rem` (nunca menos)                    | 1.4          |
+
+La marquesina de cada máquina es crema `#fff1d2`, con canto tinta `#201744` y título tinta en una sola línea. `letras` es
+la longitud del título y `cqi` mide el ancho del mueble. En apaisado bajo (520 px de alto o menos), el cartel de zona mide
+`1.5rem`.
 
 Los campos de texto usan 16 px o más, para que el móvil no amplíe la página. Líneas de 70 caracteres como máximo.
 
@@ -86,9 +92,11 @@ Un botón es una pieza de plástico: canto inferior sólido, sin difuminar, y al
 .push {
   min-height: 44px;
   padding: 12px 20px;
+  border: 0;
   border-radius: 14px;
   background: #f7c23c;
   color: #201744;
+  font: inherit;
   font-weight: 700;
   box-shadow: 0 7px 0 #a8740c;
 }

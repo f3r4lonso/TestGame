@@ -24,20 +24,13 @@ const localGames = [
   'tictactoe',
 ];
 
-test('playtest del portal: buscar, filtrar, abrir y cerrar un juego', async ({ page }) => {
+test('playtest del portal: abrir y cerrar un juego', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
   await expect(page).toHaveTitle(/.+/);
-  await expect(page.locator('.game-card')).toHaveCount(15);
+  await expect(page.locator('.cabinet')).toHaveCount(15);
 
-  await page.locator('.search-input').fill('ajedrez');
-  await expect(page.locator('.game-card')).toHaveCount(1);
-  await page.locator('.search-input').fill('');
-  await page.getByRole('button', { name: 'Arcade', exact: true }).click();
-  await expect(page.locator('.game-card')).toHaveCount(4);
-  await page.getByRole('button', { name: 'Todos', exact: true }).click();
-
-  await page.locator('.game-card[data-game="2048"]').click();
+  await page.locator('.cabinet[data-game="2048"]').click();
   await expect(page.locator('#game-overlay')).toHaveClass(/open/);
   await expect(page.locator('#game-container iframe')).toBeVisible();
   await page.keyboard.press('Escape');

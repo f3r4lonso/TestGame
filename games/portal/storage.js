@@ -8,7 +8,13 @@ const EXTRA_BEST_PREFIX = 'sma_extra_best_'; // la escribe games/extra-games.js
 const SCORES_GAMES = ['tetris', 'arcanoel', 'fruitninja', 'chess', 'go', 'checkers'];
 const EXTRA_GAMES = ['2048', 'snake'];
 
-const segmenter = new Intl.Segmenter('es', { granularity: 'grapheme' });
+// Caracteres visibles. Sin Intl.Segmenter (navegadores antiguos) separa por puntos de código.
+let segmenter;
+function splitCharacters(text) {
+  if (!Intl.Segmenter) return Array.from(text);
+  segmenter ??= new Intl.Segmenter('es', { granularity: 'grapheme' });
+  return Array.from(segmenter.segment(text), ({ segment }) => segment);
+}
 
 // Recibe una función porque solo acceder a localStorage ya puede lanzar un error.
 function createStore(getStorage) {
@@ -41,9 +47,9 @@ const session = createStore(() => globalThis.sessionStorage);
 
 export function cleanName(raw) {
   let name = '';
-  for (const { segment } of segmenter.segment(String(raw ?? '').trim())) {
-    if (name.length + segment.length > NAME_MAX) break;
-    name += segment;
+  for (const character of splitCharacters(String(raw ?? '').trim())) {
+    if (name.length + character.length > NAME_MAX) break;
+    name += character;
   }
   return name.trimEnd();
 }

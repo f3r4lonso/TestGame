@@ -210,7 +210,7 @@ export function normalize(text) {
     .trim();
 }
 
-export function searchGames({ query = '', filter = 'all' }) {
+export function searchGames({ query = '', filter = 'all' } = {}) {
   const terms = normalize(query).split(/\s+/).filter(Boolean);
   return games.filter((game) => {
     if (filter !== 'all' && game.category !== filter) return false;

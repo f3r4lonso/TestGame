@@ -1,0 +1,310 @@
+// Pasillo: desplazamiento horizontal nativo, con arrastre de ratón, rueda y flechas por encima.
+import { CATEGORY_LABELS, games } from './catalog.js';
+
+const DRAG_PX = 7; // a partir de aquí es un arrastre y no una pulsación
+const TRAVEL_MS = 130; // amortiguación de rueda, flechas y goTo
+const THROW_MS = 320; // amortiguación al soltar un arrastre
+const MAX_LEAN = 1.6; // grados que se inclina la fila al moverse
+
+// Cada capa repite su dibujo: basta con moverla dentro de una repetición (ver style.css).
+const LAYERS = [
+  { name: 'wall', tile: 260, speed: 0.6 },
+  { name: 'floor', tile: 320, speed: 1 },
+];
+
+const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+// `build(station)` puede devolver null: esa estación se omite.
+// `onSpot(id)` avisa cuando cambia la máquina más centrada.
+export function createHallway(root, { stations, build, onSpot }) {
+  const places = new Map(); // id -> { type, element, station }
+  const row = document.createElement('div');
+  row.className = 'hall-row';
+
+  let category;
+  for (const { type, id } of stations) {
+    const element = build({ type, id });
+    if (!element) continue;
+    const station = document.createElement('div');
+    station.className = 'station';
+    const game = type === 'cabinet' && games.find((entry) => entry.id === id);
+    if (game && game.category !== category) {
+      category = game.category;
+      const sign = document.createElement('h2');
+      sign.className = 'zone-sign';
+      sign.textContent = CATEGORY_LABELS[category];
+      station.append(sign);
+    }
+    station.append(element);
+    row.append(station);
+    places.set(id, { type, element, station });
+  }
+
+  const track = document.createElement('div');
+  track.className = 'hall-track';
+  track.append(row);
+  root.append(track);
+
+  const layers = LAYERS.map((layer) => {
+    const element = document.createElement('div');
+    element.className = `hall-${layer.name}`;
+    root.before(element);
+    return { ...layer, element };
+  });
+
+  let active = true;
+  let resuming = false; // solo durante la tarea que reactiva el pasillo
+  let anchor = null; // estación a la que se fue a propósito: se conserva al girar la pantalla
+  let lastX = root.scrollLeft;
+  let drag = null; // ratón pulsado sobre el pasillo
+  let dragged = false; // esa pulsación ya superó DRAG_PX
+
+  let frame = 0;
+  let frameTime = 0;
+  let goal = null;
+  let damping = TRAVEL_MS;
+  let position = 0;
+  let lean = 0;
+
+  const limit = (x) => clamp(x, 0, root.scrollWidth - root.clientWidth);
+
+  function center(id) {
+    const { element, station } = places.get(id);
+    return station.offsetLeft + element.offsetLeft + element.offsetWidth / 2;
+  }
+
+  function nearestCabinet() {
+    const middle = root.scrollLeft + root.clientWidth / 2;
+    let nearest = null;
+    let distance = Infinity;
+    for (const [id, { type }] of places) {
+      if (type !== 'cabinet') continue;
+      const away = Math.abs(center(id) - middle);
+      if (away < distance) [nearest, distance] = [id, away];
+    }
+    return nearest;
+  }
+
+  let current = nearestCabinet();
+
+  function moveLayers() {
+    for (const { element, tile, speed } of layers) {
+      const offset = (((root.scrollLeft * speed) % tile) + tile) % tile;
+      element.style.transform = `translate3d(${-offset}px, 0, 0)`;
+    }
+  }
+
+  function update() {
+    moveLayers();
+    const nearest = nearestCabinet();
+    if (nearest === current) return;
+    current = nearest;
+    onSpot?.(current);
+  }
+
+  function run() {
+    if (frame) return;
+    frameTime = performance.now();
+    frame = requestAnimationFrame(tick);
+  }
+
+  function tick(now) {
+    const elapsed = clamp(now - frameTime, 0, 64);
+    frameTime = now;
+
+    if (goal !== null) {
+      // Si algo más ha movido el pasillo (la barra de desplazamiento), se sigue desde ahí.
+      if (Math.abs(root.scrollLeft - position) > 2) position = root.scrollLeft;
+      position += (goal - position) * (1 - Math.exp(-elapsed / damping));
+      if (Math.abs(goal - position) < 0.5) {
+        position = goal;
+        goal = null;
+      }
+      root.scrollLeft = position;
+    }
+
+    lean *= Math.exp(-elapsed / 90);
+    if (Math.abs(lean) < 0.02) lean = 0;
+    row.style.transform = lean ? `skewX(${lean}deg)` : '';
+
+    frame = goal !== null || lean ? requestAnimationFrame(tick) : 0;
+  }
+
+  function halt() {
+    goal = null;
+  }
+
+  function glide(x, { instant = false, time = TRAVEL_MS } = {}) {
+    if (instant || calm.matches) {
+      halt();
+      root.scrollLeft = limit(x);
+      return;
+    }
+    if (goal === null) position = root.scrollLeft;
+    goal = limit(x);
+    damping = time;
+    run();
+  }
+
+  function glideBy(delta) {
+    anchor = null;
+    glide((goal ?? root.scrollLeft) + delta);
+  }
+
+  function goTo(id, { focus = true, instant = false } = {}) {
+    const place = places.get(id);
+    if (!place) return;
+    if (focus) place.element.focus({ preventScroll: true });
+    anchor = id;
+    glide(center(id) - root.clientWidth / 2, { instant });
+  }
+
+  root.addEventListener(
+    'scroll',
+    () => {
+      const moved = root.scrollLeft - lastX;
+      lastX = root.scrollLeft;
+      update();
+      if (calm.matches) return;
+      lean = clamp(lean + moved * 0.012, -MAX_LEAN, MAX_LEAN);
+      run();
+    },
+    { passive: true },
+  );
+
+  // El navegador no mueve lo que ya asoma en parte: aquí se trae entera.
+  // Quedan fuera el foco del ratón y el que vuelve al cerrar un juego, que conserva el punto.
+  root.addEventListener('focusin', (event) => {
+    for (const [id, { element, station }] of places) {
+      if (!element.contains(event.target)) continue;
+      halt();
+      anchor = id;
+      const left = station.offsetLeft + element.offsetLeft - root.scrollLeft;
+      const whole = left >= 0 && left + element.offsetWidth <= root.clientWidth;
+      if (!whole && !drag && !resuming) goTo(id, { focus: false });
+    }
+  });
+
+  // `resize` llega antes que el `scroll` que provoca el nuevo tamaño: `current` aún es la de antes.
+  addEventListener('resize', () => {
+    const id = anchor ?? current;
+    if (id) glide(center(id) - root.clientWidth / 2, { instant: true });
+    update();
+  });
+
+  root.addEventListener(
+    'wheel',
+    (event) => {
+      if (event.ctrlKey) return; // ampliar la página
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+        halt(); // gesto lateral: lo mueve el navegador
+        anchor = null;
+        return;
+      }
+      event.preventDefault();
+      const unit = [1, 40, root.clientWidth][event.deltaMode];
+      glideBy(event.deltaY * unit);
+    },
+    { passive: false },
+  );
+
+  document.addEventListener('keydown', (event) => {
+    const direction = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!direction || !active || event.defaultPrevented) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (document.querySelector('dialog[open]')) return;
+    event.preventDefault();
+    glideBy(direction * row.querySelector('.cabinet').offsetWidth * 1.1);
+  });
+
+  // Arrastre con ratón. El táctil usa el desplazamiento nativo.
+  root.addEventListener('pointerdown', (event) => {
+    halt();
+    anchor = null;
+    dragged = false;
+    const onScrollbar = event.clientY > root.getBoundingClientRect().top + root.clientHeight;
+    if (event.pointerType !== 'mouse' || event.button !== 0 || onScrollbar) return;
+    drag = {
+      startX: event.clientX,
+      startScroll: root.scrollLeft,
+      x: event.clientX,
+      time: event.timeStamp,
+      speed: 0,
+    };
+  });
+
+  root.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    if (!(event.buttons & 1)) {
+      endDrag(event); // se soltó fuera de la ventana
+      return;
+    }
+    const distance = event.clientX - drag.startX;
+    if (!dragged) {
+      if (Math.abs(distance) <= DRAG_PX) return;
+      dragged = true;
+      anchor = null;
+      root.setPointerCapture(event.pointerId);
+      root.classList.add('dragging');
+    }
+    const elapsed = Math.max(1, event.timeStamp - drag.time);
+    drag.speed = drag.speed * 0.4 + ((drag.x - event.clientX) / elapsed) * 0.6;
+    drag.x = event.clientX;
+    drag.time = event.timeStamp;
+    root.scrollLeft = drag.startScroll - distance;
+  });
+
+  function endDrag(event) {
+    if (!drag) return;
+    const { speed, time } = drag;
+    drag = null;
+    root.classList.remove('dragging');
+    const stopped = event.timeStamp - time > 60;
+    if (dragged && !stopped && !calm.matches) {
+      glide(root.scrollLeft + clamp(speed, -4, 4) * THROW_MS, { time: THROW_MS });
+    }
+  }
+  root.addEventListener('pointerup', endDrag);
+  root.addEventListener('pointercancel', endDrag);
+  root.addEventListener('dragstart', (event) => event.preventDefault());
+
+  // Un arrastre nunca pulsa nada. El teclado llega con `detail` 0 y siempre pasa.
+  root.addEventListener(
+    'click',
+    (event) => {
+      if (!dragged || event.detail === 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    true,
+  );
+
+  moveLayers();
+
+  return {
+    goTo,
+    element: (id) => places.get(id)?.element,
+    spot: () => current,
+    // Visible: su centro está dentro del pasillo.
+    isVisible(id) {
+      const place = places.get(id);
+      if (!place) return false;
+      const box = place.element.getBoundingClientRect();
+      const view = root.getBoundingClientRect();
+      const middle = box.left + box.width / 2;
+      return middle >= view.left && middle <= view.right;
+    },
+    // Apagado no se mueve ni recibe foco: hay algo encima.
+    setActive(on) {
+      active = on;
+      root.inert = !on;
+      if (!on) halt();
+      resuming = on;
+      queueMicrotask(() => {
+        resuming = false;
+      });
+    },
+  };
+}
