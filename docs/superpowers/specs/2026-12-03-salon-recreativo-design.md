@@ -25,7 +25,7 @@ recreativas. Cada máquina es un juego. Entre ellas hay juguetes.
 
 - [U] Segunda versión: tickets y premios (5), gancho (6), zonas con carácter propio (7), secretos (8) y rincón
   antiestrés ampliado (10). No se prepara infraestructura para ellas.
-- [P] Rediseñar el interior de los juegos. Mago Infinito, Monstruomemo y Element TD son webs externas.
+- [P] Rediseñar el interior de los juegos. Mago Infinito, Monstruomemo, Element TD y Corta Frutas son webs externas [U, 2026-12-03: Corta Frutas se suma a las tres de antes].
 - [P] Cuentas, contraseñas, nombre en el servidor o en el chat, récords online. `server/` no cambia.
 - [P] 3D, motores o dependencias nuevas.
 - [P] Cambiar la app Angular de `pokedex/` o compilarla dentro del portal. Capturar, combatir o coleccionar Pokémon.
@@ -54,7 +54,7 @@ La maqueta aprobada como prototipo es `.superpowers/brainstorm/964-1796252551/co
   Cada juego tiene un color esmaltado de mueble.
 - Letra: Bungee para carteles y Familjen Grotesk para texto, alojadas en el portal en WOFF2 con su licencia.
 - Formas planas y gruesas. Sin neón, degradados decorativos ni emojis como portada.
-- Los 15 juegos tienen un dibujo SVG propio y reconocible.
+- Los 16 juegos tienen un dibujo SVG propio y reconocible.
 - Todo control pulsable se hunde o se aplasta al pulsarlo.
 
 ## Experiencia
@@ -84,7 +84,8 @@ La maqueta aprobada como prototipo es `.superpowers/brainstorm/964-1796252551/co
 ### 2. Pasillo
 
 - Orden: Arcade, Puzzle, Mesa y Cartas, con un cartel donde empieza cada zona. Mago Infinito, Monstruomemo y
-  Element TD llevan una estrella en su máquina [U, 2026-12-03]. Las externas indican "Web externa".
+  Element TD llevan una estrella en su máquina [U, 2026-12-03]. Las externas (también Corta Frutas, que no lleva estrella)
+  indican "Web externa" [U, 2026-12-03].
 - Arrastre, rueda, gesto táctil y flechas. Inercia suave; un arrastre nunca cuenta como pulsación.
 - Pared y suelo tienen profundidad; los carteles se mueven con sus máquinas.
 - El foco del teclado trae la máquina a la vista. El pasillo no intercepta teclas si hay un diálogo abierto o se escribe.
@@ -95,6 +96,8 @@ La maqueta aprobada como prototipo es `.superpowers/brainstorm/964-1796252551/co
 
 - Cada máquina muestra un bucle corto e ilustrativo, no el juego real ni un iframe.
 - Solo se animan las máquinas visibles. Se pausan al salir de la vista, con un juego abierto o con la pestaña oculta.
+- [P, 2026-12-03] Mientras el pasillo se mueve, los bucles se pausan (la pantalla sigue encendida) y vuelven unos 150 ms
+  después de parar: animar SVG compite con el desplazamiento en el móvil.
 - Los juegos externos también tienen su bucle dibujado.
 
 ### 4. Entrar en una máquina
@@ -108,9 +111,12 @@ La maqueta aprobada como prototipo es `.superpowers/brainstorm/964-1796252551/co
 ### 5. Récord en la máquina
 
 - Papel pegado con cinta: "Tu récord: 1.240". Sin datos dice "Sin récord". Es del dispositivo, no mundial.
-- `Scores.best(id)`: `tetris`, `arcanoel`, `fruitninja`, `chess`, `go`, `checkers`.
+- `Scores.best(id)`: `tetris`, `arcanoel`, `chess`, `go`, `checkers`. [U, 2026-12-03: `fruitninja` ya no está aquí: Corta
+  Frutas es una web externa y no guarda récord en este dispositivo.]
 - `sma_extra_best_<id>`: `2048`, `snake`.
-- Los otros siete no guardan récord: no llevan papel. No se añade puntuación a esos juegos en esta versión.
+- Los otros nueve no guardan récord: no llevan papel (Mago Infinito, Element TD, Monstruomemo, Corta Frutas, Buscaminas,
+  Tres en raya, Conecta 4, Batalla naval y Solitario). En total hay siete papeles. No se añade puntuación a esos juegos en
+  esta versión.
 - Datos ausentes o dañados equivalen a "Sin récord".
 
 ### 6. El jefe en el salón
@@ -179,18 +185,21 @@ dependencia externa en cada visita.
 - **Servidor:** en la raíz solo publica `index.html`, `style.css` y `main.js`; lo nuevo va en `games/portal/`.
   Ese directorio no lleva `index.html`, porque las pruebas lo tomarían por un juego.
 - Sin JavaScript se muestra una lista de enlaces a los juegos.
-- Hay cambios sin confirmar en casi todo el portal. Se trabaja sobre ellos, sin descartarlos.
+- Hay cambios sin confirmar en casi todo el portal. Se trabaja sobre ellos, sin descartarlos. [Resuelto 2026-12-03: se
+  guardaron como base (41505be) antes de empezar.]
+- [P, 2026-12-03] Los juegos externos van en un iframe con `sandbox` sin `allow-top-navigation`: no pueden mover la
+  pestaña del salón. Los locales van sin `sandbox` (Ajedrez abre su modo en línea con `target="_top"`).
 
 ## Pruebas
 
-`tests/playtest.spec.mjs` depende de 15 `.game-card`, `.search-input` y los filtros directos en la página. Se adapta
+`tests/playtest.spec.mjs` dependía (entonces eran 15 juegos) de 15 `.game-card`, `.search-input` y los filtros directos en la página. Se adapta
 al flujo nuevo, sin rebajar lo que comprueba. Se conservan `data-game`, `#game-overlay`, `#game-container` y `#btn-back`.
 
 Criterios de aceptación, en escritorio y móvil:
 
 - Primera visita, nombre vacío, visita posterior, recarga y cambio de nombre.
 - Nombre guardado visible en el formulario de récord de un juego.
-- Los 15 juegos se alcanzan por pasillo y por plano; se abren, se cierran y se vuelve al mismo punto.
+- Los 16 juegos se alcanzan por pasillo y por plano; se abren, se cierran y se vuelve al mismo punto.
 - Arrastrar sobre una máquina no la abre. Todo el recorrido funciona solo con teclado.
 - Récords de ambos formatos, ausentes y dañados.
 - Juguetes, reacciones del jefe, sonido apagado al inicio y modo de menos movimiento.
