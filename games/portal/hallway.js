@@ -71,17 +71,21 @@ export function createHallway(root, { stations, build, onSpot }) {
   // Pantallas encendidas (`.screen-on`, ver style.css): las de las máquinas con una parte útil de
   // la pantalla a la vista, solo con el pasillo activo, la pestaña visible, sin diálogo encima
   // y sin movimiento reducido.
+  // "A la vista" es `intersectionRatio >= SCREEN_SHOWN`: el área del rectángulo `.screen` dentro del
+  // pasillo entre su área total. `isIntersecting` no vale: es cierto con 1 px de solapamiento.
+  // Con ese único umbral, el aviso llega justo al cruzarlo, subiendo o bajando.
+  const SCREEN_SHOWN = 0.25;
   const inView = new Set();
   const observer = new IntersectionObserver(
     (entries) => {
-      for (const { target, isIntersecting } of entries) {
+      for (const { target, intersectionRatio } of entries) {
         const cabinet = target.closest('.cabinet');
-        if (isIntersecting) inView.add(cabinet);
+        if (intersectionRatio >= SCREEN_SHOWN) inView.add(cabinet);
         else inView.delete(cabinet);
       }
       lightScreens();
     },
-    { root, threshold: 0.25 },
+    { root, threshold: SCREEN_SHOWN },
   );
   for (const { element } of places.values()) {
     const screen = element.querySelector('.screen');

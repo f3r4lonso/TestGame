@@ -1406,20 +1406,35 @@ const runningScreens = (page) =>
     return [...ids].sort();
   });
 
-// Las que enseñan al menos una cuarta parte de su pantalla dentro del pasillo.
-const visibleScreens = (page) =>
+// Proporción de la pantalla: área del rectángulo `.screen` que cae dentro de la caja del pasillo
+// (sin bordes ni barras) entre el área total de `.screen`. Es la que da el IntersectionObserver
+// de hallway.js, que enciende la pantalla con una proporción de 0,25 o más.
+const screenRatios = (page) =>
   page.evaluate(() => {
-    const view = document.querySelector('#hallway').getBoundingClientRect();
-    return [...document.querySelectorAll('.cabinet')]
-      .filter((cabinet) => {
-        const box = cabinet.querySelector('.screen').getBoundingClientRect();
-        const wide = Math.min(box.right, view.right) - Math.max(box.left, view.left);
-        const high = Math.min(box.bottom, view.bottom) - Math.max(box.top, view.top);
-        return wide > 0 && high > 0 && (wide * high) / (box.width * box.height) >= 0.25;
-      })
-      .map((cabinet) => cabinet.dataset.game)
-      .sort();
+    const hall = document.querySelector('#hallway');
+    const box = hall.getBoundingClientRect();
+    const view = {
+      left: box.left + hall.clientLeft,
+      top: box.top + hall.clientTop,
+      right: box.left + hall.clientLeft + hall.clientWidth,
+      bottom: box.top + hall.clientTop + hall.clientHeight,
+    };
+    return Object.fromEntries(
+      [...document.querySelectorAll('.cabinet')].map((cabinet) => {
+        const screen = cabinet.querySelector('.screen').getBoundingClientRect();
+        const wide = Math.min(screen.right, view.right) - Math.max(screen.left, view.left);
+        const high = Math.min(screen.bottom, view.bottom) - Math.max(screen.top, view.top);
+        const ratio = wide > 0 && high > 0 ? (wide * high) / (screen.width * screen.height) : 0;
+        return [cabinet.dataset.game, ratio];
+      }),
+    );
   });
+
+const visibleScreens = async (page) =>
+  Object.entries(await screenRatios(page))
+    .filter(([, ratio]) => ratio >= 0.25)
+    .map(([id]) => id)
+    .sort();
 
 const expectLit = (page) =>
   expect
@@ -1624,3 +1639,65 @@ test('cada máquina marca su pantalla y su ranura para la ficha y la cámara', a
   );
   for (const ratio of ratios) expect(ratio).toBeCloseTo(0.7, 1);
 });
+
+// Una pantalla asomando poco no se enciende: el umbral es una proporción de 0,25 de `.screen`.
+for (const size of [
+  { width: 1366, height: 768 },
+  { width: 360, height: 740 },
+]) {
+  test(`la pantalla se enciende al enseñar un 25 % (${size.width}x${size.height})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await enterHall(page);
+    await expectLit(page);
+    await settledScroll(page); // que ningún deslizamiento inicial compita con el desplazamiento
+
+    // Deja `id` con `fraction` de su pantalla visible por el borde derecho o el izquierdo,
+    // calculando el desplazamiento con la geometría de `.screen` (no con posiciones fijas).
+    const show = (id, side, fraction) =>
+      page.evaluate(
+        ([gameId, edge, target]) => {
+          const hall = document.querySelector('#hallway');
+          const box = hall.getBoundingClientRect();
+          const left = box.left + hall.clientLeft;
+          const right = left + hall.clientWidth;
+          const screen = document
+            .querySelector(`.cabinet[data-game="${gameId}"] .screen`)
+            .getBoundingClientRect();
+          const high = Math.min(screen.bottom, box.top + hall.clientTop + hall.clientHeight);
+          const vertical = (high - Math.max(screen.top, box.top + hall.clientTop)) / screen.height;
+          const wide = (target * screen.width) / vertical;
+          hall.scrollLeft +=
+            edge === 'right' ? screen.left - (right - wide) : screen.right - (left + wide);
+        },
+        [id, side, fraction],
+      );
+    const expectRatio = async (id, fraction) => {
+      await expect
+        .poll(async () => Math.abs((await screenRatios(page))[id] - fraction))
+        .toBeLessThan(0.03);
+      const lit = fraction >= 0.25;
+      await expect.poll(async () => (await runningScreens(page)).includes(id)).toBe(lit);
+      // Las demás visibles siguen encendidas: no se apaga todo.
+      await expectLit(page);
+    };
+
+    for (const [id, side] of [
+      ['tetris', 'right'],
+      ['chess', 'left'],
+    ]) {
+      await show(id, side, 0.1);
+      await expectRatio(id, 0.1);
+      await show(id, side, 0.4);
+      await expectRatio(id, 0.4);
+      // Cruzar el umbral en los dos sentidos.
+      await show(id, side, 0.2);
+      await expectRatio(id, 0.2);
+      await show(id, side, 0.3);
+      await expectRatio(id, 0.3);
+      await show(id, side, 0.1);
+      await expectRatio(id, 0.1);
+    }
+  });
+}
