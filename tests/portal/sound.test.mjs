@@ -73,9 +73,20 @@ test('con la preferencia activada espera al primer gesto', () => {
   assert.equal(built, 0);
   gestures.dispatchEvent(new Event('keydown'));
   gestures.dispatchEvent(new Event('click'));
-  assert.equal(built, 1);
+  assert.equal(built, 0); // el contexto nace al sonar, dentro del mismo gesto
   sound.play('bell');
+  assert.equal(built, 1);
   assert.ok(started > 0);
+});
+
+test('si el primer gesto es el clic que lo apaga, no se crea ningún contexto', () => {
+  localStorage.setItem('sma_portal_sound', '1');
+  const sound = createSound();
+  // El gesto llega en captura, antes de que el botón cambie el estado.
+  gestures.dispatchEvent(new Event('click'));
+  assert.equal(sound.toggle(), false);
+  sound.play('pop');
+  assert.equal(built, 0);
 });
 
 test('sin Web Audio, o si falla, no se rompe nada', () => {

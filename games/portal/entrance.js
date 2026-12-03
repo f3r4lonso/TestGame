@@ -1,10 +1,10 @@
 // Entrada: el jefe duerme tras el mostrador, apunta el nombre y deja pasar.
 import { bossArt } from './assets/boss-art.js';
-import { NAME_MAX } from './config.js';
-import { cleanName, getName, setName, splitCharacters } from './storage.js';
+import { cleanName, clipName, getName, setName, splitCharacters } from './storage.js';
 
 const BLANK_NAME = 'Anonimo'; // lo escribe games/scores.js al guardar un récord sin nombre
 const SQUEEZE_MS = 160;
+const REANNOUNCE_MS = 60; // el texto queda vacío este rato para que se vuelva a anunciar
 
 const LINES = {
   asleep: 'Está dormido. Toca el timbre.',
@@ -43,11 +43,11 @@ export function createEntrance(root, { onEnter, sound }) {
         <p id="boss-says" role="status"></p>
         <form class="name-form" novalidate>
           <label for="visitor-name">Tu nombre</label>
-          <input id="visitor-name" type="text" maxlength="${NAME_MAX}" autocomplete="off"
-            autocapitalize="words" spellcheck="false" enterkeyhint="done" aria-describedby="boss-says" />
+          <input id="visitor-name" type="text" autocomplete="off"
+            autocapitalize="words" spellcheck="false" enterkeyhint="done" />
           <button class="push" type="submit">Dar nombre</button>
         </form>
-        <button class="push pass" type="button" aria-describedby="boss-says">Entrar al salón</button>
+        <button class="push pass" type="button">Entrar al salón</button>
       </div>
     </div>`;
 
@@ -63,9 +63,21 @@ export function createEntrance(root, { onEnter, sound }) {
   let rings = 0;
   let pokes = 0;
   let given = ''; // nombre dado en esta visita
+  let sayTimer = 0;
+  let squeezeTimer = 0;
 
+  // La voz del jefe es la única región viva: ni el campo ni el botón la repiten.
   function say(line) {
-    says.textContent = line;
+    clearTimeout(sayTimer);
+    if (says.textContent !== line) {
+      says.textContent = line;
+      return;
+    }
+    // Un lector solo anuncia lo que cambia: el mismo aviso se vacía y vuelve.
+    says.textContent = '';
+    sayTimer = setTimeout(() => {
+      says.textContent = line;
+    }, REANNOUNCE_MS);
   }
 
   function setAwake(on) {
@@ -104,12 +116,25 @@ export function createEntrance(root, { onEnter, sound }) {
   find('.boss-nose').addEventListener('click', () => {
     sound.play('squish');
     boss.classList.add('squeezed');
-    setTimeout(() => boss.classList.remove('squeezed'), SQUEEZE_MS);
+    clearTimeout(squeezeTimer);
+    squeezeTimer = setTimeout(() => boss.classList.remove('squeezed'), SQUEEZE_MS);
     pokes++;
     say(turn(awake ? LINES.noseAwake : LINES.noseAsleep, pokes));
   });
 
-  input.addEventListener('input', () => input.removeAttribute('aria-invalid'));
+  // Sin `maxlength`, que cuenta unidades UTF-16 y parte los emojis compuestos: se corta por letras.
+  function clip() {
+    const clipped = clipName(input.value);
+    if (clipped === input.value) return;
+    const caret = Math.min(input.selectionStart ?? clipped.length, clipped.length);
+    input.value = clipped;
+    input.setSelectionRange(caret, caret);
+  }
+  input.addEventListener('input', (event) => {
+    input.removeAttribute('aria-invalid');
+    if (!event.isComposing) clip();
+  });
+  input.addEventListener('compositionend', clip);
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -160,8 +185,8 @@ export function createEntrance(root, { onEnter, sound }) {
       root.hidden = false;
       if (editing) say(name ? LINES.edit : LINES.ask);
       else say(name ? `Ah, ${name}. Pasa, que se me enfría la siesta.` : LINES.asleep);
-      if (name) pass.focus({ preventScroll: true });
-      else if (editing) input.focus({ preventScroll: true });
+      if (editing) input.focus({ preventScroll: true });
+      else if (name) pass.focus({ preventScroll: true });
     },
     // La puerta abierta la oculta style.css, al acabar de deslizarse.
     hide() {

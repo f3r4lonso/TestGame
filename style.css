@@ -979,6 +979,336 @@ body {
   }
 }
 
+/* Plano y Nosotros: papel que se abre como diálogo */
+
+.plan-button {
+  width: auto;
+  gap: 8px;
+  padding: 0 16px 0 12px;
+}
+
+/* Sin sitio para el rótulo, solo el icono: el nombre accesible sigue siendo "Plano". */
+@media (max-width: 600px), (max-height: 520px) and (orientation: landscape) {
+  .plan-button {
+    width: 44px;
+    padding: 0;
+  }
+
+  .plan-label {
+    display: none;
+  }
+}
+
+.paper {
+  width: min(640px, 100vw - 24px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto; /* el reinicio de márgenes de arriba lo descentraría */
+  padding: 0;
+  overflow: hidden;
+  border: 6px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cpath fill='%23f6e2b8' d='M0 0h140L70 150 0 100zM300 130v170H150z'/%3E%3C/svg%3E");
+  color: var(--ink);
+  font: inherit;
+}
+
+.paper[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.paper::backdrop {
+  background: rgb(21 14 48 / 0.85);
+}
+
+.paper-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px 8px;
+}
+
+.paper-title {
+  font:
+    400 1.5rem/1.1 Bungee,
+    sans-serif;
+}
+
+.paper-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 16px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.paper-subtitle {
+  margin-top: 16px;
+  font:
+    400 1.125rem/1.1 Bungee,
+    sans-serif;
+}
+
+.paper-scroll p,
+.about-steps {
+  max-width: 70ch;
+}
+
+.paper-scroll p + p {
+  margin-top: 10px;
+}
+
+.about-steps {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding-left: 1.5em;
+}
+
+/* Sobre el papel el anillo blanco no se vería: el de tinta va por dentro. */
+.paper .push:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: 2px;
+}
+
+.push-plain {
+  --edge: #c9ad78;
+  padding: 9px 17px;
+  border: 3px solid var(--ink);
+  background: #fff;
+}
+
+.plan-filter[aria-pressed='true'] {
+  --edge: var(--ink-deep);
+  background: var(--ink);
+  color: var(--cream);
+}
+
+/* Un botón apagado sigue siendo legible: se distingue por el borde discontinuo. */
+.push:disabled {
+  --depth: 0px;
+  border: 3px dashed var(--ink);
+  background: #e9dcb9;
+  color: var(--ink);
+  cursor: not-allowed;
+}
+
+.plan-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 16px 8px;
+}
+
+.plan-search-label {
+  font-weight: 700;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.search-input:focus-visible {
+  outline-color: var(--ink);
+  box-shadow: none;
+}
+
+.plan-filters,
+.plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  padding-bottom: 8px;
+}
+
+.plan-actions {
+  padding-bottom: 12px;
+}
+
+.plan-count {
+  margin-bottom: 8px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.plan-list {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-game {
+  display: grid;
+  gap: 8px 16px;
+  padding: 12px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  background: #fff;
+}
+
+.plan-name {
+  font:
+    400 1.125rem/1.1 Bungee,
+    sans-serif;
+}
+
+.plan-meta {
+  margin-top: 4px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* Placa crema con texto tinta, como la de las máquinas */
+.plan-ext {
+  display: inline-block;
+  padding: 0 8px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--cream);
+}
+
+.plan-desc {
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.plan-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-self: end;
+  padding-bottom: 7px; /* el canto de los botones */
+}
+
+.plan-empty {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 12px 14px 19px;
+  border: 3px solid var(--ink);
+  border-radius: 4px;
+  background: #fff;
+}
+
+@media (min-width: 520px) {
+  .plan-game {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .plan-buttons {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Poco alto y ancho (móvil apaisado, o con el teclado abierto): título, campo y cierre en una fila. */
+@media (max-height: 520px) and (min-width: 600px) {
+  .plan[open] {
+    display: grid;
+    height: calc(100dvh - 24px); /* las filas necesitan un alto del que repartir */
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .plan .paper-head {
+    display: contents;
+  }
+
+  .plan .paper-title {
+    grid-area: 1 / 1;
+    padding: 8px 0 8px 14px;
+    font-size: 1.125rem;
+  }
+
+  .plan .plan-search {
+    grid-area: 1 / 2;
+    padding: 8px 12px;
+  }
+
+  .plan .paper-close {
+    grid-area: 1 / 3;
+    margin-right: 12px;
+  }
+
+  .plan .paper-scroll {
+    grid-area: 2 / 1 / 3 / -1;
+    align-self: stretch;
+  }
+
+  .plan-search-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Cartel de la pared, al final del pasillo: cuelga del techo */
+
+.about-sign {
+  position: relative;
+  align-self: center;
+  width: clamp(180px, 22vw, 260px);
+  min-height: 44px;
+  margin-bottom: 14%;
+  padding: 18px 16px;
+  border: 5px solid var(--mustard);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--mustard);
+  font:
+    400 clamp(1.25rem, 3.5vh, 1.75rem)/1.1 Bungee,
+    sans-serif;
+  cursor: pointer;
+}
+
+.about-sign::before,
+.about-sign::after {
+  position: absolute;
+  bottom: 100%;
+  width: 6px;
+  height: 100vh;
+  background: var(--ink);
+  content: '';
+}
+
+.about-sign::before {
+  left: 24px;
+}
+
+.about-sign::after {
+  right: 24px;
+}
+
+.about-sign:active {
+  transform: translateY(4px);
+}
+
+/* Máquina elegida en el plano: aro de tinta y crema, visible sobre la pared */
+.cabinet.picked:not(:focus-visible) {
+  outline: 6px solid var(--cream);
+  outline-offset: 6px; /* con el aro de tinta, 12 px: lo que deja el pasillo bajo en apaisado */
+  box-shadow: 0 0 0 6px var(--ink);
+}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

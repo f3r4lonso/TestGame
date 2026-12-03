@@ -1,6 +1,6 @@
 /* global AudioContext, document, history, Scores, KeyboardEvent, MutationObserver, requestAnimationFrame -- dentro de evaluate */
 import { test, expect } from '@playwright/test';
-import { hallGames } from '../games/portal/catalog.js';
+import { games, hallGames, searchGames } from '../games/portal/catalog.js';
 import { ENTER_MS } from '../games/portal/config.js';
 import { collectErrors, enterHall, expectNoHorizontalOverflow } from './helpers.mjs';
 
@@ -918,4 +918,394 @@ test('en 360 px caben cinco controles junto al nombre del salón', async ({ page
   expect(fits.right).toBeLessThanOrEqual(360);
   expect(fits.overlap).toBeLessThanOrEqual(0);
   expect(fits.brandBottom).toBeLessThanOrEqual(58);
+});
+
+// Plano del salón y "Nosotros"
+
+const planButton = (page) => page.getByRole('button', { name: 'Plano', exact: true });
+const plan = (page) => page.locator('#floor-plan');
+const planRows = (page) => page.locator('.plan-game');
+const planSearch = (page) => page.locator('.search-input');
+const planFilter = (page, name) => plan(page).getByRole('button', { name, exact: true });
+const pick = (page, id) => page.locator(`.plan-game[data-game="${id}"] .plan-pick`);
+const playFromPlan = (page, id) => page.locator(`.plan-game[data-game="${id}"] .plan-play`);
+const surprise = (page) => plan(page).getByRole('button', { name: 'Elige por mí' });
+const aboutSign = (page) => page.getByRole('button', { name: 'Nosotros', exact: true });
+const aboutDialog = (page) => page.locator('#about');
+
+async function openPlan(page) {
+  await planButton(page).click();
+  await expect(plan(page)).toBeVisible();
+}
+
+test('el plano lista los 16 juegos y busca como el portal de antes', async ({ page }) => {
+  const errors = collectErrors(page);
+  await enterHall(page);
+  await openPlan(page);
+  await expect(planRows(page)).toHaveCount(16);
+  expect(games).toHaveLength(16);
+  const rowIds = await planRows(page).evaluateAll((rows) => rows.map((row) => row.dataset.game));
+  expect(rowIds).toEqual(hallGames().map((game) => game.id));
+
+  // Cada consulta, con su cifra fija y con la que da el catálogo.
+  const searches = [
+    ['ajedrez', 1],
+    ['AJEDREZ ', 1],
+    ['logica', 1],
+    ['lógica', 1],
+    ['2 jugadores', 6],
+    ['estrategia', 3],
+  ];
+  for (const [query, count] of searches) {
+    await planSearch(page).fill(query);
+    expect(searchGames({ query }), query).toHaveLength(count);
+    await expect(planRows(page), query).toHaveCount(count);
+  }
+  await planSearch(page).fill('logica');
+  await expect(page.locator('.plan-game[data-game="minesweeper"]')).toBeVisible();
+
+  await planSearch(page).fill('');
+  const filters = [
+    ['Arcade', 5],
+    ['Puzzle', 4],
+    ['Mesa', 6],
+    ['Cartas', 1],
+    ['Todos', 16],
+  ];
+  for (const [name, count] of filters) {
+    await planFilter(page, name).click();
+    await expect(planFilter(page, name)).toHaveAttribute('aria-pressed', 'true');
+    await expect(planRows(page), name).toHaveCount(count);
+  }
+  await planFilter(page, 'Mesa').click();
+  await planSearch(page).fill('go');
+  await expect(planRows(page)).toHaveCount(searchGames({ query: 'go', filter: 'mesa' }).length);
+  expect(errors).toEqual([]);
+});
+
+test('sin resultados lo dice y quitar filtros devuelve los 16', async ({ page }) => {
+  await enterHall(page);
+  await openPlan(page);
+  await planFilter(page, 'Cartas').click();
+  await planSearch(page).fill('zzzz');
+  await expect(planRows(page)).toHaveCount(0);
+  await expect(plan(page)).toContainText('No hay ningún juego');
+  await expect(surprise(page)).toBeDisabled();
+  await plan(page).getByRole('button', { name: 'Quitar filtros' }).click();
+  await expect(planRows(page)).toHaveCount(16);
+  await expect(planSearch(page)).toHaveValue('');
+  await expect(planFilter(page, 'Todos')).toHaveAttribute('aria-pressed', 'true');
+  await expect(surprise(page)).toBeEnabled();
+});
+
+test('elegir cierra el plano y deja la máquina a la vista y con foco, sin abrirla', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await enterHall(page);
+  await openPlan(page);
+  await pick(page, 'solitaire').click(); // ratón: el foco no es de teclado
+  await expect(plan(page)).toBeHidden();
+  await expect(cabinet(page, 'solitaire')).toBeFocused();
+  await expectInView(cabinet(page, 'solitaire'));
+  await expect(page.locator('#game-overlay')).not.toHaveClass(/open/);
+  await expect(page.locator('#hallway')).not.toHaveAttribute('inert');
+
+  // Y al revés: otra al principio del pasillo.
+  await openPlan(page);
+  await pick(page, 'mago').click();
+  await expect(cabinet(page, 'mago')).toBeFocused();
+  await expectInView(cabinet(page, 'mago'));
+  expect(errors).toEqual([]);
+});
+
+test('"Jugar" abre el juego desde el plano y al salir vuelve a su máquina', async ({ page }) => {
+  await mockExternal(page);
+  await enterHall(page);
+  for (const id of ['solitaire', 'element-td']) {
+    await openPlan(page);
+    await playFromPlan(page, id).click();
+    await expect(plan(page)).toBeHidden();
+    await expect(page.locator('#game-overlay')).toHaveClass(/open/);
+    await expect(page.locator('#game-container iframe')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#game-overlay')).not.toHaveClass(/open/);
+    await expect(cabinet(page, id)).toBeFocused();
+    await expectInView(cabinet(page, id));
+  }
+});
+
+test('"Elige por mí" va a la máquina, la señala y no la abre', async ({ page }) => {
+  await enterHall(page);
+  await openPlan(page);
+  await planFilter(page, 'Cartas').click();
+  await surprise(page).click();
+  await expect(plan(page)).toBeHidden();
+  await expect(cabinet(page, 'solitaire')).toHaveClass(/picked/);
+  await expect(cabinet(page, 'solitaire')).toBeFocused();
+  await expectInView(cabinet(page, 'solitaire'));
+  await expect(page.locator('#game-overlay')).not.toHaveClass(/open/);
+});
+
+test('"Elige por mí" escoge entre los resultados visibles', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.99;
+  });
+  await enterHall(page);
+  await openPlan(page);
+  await planFilter(page, 'Arcade').click();
+  const last = await planRows(page).last().getAttribute('data-game');
+  expect(last).toBe('snake');
+  await surprise(page).click();
+  await expect(page.locator('.cabinet.picked')).toHaveCount(1);
+  await expect(cabinet(page, last)).toHaveClass(/picked/);
+  await openPlan(page);
+  await planFilter(page, 'Cartas').click();
+  await surprise(page).click();
+  await expect(page.locator('.cabinet.picked')).toHaveCount(1); // la anterior ya no
+  await expect(cabinet(page, 'solitaire')).toHaveClass(/picked/);
+});
+
+test('el plano se cierra con Escape, retiene el foco y deja el pasillo quieto', async ({
+  page,
+}) => {
+  await enterHall(page);
+  await planButton(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(plan(page)).toBeVisible();
+  await expect(page.locator('#floor-plan :focus')).toHaveCount(1); // en el campo, o en Cerrar con el dedo
+  const before = await scrollLeft(page);
+
+  // Nada de lo tapado recibe el foco: al salir por la última pieza solo queda el documento.
+  for (let step = 0; step < 40; step++) {
+    await page.keyboard.press('Tab');
+    const covered = await page.evaluate(() => {
+      const { activeElement } = document;
+      return activeElement.closest('#hallway, #controls') !== null;
+    });
+    expect(covered).toBe(false);
+  }
+  await page.keyboard.press('Escape');
+  await expect(plan(page)).toBeHidden();
+  await expect(planButton(page)).toBeFocused();
+  expect(await scrollLeft(page)).toBe(before);
+});
+
+test('el plano no se abre en la entrada', async ({ page }) => {
+  await page.goto('/');
+  await expect(planButton(page)).toBeHidden();
+  await expect(plan(page)).toBeHidden();
+  await expect(page.locator('#controls > :not([inert])')).toHaveAttribute('id', 'btn-sound');
+});
+
+test('el plano no se abre con un juego delante', async ({ page }) => {
+  await enterHall(page);
+  await openGame(page, 'snake');
+  await expect(page.locator('#controls')).toHaveAttribute('inert', '');
+  await closeGame(page);
+  await expect(planButton(page)).toBeEnabled();
+});
+
+test('"Nosotros" se lee desde el plano y desde el cartel del final', async ({ page }) => {
+  const errors = collectErrors(page);
+  await enterHall(page);
+
+  await openPlan(page);
+  await plan(page).getByRole('button', { name: 'Nosotros' }).click();
+  await expect(aboutDialog(page)).toBeVisible();
+  await expect(aboutDialog(page)).toContainText('Element TD');
+  await page.keyboard.press('Escape');
+  await expect(aboutDialog(page)).toBeHidden();
+  await expect(plan(page)).toBeVisible(); // Escape solo cierra lo de encima
+  await expect(plan(page).getByRole('button', { name: 'Nosotros' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(planButton(page)).toBeFocused();
+
+  await aboutSign(page).focus();
+  await expectInView(aboutSign(page));
+  await page.keyboard.press('Enter');
+  await expect(aboutDialog(page)).toBeVisible();
+  // Todos los juegos del catálogo, con su nombre.
+  const text = await aboutDialog(page).innerText();
+  for (const { title } of games) expect(text, title).toContain(title);
+  await aboutDialog(page).getByRole('button', { name: 'Cerrar' }).click();
+  await expect(aboutSign(page)).toBeFocused();
+  expect(errors).toEqual([]);
+});
+
+test('los juegos externos lo dicen también en el plano', async ({ page }) => {
+  await enterHall(page);
+  await openPlan(page);
+  const external = games.filter((game) => game.external).map((game) => game.id);
+  expect(external).toHaveLength(3);
+  for (const { id } of games) {
+    const row = page.locator(`.plan-game[data-game="${id}"]`);
+    await expect(row.getByText('Web externa')).toHaveCount(external.includes(id) ? 1 : 0);
+  }
+});
+
+test('el texto de un juego entra como texto', async ({ page }) => {
+  await enterHall(page);
+  await openPlan(page);
+  await planSearch(page).fill('<img src=x onerror=alert(1)>');
+  await expect(planRows(page)).toHaveCount(0);
+  await expect(page.locator('.plan-empty img')).toHaveCount(0);
+});
+
+for (const size of [
+  ...SIZES,
+  { width: 360, height: 400 }, // con el teclado del móvil abierto
+  { width: 740, height: 170 },
+]) {
+  test(`el plano cabe en ${size.width}x${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await enterHall(page);
+    await page.evaluate(() => document.fonts.ready);
+    await expectNoHorizontalOverflow(page);
+    const tall = size.height >= 300;
+    const button = planButton(page);
+    expect(Math.min(...Object.values(await button.boundingBox()).slice(2))).toBeGreaterThanOrEqual(
+      44,
+    );
+    await openPlan(page);
+    await expectInView(plan(page));
+    await expectInView(planSearch(page));
+    await expectNoHorizontalOverflow(page);
+    for (const part of [planFilter(page, 'Todos'), surprise(page)]) {
+      if (tall) await expectInView(part);
+    }
+    // La lista se desplaza por dentro, no la página.
+    const scroll = await page.locator('#floor-plan .paper-scroll').evaluate((list) => ({
+      scrolls: list.scrollHeight > list.clientHeight,
+      page: document.documentElement.scrollHeight - document.documentElement.clientHeight,
+    }));
+    expect(scroll.scrolls).toBe(true);
+    expect(scroll.page).toBeLessThanOrEqual(1);
+    await pick(page, 'solitaire').scrollIntoViewIfNeeded();
+    await expectInView(planSearch(page));
+    for (const target of [pick(page, 'solitaire'), playFromPlan(page, 'solitaire')]) {
+      const box = await target.boundingBox();
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    }
+    await expect(plan(page).getByRole('button', { name: 'Cerrar' })).toBeVisible();
+  });
+}
+
+test('el botón Plano lleva su nombre con y sin texto a la vista', async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await enterHall(page);
+  await expect(planButton(page).locator('.plan-label')).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(planButton(page).locator('.plan-label')).toBeHidden();
+  await expect(planButton(page)).toHaveAccessibleName('Plano');
+});
+
+test('las flechas se ignoran al escribir y con un diálogo abierto', async ({ page }) => {
+  await enterHall(page);
+  await page.locator('#hallway').hover();
+  const before = await scrollLeft(page);
+
+  // Escribiendo en un campo cualquiera.
+  await page.evaluate(() => {
+    const field = document.createElement('input');
+    field.id = 'probe';
+    document.body.append(field);
+    field.focus();
+  });
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(250);
+  expect(await scrollLeft(page)).toBe(before);
+  await page.locator('#probe').evaluate((field) => field.remove());
+
+  // En el campo del plano y en otro botón del diálogo.
+  await openPlan(page);
+  await planSearch(page).focus();
+  await page.keyboard.type('ab');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowRight');
+  await planFilter(page, 'Mesa').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(250);
+  expect(await scrollLeft(page)).toBe(before);
+  await page.keyboard.press('Escape');
+
+  // Y fuera del diálogo sí se mueve.
+  await cabinet(page, 'mago').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => scrollLeft(page)).not.toBe(before);
+});
+
+// Entrada
+
+test('la voz del jefe se anuncia una sola vez', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('[aria-describedby="boss-says"]')).toHaveCount(0);
+  await expect(bossSays(page)).toHaveAttribute('role', 'status');
+});
+
+test('un aviso repetido se vuelve a anunciar', async ({ page }) => {
+  await page.goto('/');
+  await wakeBoss(page);
+  await nameField(page).fill('   ');
+  await page.keyboard.press('Enter');
+  await expect(bossSays(page)).toContainText('Escribe');
+  const line = await bossSays(page).textContent();
+  // Un lector solo anuncia lo que cambia: el texto tiene que vaciarse y volver.
+  await page.evaluate(() => {
+    const says = document.getElementById('boss-says');
+    globalThis.seen = [];
+    new MutationObserver(() => globalThis.seen.push(says.textContent)).observe(says, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+  });
+  await page.keyboard.press('Enter');
+  await expect.poll(() => page.evaluate(() => globalThis.seen.at(-1))).toBe(line);
+  const seen = await page.evaluate(() => globalThis.seen);
+  expect(seen).toContain('');
+});
+
+test('un nombre se corta por letras enteras, sin tope del campo', async ({ page }) => {
+  await page.goto('/');
+  await wakeBoss(page);
+  await expect(nameField(page)).not.toHaveAttribute('maxlength');
+  await nameField(page).pressSequentially('★'.repeat(14));
+  await expect(nameField(page)).toHaveValue('★'.repeat(14));
+  await nameField(page).pressSequentially('★★');
+  await expect(nameField(page)).toHaveValue('★'.repeat(14));
+
+  // Un emoji compuesto no se parte por la mitad.
+  const family = '\u{1F468}‍\u{1F469}‍\u{1F467}';
+  await nameField(page).fill('');
+  await page.keyboard.insertText(family + family);
+  await expect(nameField(page)).toHaveValue(family);
+  await nameField(page).fill('\u{1F600}'.repeat(10));
+  await expect(nameField(page)).toHaveValue('\u{1F600}'.repeat(7));
+  // Escribir un espacio entre palabras sigue valiendo.
+  await nameField(page).fill('');
+  await nameField(page).pressSequentially('Ana Lu');
+  await expect(nameField(page)).toHaveValue('Ana Lu');
+});
+
+test('al cambiar el nombre el foco va al campo, aunque ya haya uno', async ({ page }) => {
+  await enterHall(page);
+  await backToDesk(page).click();
+  await expect(nameField(page)).toHaveValue('Lola');
+  await expect(nameField(page)).toBeFocused();
+});
+
+test('apretar la nariz seguido no suelta el aplastón antes de tiempo', async ({ page }) => {
+  await page.clock.install();
+  await page.goto('/');
+  const nose = page.getByRole('button', { name: 'Apretarle la nariz' });
+  const squeezed = () =>
+    page.locator('.boss').evaluate((boss) => boss.classList.contains('squeezed'));
+  await nose.click();
+  await page.clock.runFor(100);
+  await nose.click();
+  await page.clock.runFor(100); // 200 ms desde la primera: su temporizador ya habría saltado
+  expect(await squeezed()).toBe(true);
+  await page.clock.runFor(100);
+  expect(await squeezed()).toBe(false);
 });

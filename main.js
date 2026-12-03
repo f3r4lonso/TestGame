@@ -2,6 +2,7 @@
 import { createCabinet, refreshRecord } from './games/portal/cabinet.js';
 import { games } from './games/portal/catalog.js';
 import { createEntrance } from './games/portal/entrance.js';
+import { createAboutSign, createFloorPlan } from './games/portal/floor-plan.js';
 import { createHallway } from './games/portal/hallway.js';
 import { stations } from './games/portal/layout.js';
 import { bindFullscreenButton, createPlayer } from './games/portal/player.js';
@@ -38,6 +39,7 @@ const builders = {
     const game = games.find((entry) => entry.id === id);
     return createCabinet(game, { onOpen: openGame });
   },
+  about: () => createAboutSign({ onOpen: (sign) => floorPlan.openAbout(sign) }),
 };
 
 const hallway = createHallway(document.getElementById('hallway'), {
@@ -45,6 +47,8 @@ const hallway = createHallway(document.getElementById('hallway'), {
   build: ({ type, id }) => builders[type]?.(id) ?? null,
   onSpot: (id) => setSession(SPOT_KEY, id),
 });
+
+const floorPlan = createFloorPlan({ hallway, openGame });
 
 // En la entrada solo queda a mano el botón del sonido.
 function setAtDesk(on) {
@@ -71,6 +75,11 @@ if (getSession(INSIDE_KEY) === '1') {
   setAtDesk(true);
   entrance.show();
 }
+
+const planButton = document.getElementById('btn-plan');
+planButton.addEventListener('click', () => {
+  if (!document.body.classList.contains('at-desk')) floorPlan.open(planButton);
+});
 
 document.getElementById('btn-entrance').addEventListener('click', () => {
   setAtDesk(true);

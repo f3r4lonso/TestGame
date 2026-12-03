@@ -10,7 +10,7 @@
     <title>Sorry, My AI Did It | Salón recreativo</title>
     <meta
       name="description"
-      content="Un salón recreativo con 15 juegos para el navegador, sin instalar nada."
+      content="Un salón recreativo con 16 juegos para el navegador, sin instalar nada."
     />
     <link
       rel="icon"
@@ -32,6 +32,19 @@
     <header class="ceiling">
       <h1 class="brand">Sorry, my AI did it</h1>
       <div id="controls" role="group" aria-label="Controles del salón">
+        <button
+          id="btn-plan"
+          class="push push-icon plan-button"
+          type="button"
+          title="Plano del salón"
+          aria-label="Plano"
+          aria-haspopup="dialog"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14" />
+          </svg>
+          <span class="plan-label" aria-hidden="true">Plano</span>
+        </button>
         <button
           id="btn-fullscreen"
           class="push push-icon"

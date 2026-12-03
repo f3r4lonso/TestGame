@@ -106,6 +106,7 @@ Un botón es una pieza de plástico: canto inferior sólido, sin difuminar, y al
 }
 ```
 
+- Los valores de arriba son los de `.push` en `style.css`.
 - Principal: mostaza y tinta. Secundario: crema y tinta, canto `#c9ad78`.
 - Tomate, canto `#8f2114`: solo para lo prohibido o lo que borra. El rótulo va en tinta sobre una placa crema dentro del
   botón, nunca directamente sobre el tomate.

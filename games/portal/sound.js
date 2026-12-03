@@ -37,6 +37,7 @@ const GESTURES = ['click', 'keydown'];
 export function createSound() {
   let on = getSound();
   let context = null;
+  let gestured = false; // ya hubo un gesto: crear el contexto está permitido
 
   // Sin Web Audio, o si falla, el salón sigue en silencio.
   function wake() {
@@ -46,10 +47,11 @@ export function createSound() {
     } catch {}
   }
 
-  // En captura: el contexto ya existe cuando suena lo que se acaba de pulsar.
+  // Llega en captura, antes de lo que el clic haga: si el clic apaga el sonido, no se crea nada.
+  // El contexto nace en `play`, que suena dentro del mismo gesto.
   function firstGesture() {
     for (const type of GESTURES) removeEventListener(type, firstGesture, true);
-    if (on) wake();
+    gestured = true;
   }
   if (on) for (const type of GESTURES) addEventListener(type, firstGesture, true);
 
@@ -62,7 +64,7 @@ export function createSound() {
       return on;
     },
     play(name) {
-      if (!on || !context) return;
+      if (!on || !(context || gestured)) return;
       wake();
       try {
         for (const [type, from, to, delay, duration, volume] of EFFECTS[name]) {

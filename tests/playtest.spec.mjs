@@ -31,6 +31,19 @@ test('playtest del portal: abrir y cerrar un juego', async ({ page }) => {
   await expect(page).toHaveTitle(/.+/);
   await expect(page.locator('.cabinet')).toHaveCount(16);
 
+  // Búsqueda y filtros, ahora en el plano.
+  await page.getByRole('button', { name: 'Plano', exact: true }).click();
+  await expect(page.locator('.plan-game')).toHaveCount(16);
+  await page.locator('.search-input').fill('ajedrez');
+  await expect(page.locator('.plan-game')).toHaveCount(1);
+  await page.locator('.search-input').fill('');
+  await page.getByRole('button', { name: 'Arcade', exact: true }).click();
+  await expect(page.locator('.plan-game')).toHaveCount(5);
+  await page.getByRole('button', { name: 'Todos', exact: true }).click();
+  await expect(page.locator('.plan-game')).toHaveCount(16);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#floor-plan')).toBeHidden();
+
   await page.locator('.cabinet[data-game="2048"]').click();
   await expect(page.locator('#game-overlay')).toHaveClass(/open/);
   await expect(page.locator('#game-container iframe')).toBeVisible();

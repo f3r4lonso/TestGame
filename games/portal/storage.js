@@ -45,13 +45,18 @@ function createStore(getStorage) {
 const local = createStore(() => globalThis.localStorage);
 const session = createStore(() => globalThis.sessionStorage);
 
-export function cleanName(raw) {
+// Corta por letras enteras sin tocar los espacios: sirve para lo que se escribe a medias.
+export function clipName(raw) {
   let name = '';
-  for (const character of splitCharacters(String(raw ?? '').trim())) {
+  for (const character of splitCharacters(String(raw ?? ''))) {
     if (name.length + character.length > NAME_MAX) break;
     name += character;
   }
-  return name.trimEnd();
+  return name;
+}
+
+export function cleanName(raw) {
+  return clipName(String(raw ?? '').trim()).trimEnd();
 }
 
 export function getName() {
