@@ -5,29 +5,36 @@ agua. Todo es plano, grueso y se puede apretar.
 
 ## Color
 
-| Nombre  | Valor     | Uso                                                 |
-| ------- | --------- | --------------------------------------------------- |
-| Tinta   | `#201744` | Texto, marcos de pantalla y fondo de la página      |
-| Moqueta | `#33246b` | Suelo y paneles oscuros                             |
-| Pared   | `#1b8487` | Pared del pasillo                                   |
-| Mostaza | `#f7c23c` | Botón principal, carteles de zona, bordes de acción |
-| Tomate  | `#e9472f` | Botón prohibido, avisos, acentos grandes            |
-| Crema   | `#fff1d2` | Papeles, bocadillos, marquesinas y texto en oscuro  |
+| Nombre  | Valor     | Uso                                                               |
+| ------- | --------- | ----------------------------------------------------------------- |
+| Tinta   | `#201744` | Texto, marcos de pantalla y fondo de la página                    |
+| Moqueta | `#33246b` | Suelo y paneles oscuros                                           |
+| Pared   | `#1b8487` | Pared del pasillo                                                 |
+| Mostaza | `#f7c23c` | Botón principal; letra de los carteles de zona, sobre placa tinta |
+| Tomate  | `#e9472f` | Superficies sin texto: botón prohibido, borde de los avisos       |
+| Crema   | `#fff1d2` | Papeles, bocadillos, marquesinas y texto en oscuro                |
 
 El color de cada mueble está en `cabinetColors` (`games/portal/assets/cabinet-art.js`).
 
-Contraste (hace falta 4,5 en texto normal; 3 en texto de 24 px, o de 19 px en negrita):
+Todo texto tiene un contraste mínimo de 4,5:1, sea cual sea su tamaño y sin excepciones. Las cifras están truncadas:
 
-| Fondo         | Texto que sirve                                         | Evitar                                 |
-| ------------- | ------------------------------------------------------- | -------------------------------------- |
-| Tinta         | Crema (14,8), blanco (16,6), mostaza (10,1)             |                                        |
-| Moqueta       | Crema (11,7), blanco (13,1), mostaza (7,9)              | Tinta                                  |
-| Mostaza       | Tinta (10,1)                                            | Blanco y crema                         |
-| Crema, blanco | Tinta (14,8 y 16,6)                                     | Mostaza                                |
-| Pared         | Solo grande: blanco (4,47), crema (4,0)                 | Texto normal: ponlo en una placa crema |
-| Tomate        | Solo grande: tinta (4,27), blanco (3,88) o crema (3,47) | Texto normal de cualquier color        |
+| Fondo   | Texto permitido                                | Prohibido                                                 |
+| ------- | ---------------------------------------------- | --------------------------------------------------------- |
+| Tinta   | Crema (14,80), blanco (16,56), mostaza (10,04) | Tomate (4,26)                                             |
+| Moqueta | Crema (11,68), blanco (13,08), mostaza (7,93)  | Tinta (1,26), tomate (3,36)                               |
+| Mostaza | Tinta (10,04)                                  | Crema (1,47), blanco (1,64), tomate (2,35)                |
+| Crema   | Tinta (14,80)                                  | Mostaza (1,47), tomate (3,47)                             |
+| Blanco  | Tinta (16,56)                                  | Mostaza (1,64), tomate (3,88)                             |
+| Pared   | Ninguno: usa una placa                         | Blanco (4,47), crema (3,99), tinta (3,70), mostaza (2,71) |
+| Tomate  | Ninguno: usa una placa                         | Tinta (4,26), blanco (3,88), crema (3,47), mostaza (2,35) |
 
-Mostaza sobre pared da 2,7: un cartel de zona con ese color necesita una placa tinta detrás.
+- **Placa:** un fondo opaco crema con texto tinta, o tinta con texto crema o mostaza. Los carteles de zona y el rótulo de
+  puerta van siempre sobre placa tinta.
+- **Muebles:** ningún texto va directamente sobre el esmalte de `cabinetColors`. El título va en una marquesina crema con
+  texto tinta, y "Web externa" y el récord, en placa o papel crema. Ningún color de texto vale para los 15 muebles: sobre
+  `fruitninja` fallan todos los de esta tabla.
+- **Avisos:** texto tinta sobre crema, con el borde tomate.
+- No bajes la opacidad del texto, ni siquiera en notas, textos de ejemplo de los campos o botones desactivados.
 
 Sin neón, degradados decorativos, sombras difusas ni emojis como portada.
 
@@ -92,7 +99,8 @@ Un botón es una pieza de plástico: canto inferior sólido, sin difuminar, y al
 ```
 
 - Principal: mostaza y tinta. Secundario: crema y tinta, canto `#c9ad78`.
-- Tomate, canto `#8f2114`: solo para lo prohibido o lo que borra, con texto de 19 px en negrita o mayor.
+- Tomate, canto `#8f2114`: solo para lo prohibido o lo que borra. El rótulo va en tinta sobre una placa crema dentro del
+  botón, nunca directamente sobre el tomate.
 - Zona táctil mínima de 44 px. Nada depende solo de `:hover`.
 - Foco: `outline: 4px solid #fff` con `box-shadow: 0 0 0 8px #201744`, para que se vea sobre cualquier fondo. Si el
   botón ya tiene canto, añade ambas sombras en la misma regla.
