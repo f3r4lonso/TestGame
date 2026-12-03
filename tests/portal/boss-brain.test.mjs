@@ -145,9 +145,17 @@ test('hay al menos 20 frases, 6 por fuente (4 al devolver la Pokédex), sin repe
   assert.equal(new Set(all).size, all.length, 'hay frases repetidas');
 });
 
+// Palabras enteras: `pizza` o `mmm` dentro de otra palabra no cuentan.
+const SPELLED = [/\bz{2,}\b/i, /\bmm+\b/i, /\bejem\b/i, /\beh{2,}\b/i, /\bay ay\b/i];
+
+test('el filtro de onomatopeyas rechaza Zzz pero deja pasar pizza', () => {
+  assert.ok(SPELLED.some((pattern) => pattern.test('Zzz... un rato más')));
+  assert.ok(SPELLED.some((pattern) => pattern.test('zzzz')));
+  assert.ok(!SPELLED.some((pattern) => pattern.test('Una pizza para el jefe')));
+});
+
 // Solo para las fuentes de la Pokédex (las demás se aceptaron antes de esta regla).
 test('las frases de la Pokédex no deletrean onomatopeyas ni dicen en qué estado está el jefe', () => {
-  const spelled = [/z{2,}/i, /\bmm+\b/i, /\bejem\b/i, /\beh{2,}\b/i, /\bay ay\b/i];
   const state = [
     'dormido',
     'duermo',
@@ -164,7 +172,7 @@ test('las frases de la Pokédex no deletrean onomatopeyas ni dicen en qué estad
   for (const source of ['pokedex', 'pokedexBack']) {
     for (const line of bossLines[source]) {
       const text = plain(line);
-      for (const pattern of spelled)
+      for (const pattern of SPELLED)
         assert.ok(!pattern.test(text), `${source}: «${line}» deletrea ${pattern}`);
       for (const word of state)
         assert.ok(!text.includes(word), `${source}: «${line}» dice «${word}»`);

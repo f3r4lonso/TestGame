@@ -1,4 +1,4 @@
-/* global AudioContext, CSSAnimation, document, getComputedStyle, history, Scores, KeyboardEvent, MutationObserver, OscillatorNode, requestAnimationFrame -- dentro de evaluate */
+/* global AudioContext, CSSAnimation, document, getComputedStyle, history, innerHeight, Scores, KeyboardEvent, MutationObserver, OscillatorNode, requestAnimationFrame -- dentro de evaluate */
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { bossLines } from '../games/portal/boss-lines.js';
@@ -30,6 +30,18 @@ const settledScroll = (page) =>
     }
     return last;
   });
+
+// Espera N fotogramas de la página, para probar que algo NO ocurre sin un sueño de reloj real.
+const afterFrames = (page, frames = 30) =>
+  page.evaluate(
+    (count) =>
+      new Promise((resolve) => {
+        let left = count;
+        const tick = () => (--left > 0 ? requestAnimationFrame(tick) : resolve());
+        requestAnimationFrame(tick);
+      }),
+    frames,
+  );
 
 // Los juegos externos, sin salir a la red.
 const mockExternal = (page) =>
@@ -122,7 +134,7 @@ test('las flechas no mueven el pasillo con un juego abierto', async ({ page }) =
   await expect(page.locator('#game-overlay')).toHaveClass(/open/);
   const before = await scrollLeft(page);
   await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(300);
+  await settledScroll(page);
   expect(await scrollLeft(page)).toBe(before);
   await page.keyboard.press('Escape');
   await expect(cabinet(page, 'snake')).toBeFocused();
@@ -141,7 +153,7 @@ test('al salir se vuelve al mismo punto aunque la máquina asome a medias', asyn
   await expect(page.locator('#game-overlay')).toHaveClass(/open/);
   await page.keyboard.press('Escape');
   await expect(cabinet(page, 'mago')).toBeFocused();
-  await page.waitForTimeout(300);
+  await settledScroll(page);
   expect(await scrollLeft(page)).toBe(before);
 });
 
@@ -220,7 +232,7 @@ test('con menos movimiento el pasillo salta sin inercia', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   const after = await scrollLeft(page);
   expect(after).toBeGreaterThan(100);
-  await page.waitForTimeout(200);
+  await settledScroll(page);
   expect(await scrollLeft(page)).toBe(after);
 });
 
@@ -290,7 +302,7 @@ test('la ficha cae en la ranura y la cámara centra la pantalla', async ({ page 
   await enterHall(page);
   await cabinet(page, 'tetris').focus();
   await expectInView(cabinet(page, 'tetris'));
-  await page.waitForTimeout(600);
+  await settledScroll(page);
   const miss = await cabinet(page, 'tetris').evaluate((element) => {
     const middle = (box) => [box.left + box.width / 2, box.top + box.height / 2];
     element.click();
@@ -348,7 +360,7 @@ for (const [name, how] of [
   test(`${name} durante el acercamiento cancela`, async ({ page }) => {
     await enterHall(page);
     expect(await clickAndInterrupt(page, 'snake', how)).toBe(true);
-    await page.waitForTimeout(1200);
+    await afterFrames(page, ENTER_MS / 8); // más que la cámara y la ficha: nada queda a medias
     await expectHallReady(page);
     await expect(cabinet(page, 'snake')).toBeFocused();
     expect(await page.locator('#hall').evaluate((hall) => hall.getAnimations().length)).toBe(0);
@@ -375,7 +387,7 @@ test('abrir y cerrar no acumula historial y Adelante no rompe el salón', async 
   expect(await page.evaluate(() => history.length)).toBe(before + 1);
 
   await page.evaluate(() => history.forward());
-  await page.waitForTimeout(300);
+  await afterFrames(page, 20);
   await expectHallReady(page);
   await openGame(page, 'tetris');
   await page.goBack();
@@ -392,7 +404,6 @@ test('cerrar y abrir seguido deja el juego abierto', async ({ page }) => {
     element.click();
   });
   await expect(overlay(page)).toHaveClass(/open/);
-  await page.waitForTimeout(300);
   await expect(page.locator('#overlay-title')).toHaveText('Bloques');
   await expect(gameFrames(page)).toHaveCount(1);
   await page.goBack();
@@ -418,7 +429,7 @@ for (const modern of [true, false]) {
         frame.contentWindow.history.pushState(null, '', '#b');
       });
       await page.locator('#btn-back').click();
-      await page.waitForTimeout(700);
+      await expect(overlay(page)).not.toHaveClass(/open/);
       await expect(page).toHaveURL('/');
       await expect(overlay(page)).not.toHaveClass(/open/);
       await expect(page.locator('#hallway')).not.toHaveAttribute('inert');
@@ -446,7 +457,7 @@ test('volver conserva el sitio', async ({ page }) => {
   await enterHall(page);
   await cabinet(page, 'tetris').focus();
   await expectInView(cabinet(page, 'tetris'));
-  await page.waitForTimeout(600);
+  await settledScroll(page);
   // Un punto en el que la máquina no está centrada.
   const before = await page.locator('#hallway').evaluate((hall) => {
     hall.scrollLeft += 20;
@@ -470,7 +481,7 @@ test('volver de pantalla completa conserva el sitio', async ({ page }) => {
   await enterHall(page);
   await cabinet(page, 'tetris').focus();
   await expectInView(cabinet(page, 'tetris'));
-  await page.waitForTimeout(600);
+  await settledScroll(page);
   const before = await page.locator('#hallway').evaluate((hall) => {
     hall.scrollLeft += 20;
     return hall.scrollLeft;
@@ -478,7 +489,8 @@ test('volver de pantalla completa conserva el sitio', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(overlay(page)).toHaveClass(/open/);
   await page.setViewportSize({ width: size.width, height: size.height + 120 });
-  await page.waitForTimeout(100);
+  await expect.poll(() => page.evaluate(() => innerHeight)).toBe(size.height + 120);
+  await afterFrames(page, 6); // el redimensionado ya llegó al salón
   await page.keyboard.press('Escape');
   await page.setViewportSize(size);
   await expect.poll(async () => Math.abs((await scrollLeft(page)) - before)).toBeLessThanOrEqual(2);
@@ -551,6 +563,7 @@ for (const size of SIZES) {
       await cabinet(page, id).focus();
       await expectInView(cabinet(page, id)); // la máquina entera, también en apaisado
     }
+    await page.evaluate(() => document.fonts.ready); // con la tipografía final, no con la de repuesto
     const clipped = await page
       .locator('.cabinet-title, .record, .external')
       .evaluateAll((all) =>
@@ -803,6 +816,99 @@ test('almacenamiento bloqueado', async ({ page }) => {
   await expectInHall(page);
   await backToDesk(page).click();
   await expect(nameField(page)).toHaveValue('Lola');
+  expect(errors).toEqual([]);
+});
+
+test('el nombre se corta justo a las 14 letras, al teclear y en lo que se guarda', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await wakeBoss(page);
+  await page.keyboard.type('ABCDEFGHIJKLMN'); // 14: caben
+  await expect(nameField(page)).toHaveValue('ABCDEFGHIJKLMN');
+  await page.keyboard.type('OPQ'); // la 15.ª ya no entra
+  await expect(nameField(page)).toHaveValue('ABCDEFGHIJKLMN');
+  await nameField(page).fill('Ana María Fernández de la Vega');
+  await expect(nameField(page)).toHaveValue('Ana María Fern');
+  await page.keyboard.press('Enter');
+  await expect(bossSays(page)).toContainText('«Ana María Fern»');
+  await passButton(page).click();
+  await expectInHall(page);
+  expect(await storedName(page)).toBe('Ana María Fern');
+  await backToDesk(page).click();
+  await expect(nameField(page)).toHaveValue('Ana María Fern');
+});
+
+test('un nombre de derecha a izquierda se guarda y se lee del revés sin partir letras', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const hebrew = 'שלום'; // שלום
+  await page.goto('/');
+  await wakeBoss(page);
+  await nameField(page).fill(hebrew);
+  await expect(nameField(page)).toHaveValue(hebrew);
+  await page.keyboard.press('Enter');
+  await expect(bossSays(page)).toContainText(`«${[...hebrew].reverse().join('')}»`);
+  await expect(bossSays(page)).toContainText(`«${hebrew}»`);
+  await passButton(page).click();
+  await expectInHall(page);
+  expect(await storedName(page)).toBe(hebrew);
+  await page.reload();
+  await expectInHall(page);
+  expect(errors).toEqual([]);
+});
+
+test('con sessionStorage roto la entrada sigue ahí tras recargar y no falla', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(() => {
+    const { Storage, sessionStorage } = globalThis;
+    const { getItem, setItem } = Storage.prototype;
+    Storage.prototype.getItem = function (key) {
+      if (this === sessionStorage) throw new Error('bloqueado');
+      return getItem.call(this, key);
+    };
+    Storage.prototype.setItem = function (key, value) {
+      if (this === sessionStorage) throw new Error('bloqueado');
+      return setItem.call(this, key, value);
+    };
+  });
+  await page.goto('/');
+  await wakeBoss(page);
+  await nameField(page).fill('Lola');
+  await page.keyboard.press('Enter');
+  await passButton(page).click();
+  await expectInHall(page);
+  expect(await storedName(page)).toBe('Lola'); // el nombre sí se guarda: es localStorage
+  await page.reload();
+  await expect(passButton(page)).toBeVisible(); // sin sesión, otra vez en el mostrador, ya con nombre
+  await expect(bossSays(page)).toContainText('Lola');
+  await expect(page.locator('#hallway')).toHaveAttribute('inert', '');
+  await passButton(page).click();
+  await expectInHall(page);
+  expect(errors).toEqual([]);
+});
+
+test('en el mostrador Escape y Atrás no atrapan ni rompen nada', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/games/2048/index.html');
+  await page.goto('/');
+  await expect(bell(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(bell(page)).toBeVisible();
+  await expect(page.locator('#hallway')).toHaveAttribute('inert', '');
+  await wakeBoss(page);
+  await page.keyboard.type('Lo');
+  await page.keyboard.press('Escape');
+  await expect(nameField(page)).toHaveValue('Lo'); // Escape no borra ni cierra el formulario
+  await expect(nameField(page)).toBeVisible();
+  await expect(page.locator('#game-overlay')).not.toHaveClass(/open/);
+  expect(await page.evaluate(() => history.state)).toBeNull();
+  await page.goBack(); // el mostrador no deja entradas de historial: se sale a la página anterior
+  await expect(page).toHaveURL(/games\/2048/);
+  await page.goForward();
+  await expect(bell(page)).toBeVisible();
+  await expect(page.locator('#hallway')).toHaveAttribute('inert', '');
   expect(errors).toEqual([]);
 });
 
@@ -2008,11 +2114,11 @@ test('el botón «No» anuncia su tarjeta con la queja del jefe, y sola dentro d
   await expect(liveRegion(page)).toHaveText('');
 });
 
-test('un texto de tarjeta repetido se vuelve a anunciar, con y sin queja del jefe', async ({
-  page,
-}) => {
+test('un texto de tarjeta repetido se vuelve a anunciar con el jefe callado', async ({ page }) => {
+  await page.clock.install();
   await enterHall(page);
-  const seen = await page.evaluate(async () => {
+  await freezeClock(page);
+  await page.evaluate(async () => {
     const { createBoss } = await import('/games/portal/boss.js');
     const stage = document.createElement('div');
     document.body.append(stage);
@@ -2023,18 +2129,19 @@ test('un texto de tarjeta repetido se vuelve a anunciar, con y sin queja del jef
       stage,
     });
     const live = stage.querySelector('[aria-live="polite"]');
-    const out = [];
-    new MutationObserver(() => out.push(live.textContent)).observe(live, {
+    globalThis.announced = [];
+    new MutationObserver(() => globalThis.announced.push(live.textContent)).observe(live, {
       childList: true,
       characterData: true,
       subtree: true,
     });
+    globalThis.cardBoss = boss;
     boss.disturb('forbidden', 'Igual.');
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    boss.disturb('forbidden', 'Igual.');
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    return out;
   });
+  await page.clock.runFor(20);
+  await page.evaluate(() => globalThis.cardBoss.disturb('forbidden', 'Igual.'));
+  await page.clock.runFor(400);
+  const seen = await page.evaluate(() => globalThis.announced);
   expect(seen[0]).toBe('Igual.');
   expect(seen).toContain('');
   expect(seen.at(-1)).toBe('Igual.');
@@ -2094,8 +2201,10 @@ test('con el jefe a la vista un juguete lo despierta y su queja sale junto a él
 });
 
 test('una voz idéntica se vuelve a anunciar y la región viva es una sola', async ({ page }) => {
+  await page.clock.install();
   await enterHall(page);
-  const seen = await page.evaluate(async () => {
+  await freezeClock(page);
+  const regions = await page.evaluate(async () => {
     const { createBoss } = await import('/games/portal/boss.js');
     const stage = document.createElement('div');
     document.body.append(stage);
@@ -2106,19 +2215,21 @@ test('una voz idéntica se vuelve a anunciar y la región viva es una sola', asy
       stage,
     });
     const live = stage.querySelectorAll('[aria-live="polite"]');
-    if (live.length !== 1) return live.length;
-    const out = [];
-    new MutationObserver(() => out.push(live[0].textContent)).observe(live[0], {
+    globalThis.announced = [];
+    new MutationObserver(() => globalThis.announced.push(live[0].textContent)).observe(live[0], {
       childList: true,
       characterData: true,
       subtree: true,
     });
+    globalThis.voiceBoss = boss;
     boss.disturb('poke');
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    boss.disturb('poke');
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    return out;
+    return live.length;
   });
+  expect(regions).toBe(1);
+  await page.clock.runFor(20);
+  await page.evaluate(() => globalThis.voiceBoss.disturb('poke'));
+  await page.clock.runFor(400);
+  const seen = await page.evaluate(() => globalThis.announced);
   expect(seen).toContain('');
   expect(seen[0]).toBe('Igual.');
   expect(seen.at(-1)).toBe('Igual.');
@@ -2460,7 +2571,8 @@ test.describe('Pokédex del jefe', () => {
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
     await expect(page.locator('.hall-boss [data-pocket] > *')).not.toHaveCount(0);
-    await page.waitForTimeout(500);
+    await page.waitForLoadState('networkidle');
+    await afterFrames(page, 30);
     expect(data).toEqual([]);
     expect(sprites).toEqual([]);
     await expect(dexDialog(page)).toHaveCount(0); // sin abrir, ni el diálogo está en la página
@@ -2521,7 +2633,7 @@ test.describe('Pokédex del jefe', () => {
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 10 });
     await page.mouse.up();
-    await page.waitForTimeout(300);
+    await afterFrames(page, 20);
     await expect(dexDialog(page)).toHaveCount(0);
     await expect(page.locator('[data-pocket] > *')).not.toHaveCount(0);
   });
@@ -2694,6 +2806,7 @@ test.describe('Pokédex del jefe', () => {
     await openPlan(page);
     await expect(dexDialog(page)).toHaveCount(0);
     await dexPocketHall(page).evaluate((button) => button.click());
+    await afterFrames(page, 30); // una apertura asíncrona ya habría llegado
     await expect(dexDialog(page)).toHaveCount(0);
     await expect(page.locator('[data-pocket] > *')).not.toHaveCount(0);
     await plan(page).getByRole('button', { name: 'Cerrar' }).click();
@@ -2918,7 +3031,7 @@ test.describe('Pokédex del jefe', () => {
     await openSpecies(page, '1025', 'Pecharunt');
     await expect(dexDetail(page)).toContainText('Pokémon Controlador');
     release();
-    await page.waitForTimeout(500);
+    await afterFrames(page, 30); // que llegue también la respuesta vieja, si la hubiera
     await expect(detailNumber(page)).toHaveText('#1025');
     await expect(dexDetail(page).getByRole('heading', { name: 'Pecharunt' })).toBeVisible();
     await expect(dexDetail(page)).toContainText('Pokémon Controlador');
@@ -2998,8 +3111,7 @@ test.describe('Pokédex del jefe', () => {
       'src',
       'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png',
     );
-    await page.waitForTimeout(400);
-    expect(sprites.length).toBeGreaterThan(3);
+    await expect.poll(() => sprites.length).toBeGreaterThan(3);
     expect(sprites.length).toBeLessThan(30);
     expect(sprites.every((url) => /\/sprites\/pokemon\/\d+\.png$/.test(url))).toBe(true);
   });
@@ -3190,7 +3302,7 @@ test.describe('Pokédex del jefe', () => {
     await enterHall(page);
     await expect(page.locator('.cabinet')).toHaveCount(16);
     await page.waitForLoadState('networkidle');
-    await page.waitForTimeout(2500); // más que el plazo de la carga diferida
+    await afterFrames(page, 150); // más que el plazo de la carga diferida (1 s)
     await centerOn(hallBoss(page));
     const trace = await page.evaluate(() => ({
       html: document.documentElement.outerHTML,
@@ -3208,4 +3320,106 @@ test.describe('Pokédex del jefe', () => {
     expect(requested.filter((url) => url.includes('raw.githubusercontent.com'))).toEqual([]);
     expect(errors).toEqual([]);
   });
+});
+
+// ===== Todo el recorrido con el teclado, sin ratón ni dedo =====
+
+// Pulsa Tab (o Mayús+Tab) hasta que el foco llega al elemento: es lo que haría quien no usa ratón.
+async function tabTo(page, locator, { back = false, max = 90 } = {}) {
+  const key = back ? 'Shift+Tab' : 'Tab';
+  const handle = await locator.first().elementHandle();
+  for (let step = 0; step < max; step++) {
+    if (await handle.evaluate((element) => element === document.activeElement)) return;
+    await page.keyboard.press(key);
+  }
+  throw new Error(`El foco no llegó a ${locator} con ${max} pulsaciones de ${key}`);
+}
+
+const focusName = (page) =>
+  page.evaluate(() => {
+    const { activeElement } = document;
+    return activeElement?.getAttribute('aria-label') ?? activeElement?.textContent?.trim() ?? '';
+  });
+
+test('de la entrada a la Pokédex solo con el teclado', async ({ page }) => {
+  const errors = collectErrors(page);
+  await mockExternal(page);
+  await mockSprites(page);
+  await page.goto('/');
+
+  // Entrada: dos veces el timbre, nombre, Enter y "Entrar al salón".
+  await tabTo(page, bell(page));
+  await page.keyboard.press('Enter');
+  await expect(nameField(page)).toBeHidden(); // el jefe despierta, aún sin pedir el nombre
+  await page.keyboard.press('Enter');
+  await expect(nameField(page)).toBeFocused();
+  await page.keyboard.type('Lola');
+  await page.keyboard.press('Enter');
+  await expect(bossSays(page)).toContainText('Lola');
+  await expect(passButton(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expectInHall(page);
+  await expect(page.locator('.cabinet:focus')).toHaveCount(1);
+  expect(await storedName(page)).toBe('Lola');
+
+  // Plano: se abre desde los controles, se busca, se juega y Escape devuelve a la máquina.
+  await tabTo(page, planButton(page), { back: true });
+  await page.keyboard.press('Enter');
+  await expect(plan(page)).toBeVisible();
+  await tabTo(page, planSearch(page));
+  await page.keyboard.type('ajedrez');
+  await expect(planRows(page)).toHaveCount(1);
+  await tabTo(page, playFromPlan(page, 'chess'));
+  await expect.poll(() => focusName(page)).toMatch(/Jugar/);
+  await page.keyboard.press('Enter');
+  await expect(overlay(page)).toHaveClass(/open/);
+  await expect(gameFrames(page)).toHaveCount(1);
+  await expect(page.locator('#overlay-title')).toHaveText('Ajedrez');
+  await expect(plan(page)).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expectHallReady(page);
+  await expect(cabinet(page, 'chess')).toBeFocused();
+
+  // Juguete: las burbujas se revientan con Espacio y con Enter.
+  const bubbles = bubblesToy(page).getByRole('button');
+  await tabTo(page, bubbles.first());
+  await page.keyboard.press('Space');
+  await expect(bubblesToy(page).locator('[aria-pressed="true"]')).toHaveCount(1);
+  await expect(bubbles.first()).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(bubblesToy(page).locator('[aria-pressed="true"]')).toHaveCount(2);
+
+  // Pokédex: Enter la saca del bolsillo, Escape la cierra y el botón de los controles la abre.
+  await tabTo(page, dexPocketHall(page));
+  await expect(dexPocketHall(page)).toHaveAccessibleName(/^Sacar la Pokédex del bolsillo del jefe/);
+  await expect(dexButton(page)).toHaveCount(0); // aún no es suya
+  await page.keyboard.press('Enter');
+  await expect(dexDialog(page)).toBeVisible();
+  await expect(dexCount(page)).toHaveText('1025 Pokémon');
+  await page.keyboard.press('Escape');
+  await expect(dexDialog(page)).toBeHidden();
+  await expect(dexButton(page)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(dexDialog(page)).toBeVisible();
+  await tabTo(page, dexSearch(page));
+  await page.keyboard.type('pikachu');
+  await expect(dexRows(page)).toHaveCount(count({ query: 'pikachu' }));
+  await tabTo(page, dexRows(page).first().getByRole('button')); // tras los filtros
+  await page.keyboard.press('Enter');
+  await expect(dexDetail(page)).toBeVisible();
+  await expect(dexDetail(page).getByRole('heading', { name: /Pikachu/ })).toBeVisible();
+
+  // Escape de dentro afuera: ficha, lista, cerrada.
+  await page.keyboard.press('Escape');
+  await expect(dexDetail(page)).toBeHidden();
+  await expect(dexDialog(page)).toBeVisible();
+  await expect(dexRows(page).first().getByRole('button')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dexDialog(page)).toBeHidden();
+  await expect(dexButton(page)).toBeFocused();
+  await page.keyboard.press('Escape'); // sin nada abierto no pasa nada
+  await expect(dexButton(page)).toBeFocused();
+  await expect(overlay(page)).not.toHaveClass(/open/);
+  expect(errors).toEqual([]);
 });
