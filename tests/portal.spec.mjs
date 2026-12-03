@@ -1938,7 +1938,7 @@ for (const [source, trigger] of [
       const line = await edgeBubble(page).textContent();
       expect(bossLines[source]).toContain(line);
       await expect(liveRegion(page)).toHaveCount(1);
-      await expect(liveRegion(page)).toHaveText(line);
+      await expect(liveRegion(page)).toContainText(line); // en «No», tras la tarjeta
       await expect(hallBoss(page)).not.toHaveClass(/awake/);
 
       const box = await edgeBubble(page).boundingBox();
@@ -1964,7 +1964,9 @@ for (const [source, trigger] of [
   }
 }
 
-test('el jefe no habla más de una vez cada 4 s por los juguetes, pero si se le toca contesta', async ({
+// Cada pulsación del botón «No» se anuncia una vez: la tarjeta y, si habla, la queja del jefe.
+// El hueco de 4 s limita al jefe (visible y anunciado), no a la tarjeta.
+test('el botón «No» anuncia su tarjeta con la queja del jefe, y sola dentro del hueco de 4 s', async ({
   page,
 }) => {
   await page.clock.install();
@@ -1972,19 +1974,102 @@ test('el jefe no habla más de una vez cada 4 s por los juguetes, pero si se le 
   await freezeClock(page);
   await centerOn(forbiddenToy(page));
   await noButton(page).click();
-  const line = await liveRegion(page).textContent();
+  const card1 = await forbiddenCard(page).textContent();
+  const first = await liveRegion(page).textContent();
+  expect(first.startsWith(`${card1} `)).toBe(true);
+  const line = first.slice(card1.length + 1);
   expect(bossLines.forbidden).toContain(line);
+
   await page.clock.runFor(3500);
-  await noButton(page).click(); // dentro del hueco: calla
-  await expect(forbiddenCard(page)).not.toHaveText('Prohibido tocar.');
-  expect(await liveRegion(page).textContent()).toBe('');
+  await noButton(page).click(); // dentro del hueco: el jefe calla, la tarjeta se anuncia
+  const card2 = await forbiddenCard(page).textContent();
+  expect(card2).not.toBe(card1);
+  await expect(liveRegion(page)).toHaveText(card2);
   expect(await hasClass(edgeBubble(page), 'show')).toBe(false);
   expect(await hasClass(bossBubble(page), 'show')).toBe(false);
+
   await page.clock.runFor(600);
-  await noButton(page).click(); // pasados los 4 s
+  await noButton(page).click(); // pasados los 4 s: tarjeta y queja en un solo anuncio
+  const card3 = await forbiddenCard(page).textContent();
   const next = await liveRegion(page).textContent();
-  expect(bossLines.forbidden).toContain(next);
-  expect(next).not.toBe(line);
+  expect(next.startsWith(`${card3} `)).toBe(true);
+  const nextLine = next.slice(card3.length + 1);
+  expect(bossLines.forbidden).toContain(nextLine);
+  expect(nextLine).not.toBe(line);
+  // El bocadillo visible solo lleva la queja del jefe.
+  await expect(edgeBubble(page).or(bossBubble(page)).filter({ hasText: nextLine })).toHaveCount(1);
+  // El botón ya no cuenta con la tarjeta como descripción: se anuncia por la región viva.
+  await expect(noButton(page)).not.toHaveAttribute('aria-describedby');
+
+  // Pasa el rato: la región se vacía sola.
+  await page.clock.runFor(3100);
+  await expect(liveRegion(page)).toHaveText('');
+});
+
+test('un texto de tarjeta repetido se vuelve a anunciar, con y sin queja del jefe', async ({
+  page,
+}) => {
+  await enterHall(page);
+  const seen = await page.evaluate(async () => {
+    const { createBoss } = await import('/games/portal/boss.js');
+    const stage = document.createElement('div');
+    document.body.append(stage);
+    const boss = createBoss({
+      brain: { react: () => null }, // siempre callado: solo queda la tarjeta
+      hallway: { isVisible: () => false },
+      sound: { play() {} },
+      stage,
+    });
+    const live = stage.querySelector('[aria-live="polite"]');
+    const out = [];
+    new MutationObserver(() => out.push(live.textContent)).observe(live, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    boss.disturb('forbidden', 'Igual.');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    boss.disturb('forbidden', 'Igual.');
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    return out;
+  });
+  expect(seen[0]).toBe('Igual.');
+  expect(seen).toContain('');
+  expect(seen.at(-1)).toBe('Igual.');
+});
+
+// Una molestia callada por el hueco de 4 s sigue contando para el sueño del jefe, pero no lo despierta.
+test('una molestia callada reinicia los 6 s de un jefe despierto', async ({ page }) => {
+  await page.clock.install();
+  await enterHall(page);
+  await freezeClock(page);
+  await centerOn(hallBoss(page));
+  await bossBody(page).click(); // t = 0: despierto, habla
+  await expect(hallBoss(page)).toHaveClass(/awake/);
+  await page.clock.runFor(3500);
+  await noButton(page).evaluate((button) => button.click()); // dentro del hueco: calla
+  await expect(bossBubble(page)).not.toHaveClass(/show/);
+  await page.clock.runFor(5500); // 9 s desde el toque, 5,5 s desde la molestia
+  await expect(hallBoss(page)).toHaveClass(/awake/);
+  await page.clock.runFor(600);
+  await expect(hallBoss(page)).not.toHaveClass(/awake/);
+});
+
+test('una molestia callada nunca despierta a un jefe dormido', async ({ page }) => {
+  await page.clock.install();
+  await enterHall(page);
+  await freezeClock(page);
+  await centerOn(forbiddenToy(page));
+  await noButton(page).evaluate((button) => button.click()); // queja por el borde, duerme
+  await centerOn(hallBoss(page));
+  await expect.poll(() => bossVisible(page)).toBe(true);
+  await page.clock.runFor(1000);
+  await noButton(page).evaluate((button) => button.click()); // dentro del hueco, con él a la vista
+  await cansToy(page)
+    .locator('.vend-hit')
+    .evaluate((hit) => hit.click());
+  await expect(hallBoss(page)).not.toHaveClass(/awake/);
+  await expect(bossBubble(page)).not.toHaveClass(/show/);
 });
 
 test('con el jefe a la vista un juguete lo despierta y su queja sale junto a él', async ({

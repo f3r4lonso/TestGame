@@ -43,6 +43,7 @@ export function createBoss({ brain, hallway, sound, stage = document.getElementB
   let sleepTimer = 0;
   let squeezeTimer = 0;
   let sayTimer = 0;
+  let liveTimer = 0;
 
   function setAwake(on) {
     element.classList.toggle('awake', on);
@@ -56,16 +57,20 @@ export function createBoss({ brain, hallway, sound, stage = document.getElementB
     sleepTimer = setTimeout(() => setAwake(false), SLEEP_MS);
   }
 
-  // Solo se anuncia lo que cambia: el mismo texto se vacía y vuelve.
-  function announce(line) {
+  // Solo se anuncia lo que cambia: el mismo texto se vacía y vuelve. Se vacía solo a los 3 s.
+  function announce(text) {
     clearTimeout(sayTimer);
-    if (live.textContent !== line) {
-      live.textContent = line;
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(() => {
+      live.textContent = '';
+    }, BUBBLE_MS);
+    if (live.textContent !== text) {
+      live.textContent = text;
       return;
     }
     live.textContent = '';
     sayTimer = setTimeout(() => {
-      live.textContent = line;
+      live.textContent = text;
     }, REANNOUNCE_MS);
   }
 
@@ -73,6 +78,7 @@ export function createBoss({ brain, hallway, sound, stage = document.getElementB
     bubble.classList.remove('show');
     edge.classList.remove('show');
     clearTimeout(sayTimer);
+    clearTimeout(liveTimer);
     live.textContent = '';
   }
 
@@ -92,8 +98,8 @@ export function createBoss({ brain, hallway, sound, stage = document.getElementB
     bubble.style.setProperty('--tail', `${clamp(tail, 14, Math.max(14, width - 34))}px`);
   }
 
-  function say(line, near) {
-    announce(line);
+  function say(line, near, note = '') {
+    announce(note ? `${note} ${line}` : line);
     const shown = near ? bubble : edge;
     (near ? edge : bubble).classList.remove('show');
     shown.textContent = line;
@@ -105,12 +111,21 @@ export function createBoss({ brain, hallway, sound, stage = document.getElementB
 
   // Tocarlo a él (`poke`) siempre lo despierta y se contesta junto a él. Las demás molestias
   // lo despiertan solo si está a la vista; si no, la queja sale por el borde.
-  function disturb(source) {
+  // `note` es el texto visible del juguete (la tarjeta del botón «No»): se anuncia siempre, solo
+  // o seguido de la queja del jefe, para que quien usa un lector de pantalla lo oiga una vez.
+  // El hueco entre bocadillos limita al jefe, no a la nota.
+  function disturb(source, note = '') {
     const line = brain.react(source);
-    if (!line) return;
+    if (!line) {
+      // Callado por el hueco: no despierta a un jefe dormido, pero uno despierto sigue
+      // contando la molestia para su sueño.
+      if (element.classList.contains('awake')) wake();
+      if (note) announce(note);
+      return;
+    }
     const near = source === 'poke' || hallway.isVisible('boss');
     if (near) wake();
-    say(line, near);
+    say(line, near, note);
   }
 
   body.addEventListener('click', () => {

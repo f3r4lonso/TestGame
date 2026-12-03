@@ -78,12 +78,11 @@ function bubbles({ sound }) {
 
 function forbidden({ onDisturb, sound }) {
   const toy = group('forbidden', 'toy-forbidden', 'Botón prohibido');
-  const card = make('p', 'forbidden-card', { id: 'forbidden-card' });
+  const card = make('p', 'forbidden-card');
   card.textContent = NOTES[0];
   const button = make('button', 'forbidden-button', {
     type: 'button',
     'aria-label': 'No tocar',
-    'aria-describedby': card.id,
   });
   const plate = make('span', 'plate', { 'aria-hidden': 'true' });
   plate.textContent = 'No';
@@ -95,7 +94,7 @@ function forbidden({ onDisturb, sound }) {
     sound.play('squish');
     note = (note + 1) % NOTES.length;
     card.textContent = NOTES[note];
-    onDisturb('forbidden');
+    onDisturb('forbidden', NOTES[note]); // la tarjeta se anuncia por la región viva del jefe
   });
   return toy;
 }
@@ -147,7 +146,9 @@ function cans({ onDisturb, sound }) {
 
 const builders = { bubbles, forbidden, cans };
 
-// `onDisturb(source)` avisa al jefe cuando el juguete lo molesta (`forbidden` o `cans`).
+// `onDisturb(source, note)` avisa al jefe cuando el juguete lo molesta (`forbidden` o `cans`).
+// `note` es el texto que el juguete acaba de mostrar, para que se anuncie; las burbujas y las latas
+// no muestran texto.
 export function createToy(id, { onDisturb = () => {}, sound }) {
   if (!Object.hasOwn(builders, id)) throw new Error(`Juguete desconocido: ${id}`);
   return builders[id]({ onDisturb, sound });
