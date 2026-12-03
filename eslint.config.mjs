@@ -11,6 +11,10 @@ export default [
       'games/truco/assets/**', // cartas e imágenes (assets)
       'games/truco/data/**', // datos generados por las herramientas de truco
       'server/data/**',
+      'ajedrez/**', // repositorio independiente con su propia copia del juego
+      'copy-standalone.*', // scripts sueltos de extracción de juegos
+      '*.cjs', // scripts sueltos en la raíz (ninguno forma parte del portal)
+      'test-fix.js',
       'playwright-report/**',
       'test-results/**',
       '.superpowers/**',

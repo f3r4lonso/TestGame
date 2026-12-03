@@ -12,3 +12,9 @@
 Thumbs.db
 /.superpowers/
 /.playwright-mcp/
+# Repositorio independiente del ajedrez y scripts sueltos de extraccion (push-git.cjs hace push forzado)
+/ajedrez/
+/copy-standalone.*
+/push-git.cjs
+/*.cjs
+/test-fix.js

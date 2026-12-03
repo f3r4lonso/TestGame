@@ -25,7 +25,7 @@ recreativas. Cada máquina es un juego. Entre ellas hay juguetes.
 
 - [U] Segunda versión: tickets y premios (5), gancho (6), zonas con carácter propio (7), secretos (8) y rincón
   antiestrés ampliado (10). No se prepara infraestructura para ellas.
-- [P] Rediseñar el interior de los juegos. Mago Infinito y Monstruomemo son webs externas.
+- [P] Rediseñar el interior de los juegos. Mago Infinito, Monstruomemo y Element TD son webs externas.
 - [P] Cuentas, contraseñas, nombre en el servidor o en el chat, récords online. `server/` no cambia.
 - [P] 3D, motores o dependencias nuevas.
 - [P] Cambiar la app Angular de `pokedex/` o compilarla dentro del portal. Capturar, combatir o coleccionar Pokémon.
@@ -83,8 +83,8 @@ La maqueta aprobada como prototipo es `.superpowers/brainstorm/964-1796252551/co
 
 ### 2. Pasillo
 
-- Orden: Arcade, Puzzle, Mesa y Cartas, con un cartel donde empieza cada zona. Mago Infinito y Monstruomemo llevan
-  una estrella en su máquina. Las externas indican "Web externa".
+- Orden: Arcade, Puzzle, Mesa y Cartas, con un cartel donde empieza cada zona. Mago Infinito, Monstruomemo y
+  Element TD llevan una estrella en su máquina [U, 2026-12-03]. Las externas indican "Web externa".
 - Arrastre, rueda, gesto táctil y flechas. Inercia suave; un arrastre nunca cuenta como pulsación.
 - Pared y suelo tienen profundidad; los carteles se mueven con sus máquinas.
 - El foco del teclado trae la máquina a la vista. El pasillo no intercepta teclas si hay un diálogo abierto o se escribe.
@@ -95,7 +95,7 @@ La maqueta aprobada como prototipo es `.superpowers/brainstorm/964-1796252551/co
 
 - Cada máquina muestra un bucle corto e ilustrativo, no el juego real ni un iframe.
 - Solo se animan las máquinas visibles. Se pausan al salir de la vista, con un juego abierto o con la pestaña oculta.
-- Los dos juegos externos también tienen su bucle dibujado.
+- Los juegos externos también tienen su bucle dibujado.
 
 ### 4. Entrar en una máquina
 

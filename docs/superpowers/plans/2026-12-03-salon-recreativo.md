@@ -138,7 +138,7 @@ test('el pasillo muestra las 15 máquinas en orden', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.cabinet')).toHaveCount(15);
   await expect(page.locator('.zone-sign')).toHaveText(['Arcade', 'Puzzle', 'Mesa', 'Cartas']);
-  await expect(page.locator('.cabinet .star')).toHaveCount(2);
+  await expect(page.locator('.cabinet .star')).toHaveCount(3);
   await expect(page.locator('.cabinet').getByText('Web externa')).toHaveCount(2);
   await expect(page.locator('.record')).toHaveCount(8);
 });

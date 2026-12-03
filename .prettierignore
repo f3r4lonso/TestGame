@@ -13,3 +13,8 @@ reports
 research_notes
 .superpowers
 .playwright-mcp
+ajedrez
+copy-standalone.*
+push-git.cjs
+*.cjs
+test-fix.js
