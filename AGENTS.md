@@ -5,26 +5,34 @@ que sirve el sitio y ofrece ajedrez online y chat de salas. La interfaz está en
 
 ## Estructura
 
-| Ruta                                 | Contenido                                                                         |
-| ------------------------------------ | --------------------------------------------------------------------------------- |
-| `index.html`, `main.js`, `style.css` | Portal: listado de juegos                                                         |
-| `games/<juego>/`                     | Un juego por carpeta (`index.html` y `game.js`, a veces `ai-worker.js`)           |
-| `games/scores.js`                    | Puntuaciones compartidas, expone `window.Scores`                                  |
-| `games/online/`                      | Cliente del chat de salas                                                         |
-| `games/vendor/`                      | Código de terceros. **No editar**                                                 |
-| `server/`                            | `chess.mjs` (HTTP, API y estáticos), `room-chat.mjs`, tests con `node --test`     |
-| `server/data/`                       | SQLite local. **Ignorado por git, no tocar**                                      |
-| `tests/`                             | Tests e2e de Playwright                                                           |
-| `dashboard/`                         | Sala de control web para hablar con los agentes y verlos trabajar (ver más abajo) |
-| `pokedex/`                           | App Angular independiente, con su propio ESLint y Prettier                        |
-| `reports/`, `research_notes/`        | Investigación (por ejemplo, alojamiento)                                          |
-| `docs/`                              | Documentos de diseño y decisiones del equipo                                      |
+| Ruta                                 | Contenido                                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `index.html`, `main.js`, `style.css` | Portal: el salón recreativo (pasillo de máquinas, entrada con el jefe, plano)                    |
+| `games/portal/`                      | Módulos del salón (`hallway`, `entrance`, `floor-plan`, `boss`, `toys`...). **Sin `index.html`** |
+| `games/portal/assets/`               | Arte del salón (SVG en módulos JS) y fuentes WOFF2                                               |
+| `games/portal/pokedex/`              | Pokédex del jefe (carga con la página libre) y sus datos en `data/`                              |
+| `games/portal/tools/`                | `build-pokedex.mjs`: genera los datos desde PokéAPI                                              |
+| `games/<juego>/`                     | Un juego por carpeta (`index.html` y `game.js`, a veces `ai-worker.js`)                          |
+| `games/scores.js`                    | Puntuaciones compartidas, expone `window.Scores`                                                 |
+| `games/online/`                      | Cliente del chat de salas                                                                        |
+| `games/vendor/`                      | Código de terceros. **No editar**                                                                |
+| `server/`                            | `chess.mjs` (HTTP, API y estáticos), `room-chat.mjs`, tests con `node --test`                    |
+| `server/data/`                       | SQLite local. **Ignorado por git, no tocar**                                                     |
+| `tests/`                             | Tests e2e de Playwright (`portal.spec.mjs` recorre el salón)                                     |
+| `tests/portal/`                      | Tests unitarios del salón, con el presupuesto de peso                                            |
+| `dashboard/`                         | Sala de control web para hablar con los agentes y verlos trabajar (ver más abajo)                |
+| `pokedex/`                           | App Angular independiente, con su propio ESLint y Prettier                                       |
+| `reports/`, `research_notes/`        | Investigación (por ejemplo, alojamiento)                                                         |
+| `docs/`                              | Documentos de diseño y decisiones del equipo                                                     |
+| `docs/design/jefe.md`                | La voz del jefe y sus frases                                                                     |
+| `docs/art/style-guide.md`            | Guía de estilo del salón                                                                         |
 
 ## Comandos
 
 - `npm start`: servidor en http://localhost:8080 (variable `PORT`)
-- `npm test`: tests unitarios del servidor
+- `npm test`: tests unitarios del servidor, del tablero de agentes y del salón (`tests/portal/`, con el presupuesto de peso)
 - `npm run test:e2e`: Playwright, escritorio y móvil, base de datos temporal en puerto 4173
+- `npm run pokedex:build`: regenera los datos de la Pokédex en `games/portal/pokedex/data/` (consulta PokéAPI; solo cuando cambien las especies)
 - `npm run dashboard`: sala de control de agentes en http://127.0.0.1:4200 (necesita el servicio de OpenCode activo)
 - `npm run dashboard:demo`: la misma interfaz con agentes simulados, sin modelo (puerto 4201)
 - `npm run lint`: ESLint. Debe quedar sin errores
@@ -36,6 +44,8 @@ que sirve el sitio y ofrece ajedrez online y chat de salas. La interfaz está en
 - Los scripts de los juegos comparten globales (`Scores`, `GoEngine`, `RapidDraughts`) cargados con `<script>`.
 - Todo juego debe cargar **sin errores de consola** y ser jugable en escritorio y móvil.
 - La lógica de reglas (ajedrez, validación de movimientos) se valida **en el servidor**, nunca solo en el cliente.
+- La primera carga del salón pesa **menos de 300 KB** (gzip, fuentes en bruto, sin juegos ni Pokédex): lo vigila `tests/portal/budget.test.mjs`.
+- La Pokédex se apaga con `POKEDEX_ENABLED` en `games/portal/config.js`. Sus pruebas simulan PokéAPI y las imágenes: nada llama a la red.
 - No se añaden dependencias sin justificarlo. No se escribe en `games/vendor/` ni `server/data/`.
 - Nunca se hace commit de secretos. `git push` requiere confirmación del usuario.
 
