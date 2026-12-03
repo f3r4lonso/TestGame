@@ -1,7 +1,9 @@
-/* global AudioContext, CSSAnimation, document, history, Scores, KeyboardEvent, MutationObserver, requestAnimationFrame -- dentro de evaluate */
+/* global AudioContext, CSSAnimation, document, getComputedStyle, history, Scores, KeyboardEvent, MutationObserver, OscillatorNode, requestAnimationFrame -- dentro de evaluate */
 import { test, expect } from '@playwright/test';
+import { bossLines } from '../games/portal/boss-lines.js';
 import { games, hallGames, playersLabel, searchGames } from '../games/portal/catalog.js';
 import { ENTER_MS } from '../games/portal/config.js';
+import { stations } from '../games/portal/layout.js';
 import { collectErrors, enterHall, expectNoHorizontalOverflow } from './helpers.mjs';
 
 const SIZES = [
@@ -72,7 +74,10 @@ test('arrastrar no abre', async ({ page }) => {
   await expect(page.locator('#game-overlay')).not.toHaveClass(/open/);
 
   // Soltar sobre la misma máquina tampoco cuenta, pero el teclado abre siempre.
+  // Un foco dado tras el ratón no trae la máquina a la vista (es foco de puntero): se trae aquí,
+  // porque dónde queda tras el arrastre depende de lo que haya antes en el pasillo.
   await cabinet(page, 'arcanoel').focus();
+  await cabinet(page, 'arcanoel').scrollIntoViewIfNeeded();
   await expectInView(cabinet(page, 'arcanoel'));
   const home = await cabinet(page, 'arcanoel').boundingBox();
   await page.mouse.move(home.x + 100, y);
@@ -1655,8 +1660,11 @@ for (const size of [
 
     // Deja `id` con `fraction` de su pantalla visible por el borde derecho o el izquierdo,
     // calculando el desplazamiento con la geometría de `.screen` (no con posiciones fijas).
-    const show = (id, side, fraction) =>
-      page.evaluate(
+    // Con la fila aún inclinada por el desplazamiento anterior (`skewX` en hallway.js) los
+    // rectángulos salen movidos unos píxeles: se espera a que se enderece antes de medir.
+    const show = async (id, side, fraction) => {
+      await page.waitForFunction(() => !document.querySelector('.hall-row').style.transform);
+      return page.evaluate(
         ([gameId, edge, target]) => {
           const hall = document.querySelector('#hallway');
           const box = hall.getBoundingClientRect();
@@ -1673,6 +1681,7 @@ for (const size of [
         },
         [id, side, fraction],
       );
+    };
     const expectRatio = async (id, fraction) => {
       await expect
         .poll(async () => Math.abs((await screenRatios(page))[id] - fraction))
@@ -1699,5 +1708,580 @@ for (const size of [
       await show(id, side, 0.1);
       await expectRatio(id, 0.1);
     }
+  });
+}
+
+// ===== El jefe en el salón y los juguetes =====
+
+const toyGroup = (page, name) => page.getByRole('group', { name, exact: true });
+const bubblesToy = (page) => toyGroup(page, 'Plástico de burbujas');
+const forbiddenToy = (page) => toyGroup(page, 'Botón prohibido');
+const cansToy = (page) => toyGroup(page, 'Máquina de latas');
+const noButton = (page) => page.getByRole('button', { name: 'No tocar', exact: true });
+const hitButton = (page) =>
+  page.getByRole('button', { name: 'Golpear la máquina de latas', exact: true });
+const forbiddenCard = (page) => page.locator('.forbidden-card');
+const hallBoss = (page) => page.locator('.hall-boss');
+const bossBody = (page) => page.locator('.hall-boss-body');
+const bossNose = (page) => page.getByRole('button', { name: 'Estrujar la nariz del jefe' });
+const bossBubble = (page) => page.locator('.boss-bubble');
+const edgeBubble = (page) => page.locator('.edge-bubble');
+const liveRegion = (page) => page.locator('[aria-live="polite"]');
+// Reloj del navegador parado: solo avanza con runFor, así los 3 s del bocadillo no dependen de la carga.
+const freezeClock = (page) => page.clock.pauseAt(Date.now() + 1000);
+const toyButtons = (page) => page.locator('.toy button, .hall-boss button');
+
+// Deja el centro de `locator` en el centro del pasillo, o su borde izquierdo a 24 px.
+const centerOn = (locator) =>
+  locator.evaluate((element) => {
+    const hall = document.querySelector('#hallway');
+    const box = element.getBoundingClientRect();
+    const view = hall.getBoundingClientRect();
+    hall.scrollLeft += box.left + box.width / 2 - (view.left + view.width / 2);
+  });
+const alignLeft = (locator) =>
+  locator.evaluate((element) => {
+    const hall = document.querySelector('#hallway');
+    hall.scrollLeft +=
+      element.getBoundingClientRect().left - hall.getBoundingClientRect().left - 24;
+  });
+const bossVisible = (page) =>
+  hallBoss(page).evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const view = document.querySelector('#hallway').getBoundingClientRect();
+    const middle = box.left + box.width / 2;
+    return middle >= view.left && middle <= view.right;
+  });
+const hasClass = (locator, name) => locator.evaluate((el, cls) => el.classList.contains(cls), name);
+
+// Cuántas veces ha sonado cada onda desde la última lectura (el sonido va encendido).
+async function spyOnSound(page) {
+  await page.addInitScript(() => {
+    globalThis.played = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      globalThis.played.push(this.type);
+      return start.apply(this, args);
+    };
+  });
+}
+const takePlayed = (page) =>
+  page.evaluate(() => {
+    const out = globalThis.played;
+    globalThis.played = [];
+    return out;
+  });
+
+test('los juguetes y el jefe están en su sitio del pasillo y no cuentan como máquinas', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await enterHall(page);
+  const order = await page.locator('.hall-row .station').evaluateAll((all) =>
+    all
+      .map((station) => station.querySelector('.cabinet, .toy, .hall-boss'))
+      .filter(Boolean)
+      .map((el) => el.dataset.game ?? el.dataset.toy),
+  );
+  expect(order).toEqual(stations.filter(({ type }) => type !== 'about').map(({ id }) => id));
+  await expect(page.locator('.cabinet')).toHaveCount(16);
+  await expect(page.locator('.toy')).toHaveCount(3);
+  await expect(page.locator('.toy.screen-on, .hall-boss.screen-on')).toHaveCount(0);
+  await expect(liveRegion(page)).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('burbujas: son 25, se revientan una a una y al acabar se rellenan', async ({ page }) => {
+  const errors = collectErrors(page);
+  await enterHall(page);
+  const bubbles = bubblesToy(page).getByRole('button');
+  const popped = bubblesToy(page).locator('[aria-pressed="true"]');
+  await expect(bubbles).toHaveCount(25);
+  await expect(popped).toHaveCount(0);
+  for (let i = 0; i < 24; i++) await bubbles.nth(i).click();
+  await expect(popped).toHaveCount(24);
+  // Una ya reventada no cuenta.
+  await bubbles.nth(0).click();
+  await expect(popped).toHaveCount(24);
+  await bubbles.nth(24).click();
+  await expect(popped).toHaveCount(0);
+  await expect(bubbles.nth(3)).toHaveAttribute('aria-pressed', 'false');
+  await expect(edgeBubble(page)).not.toHaveClass(/show/); // las burbujas no molestan al jefe
+  expect(errors).toEqual([]);
+});
+
+test('prohibido: cada pulsación cambia la frase de la tarjeta', async ({ page }) => {
+  await enterHall(page);
+  const seen = [await forbiddenCard(page).textContent()];
+  expect(seen[0]).toBe('Prohibido tocar.');
+  for (let i = 0; i < 8; i++) {
+    await noButton(page).click();
+    await expect(forbiddenCard(page)).not.toHaveText(seen.at(-1));
+    seen.push(await forbiddenCard(page).textContent());
+  }
+  expect(new Set(seen).size).toBeGreaterThanOrEqual(6);
+  for (const text of seen) expect(text.trim().length).toBeGreaterThan(0);
+});
+
+test('latas: cada golpe tira una de las 6 y el séptimo las rellena', async ({ page }) => {
+  await enterHall(page);
+  const cans = cansToy(page).locator('.vend-window .can:not(.gone)');
+  await expect(cans).toHaveCount(6);
+  for (let left = 5; left >= 0; left--) {
+    await hitButton(page).click();
+    await expect(cans).toHaveCount(left);
+  }
+  await hitButton(page).click();
+  await expect(cans).toHaveCount(6);
+  await hitButton(page).click();
+  await expect(cans).toHaveCount(5);
+});
+
+test('el jefe duerme, se despierta al tocarlo, habla junto a él y vuelve a dormirse', async ({
+  page,
+}) => {
+  await page.clock.install();
+  const errors = collectErrors(page);
+  await enterHall(page);
+  await freezeClock(page);
+  await centerOn(hallBoss(page));
+  await expect.poll(() => bossVisible(page)).toBe(true);
+  const sleepMarks = page.locator('.hall-boss [data-part="sleep"]');
+  const visibility = (locator) => locator.evaluate((el) => getComputedStyle(el).visibility);
+  await expect(hallBoss(page)).not.toHaveClass(/awake/);
+  expect(await visibility(sleepMarks)).toBe('visible');
+  await expect(bossBody(page)).toHaveAccessibleName(/jefe/i);
+
+  await bossBody(page).click();
+  await expect(hallBoss(page)).toHaveClass(/awake/);
+  expect(await visibility(sleepMarks)).toBe('hidden');
+  await expect(bossBubble(page)).toHaveClass(/show/);
+  const line = await bossBubble(page).textContent();
+  expect(bossLines.poke).toContain(line);
+  await expect(liveRegion(page)).toHaveText(line);
+  await expect(edgeBubble(page)).not.toHaveClass(/show/);
+
+  // El bocadillo sale junto a él, dentro del pasillo.
+  const [bubble, boss, view] = await Promise.all([
+    bossBubble(page).boundingBox(),
+    bossBody(page).boundingBox(),
+    page.locator('#hallway').boundingBox(),
+  ]);
+  expect(bubble.x).toBeGreaterThanOrEqual(view.x);
+  expect(bubble.x + bubble.width).toBeLessThanOrEqual(view.x + view.width + 1);
+  expect(bubble.y).toBeGreaterThanOrEqual(view.y - 1);
+  expect(bubble.y + bubble.height).toBeGreaterThan(boss.y - 30);
+  expect(bubble.y + bubble.height).toBeLessThan(boss.y + boss.height / 2);
+
+  await page.clock.runFor(2900);
+  await expect(bossBubble(page)).toHaveClass(/show/);
+  await page.clock.runFor(200);
+  await expect(bossBubble(page)).not.toHaveClass(/show/);
+  await expect(hallBoss(page)).toHaveClass(/awake/);
+  await page.clock.runFor(2700); // 5,8 s
+  await expect(hallBoss(page)).toHaveClass(/awake/);
+  await page.clock.runFor(400);
+  await expect(hallBoss(page)).not.toHaveClass(/awake/);
+  expect(await visibility(sleepMarks)).toBe('visible');
+  expect(errors).toEqual([]);
+});
+
+test('tocar al jefe otra vez reinicia el sueño y siempre contesta', async ({ page }) => {
+  await page.clock.install();
+  await enterHall(page);
+  await freezeClock(page);
+  await centerOn(hallBoss(page));
+  await bossBody(page).click();
+  const first = await bossBubble(page).textContent();
+  await page.clock.runFor(5000);
+  await bossBody(page).click(); // sin esperar el hueco de 4 s
+  await expect(bossBubble(page)).toHaveClass(/show/);
+  expect(await bossBubble(page).textContent()).not.toBe(first);
+  await page.clock.runFor(5000); // 5 s desde el segundo toque: sigue despierto
+  await expect(hallBoss(page)).toHaveClass(/awake/);
+  await page.clock.runFor(1200);
+  await expect(hallBoss(page)).not.toHaveClass(/awake/);
+});
+
+test('la nariz del jefe se aprieta, lo despierta y vuelve sola', async ({ page }) => {
+  await page.clock.install();
+  await enterHall(page);
+  await freezeClock(page);
+  await centerOn(hallBoss(page));
+  await bossNose(page).click();
+  await expect(hallBoss(page)).toHaveClass(/squeezed/);
+  await expect(hallBoss(page)).toHaveClass(/awake/);
+  await page.clock.runFor(200);
+  await expect(hallBoss(page)).not.toHaveClass(/squeezed/);
+});
+
+for (const [source, trigger] of [
+  ['forbidden', (page) => noButton(page)],
+  ['cans', (page) => hitButton(page)],
+]) {
+  for (const size of [
+    { width: 360, height: 740 },
+    { width: 740, height: 360 },
+  ]) {
+    test(`${source} con el jefe fuera de la vista: queja en el borde, sin tapar nada (${size.width}x${size.height})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(size);
+      await page.clock.install();
+      const errors = collectErrors(page);
+      await enterHall(page);
+      await freezeClock(page);
+      await alignLeft(source === 'forbidden' ? forbiddenToy(page) : cansToy(page));
+      await expect.poll(() => bossVisible(page)).toBe(false);
+      await trigger(page).click();
+      await expect(edgeBubble(page)).toHaveClass(/show/);
+      const line = await edgeBubble(page).textContent();
+      expect(bossLines[source]).toContain(line);
+      await expect(liveRegion(page)).toHaveCount(1);
+      await expect(liveRegion(page)).toHaveText(line);
+      await expect(hallBoss(page)).not.toHaveClass(/awake/);
+
+      const box = await edgeBubble(page).boundingBox();
+      const controls = await page.locator('#controls').boundingBox();
+      const apart =
+        box.x + box.width <= controls.x ||
+        controls.x + controls.width <= box.x ||
+        box.y + box.height <= controls.y ||
+        controls.y + controls.height <= box.y;
+      expect(apart, 'el bocadillo tapa los controles').toBe(true);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+      expect(await edgeBubble(page).evaluate((el) => getComputedStyle(el).pointerEvents)).toBe(
+        'none',
+      );
+      await expectNoHorizontalOverflow(page);
+
+      await page.clock.runFor(3100);
+      await expect(edgeBubble(page)).not.toHaveClass(/show/);
+      expect(errors).toEqual([]);
+    });
+  }
+}
+
+test('el jefe no habla más de una vez cada 4 s por los juguetes, pero si se le toca contesta', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await enterHall(page);
+  await freezeClock(page);
+  await centerOn(forbiddenToy(page));
+  await noButton(page).click();
+  const line = await liveRegion(page).textContent();
+  expect(bossLines.forbidden).toContain(line);
+  await page.clock.runFor(3500);
+  await noButton(page).click(); // dentro del hueco: calla
+  await expect(forbiddenCard(page)).not.toHaveText('Prohibido tocar.');
+  expect(await liveRegion(page).textContent()).toBe('');
+  expect(await hasClass(edgeBubble(page), 'show')).toBe(false);
+  expect(await hasClass(bossBubble(page), 'show')).toBe(false);
+  await page.clock.runFor(600);
+  await noButton(page).click(); // pasados los 4 s
+  const next = await liveRegion(page).textContent();
+  expect(bossLines.forbidden).toContain(next);
+  expect(next).not.toBe(line);
+});
+
+test('con el jefe a la vista un juguete lo despierta y su queja sale junto a él', async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await enterHall(page);
+  await freezeClock(page);
+  await centerOn(hallBoss(page));
+  await expect.poll(() => bossVisible(page)).toBe(true);
+  // Las latas quedan lejos, pero el golpe llega igual: aquí importa dónde sale la queja.
+  await cansToy(page)
+    .locator('.vend-hit')
+    .evaluate((hit) => hit.click());
+  await expect(bossBubble(page)).toHaveClass(/show/);
+  await expect(hallBoss(page)).toHaveClass(/awake/);
+  expect(bossLines.cans).toContain(await bossBubble(page).textContent());
+  await expect(edgeBubble(page)).not.toHaveClass(/show/);
+});
+
+test('una voz idéntica se vuelve a anunciar y la región viva es una sola', async ({ page }) => {
+  await enterHall(page);
+  const seen = await page.evaluate(async () => {
+    const { createBoss } = await import('/games/portal/boss.js');
+    const stage = document.createElement('div');
+    document.body.append(stage);
+    const boss = createBoss({
+      brain: { react: () => 'Igual.' },
+      hallway: { isVisible: () => false },
+      sound: { play() {} },
+      stage,
+    });
+    const live = stage.querySelectorAll('[aria-live="polite"]');
+    if (live.length !== 1) return live.length;
+    const out = [];
+    new MutationObserver(() => out.push(live[0].textContent)).observe(live[0], {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
+    boss.disturb('poke');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    boss.disturb('poke');
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    return out;
+  });
+  expect(seen).toContain('');
+  expect(seen[0]).toBe('Igual.');
+  expect(seen.at(-1)).toBe('Igual.');
+});
+
+test('arrastrar sobre un juguete o sobre el jefe no lo activa', async ({ page }) => {
+  await enterHall(page);
+  const drag = async (locator) => {
+    await locator.scrollIntoViewIfNeeded();
+    const box = await locator.boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 12, y, { steps: 4 }); // más de 7 px, sin salir del botón
+    await page.mouse.up();
+  };
+  await drag(bubblesToy(page).locator('.bubble').nth(12));
+  await expect(bubblesToy(page).locator('[aria-pressed="true"]')).toHaveCount(0);
+  await drag(noButton(page));
+  await expect(forbiddenCard(page)).toHaveText('Prohibido tocar.');
+  await drag(hitButton(page));
+  await expect(cansToy(page).locator('.can.gone')).toHaveCount(0);
+  await drag(bossBody(page));
+  await expect(hallBoss(page)).not.toHaveClass(/awake/);
+  await drag(bossNose(page));
+  await expect(hallBoss(page)).not.toHaveClass(/awake/);
+  await expect(bossBubble(page)).not.toHaveClass(/show/);
+  await expect(edgeBubble(page)).not.toHaveClass(/show/);
+  // Y un toque corto sí funciona en el mismo sitio.
+  await noButton(page).click();
+  await expect(forbiddenCard(page)).not.toHaveText('Prohibido tocar.');
+});
+
+test('con teclado: el jefe y los juguetes se activan y se anuncian', async ({ page }) => {
+  await enterHall(page);
+  await noButton(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(forbiddenCard(page)).not.toHaveText('Prohibido tocar.');
+  await hitButton(page).focus();
+  await page.keyboard.press('Space');
+  await expect(cansToy(page).locator('.vend-window .can.gone')).toHaveCount(1);
+  await bubblesToy(page).getByRole('button').nth(4).focus();
+  await page.keyboard.press('Enter');
+  await expect(bubblesToy(page).locator('[aria-pressed="true"]')).toHaveCount(1);
+  await bossBody(page).focus();
+  await expect.poll(() => bossVisible(page)).toBe(true); // enfocarlo lo trae a la vista
+  await page.keyboard.press('Enter');
+  await expect(hallBoss(page)).toHaveClass(/awake/);
+  await expect(liveRegion(page)).not.toHaveText('');
+});
+
+test('botones reales con nombre y zona táctil de 44 px, y texto legible', async ({ page }) => {
+  await enterHall(page);
+  const report = await page.evaluate(async () => {
+    const hall = document.querySelector('#hallway');
+    const sizes = [];
+    for (const button of document.querySelectorAll('.toy button, .hall-boss button')) {
+      const box = button.getBoundingClientRect();
+      sizes.push({
+        name: button.getAttribute('aria-label') ?? button.textContent.trim(),
+        width: box.width,
+        height: box.height,
+      });
+    }
+    // Contraste de lo que se lee, con fondo propio y opaco.
+    const luminance = (rgb) => {
+      const [r, g, b] = rgb.map((v) => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const parse = (value) => value.match(/[\d.]+/g).map(Number);
+    document.querySelector('.boss-bubble').classList.add('show');
+    document.querySelector('.edge-bubble').classList.add('show');
+    const contrasts = {};
+    for (const selector of [
+      '.forbidden-card',
+      '.forbidden-button .plate',
+      '.vend-hit',
+      '.boss-bubble',
+      '.edge-bubble',
+    ]) {
+      const style = getComputedStyle(document.querySelector(selector));
+      const [text, back] = [parse(style.color), parse(style.backgroundColor)];
+      const [a, b] = [luminance(text.slice(0, 3)), luminance(back.slice(0, 3))];
+      contrasts[selector] = {
+        ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+        opaque: back.length === 3 || back[3] === 1,
+        size: parseFloat(style.fontSize),
+      };
+    }
+    document.querySelector('.boss-bubble').classList.remove('show');
+    document.querySelector('.edge-bubble').classList.remove('show');
+    hall.scrollLeft = 0;
+    return { sizes, contrasts };
+  });
+  expect(report.sizes.length).toBeGreaterThanOrEqual(25 + 4);
+  for (const { name, width, height } of report.sizes) {
+    expect(name.length, 'cada botón con nombre').toBeGreaterThan(0);
+    expect(width, name).toBeGreaterThanOrEqual(43.9);
+    expect(height, name).toBeGreaterThanOrEqual(43.9);
+  }
+  for (const [selector, { ratio, opaque, size }] of Object.entries(report.contrasts)) {
+    expect(ratio, selector).toBeGreaterThanOrEqual(4.5);
+    expect(opaque, `${selector} sin fondo opaco`).toBe(true);
+    expect(size, selector).toBeGreaterThanOrEqual(14);
+  }
+});
+
+for (const size of [
+  { width: 360, height: 740 },
+  { width: 740, height: 360 },
+  { width: 640, height: 300 },
+  { width: 1366, height: 768 },
+]) {
+  test(`el jefe y los juguetes caben en ${size.width}x${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.clock.install();
+    const errors = collectErrors(page);
+    await enterHall(page);
+    await freezeClock(page);
+    const view = await page.locator('#hallway').boundingBox();
+    for (const target of [bubblesToy(page), forbiddenToy(page), hallBoss(page), cansToy(page)]) {
+      await centerOn(target);
+      const box = await target.boundingBox();
+      expect(box.y).toBeGreaterThanOrEqual(view.y - 1);
+      expect(box.y + box.height).toBeLessThanOrEqual(view.y + view.height + 1);
+      expect(box.width).toBeGreaterThan(40);
+    }
+    await centerOn(hallBoss(page));
+    await bossBody(page).click();
+    await expect(bossBubble(page)).toHaveClass(/show/);
+    const bubble = await bossBubble(page).boundingBox();
+    expect(bubble.x).toBeGreaterThanOrEqual(view.x);
+    expect(bubble.x + bubble.width).toBeLessThanOrEqual(view.x + view.width + 1);
+    expect(bubble.y).toBeGreaterThanOrEqual(view.y - 1);
+    await expectNoHorizontalOverflow(page);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('con menos movimiento todo se resuelve al instante y nada se anima', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await enterHall(page);
+  await centerOn(hallBoss(page));
+  await expect(page.locator('.cabinet')).toHaveCount(16);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await bossBody(page).click();
+  await expect(hallBoss(page)).toHaveClass(/awake/);
+  await expect(bossBubble(page)).toHaveClass(/show/);
+  const durations = await page.evaluate(() =>
+    [
+      '.bubble',
+      '.can',
+      '.forbidden-button',
+      '.vend',
+      '.boss-bubble',
+      '.edge-bubble',
+      '.hall-boss [data-part="lid"]',
+    ].map((selector) => getComputedStyle(document.querySelector(selector)).transitionDuration),
+  );
+  for (const duration of durations) expect(duration).toBe('0s');
+  const bubble = bubblesToy(page).locator('.bubble').first();
+  await bubble.click();
+  await expect(bubble).toHaveAttribute('aria-pressed', 'true');
+  await hitButton(page).click();
+  await expect(cansToy(page).locator('.vend-window .can.gone')).toHaveCount(1);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test('el jefe solo respira a la vista y con el salón activo', async ({ page }) => {
+  await enterHall(page);
+  const breathing = () =>
+    page.locator('.hall-boss svg').evaluate((svg) => {
+      return svg.getAnimations().filter((animation) => animation.playState === 'running').length;
+    });
+  await expect.poll(breathing).toBe(0); // lejos de la vista
+  await centerOn(hallBoss(page));
+  await expect.poll(breathing).toBeGreaterThan(0);
+  await openPlan(page);
+  await expect.poll(breathing).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(plan(page)).toBeHidden();
+  await expect.poll(breathing).toBeGreaterThan(0);
+  await bossBody(page).click(); // despierto no respira
+  await expect.poll(breathing).toBe(0);
+  await backToDesk(page).click();
+  await expect.poll(breathing).toBe(0);
+});
+
+test('los botones de juguetes y jefe no reciben foco en el plano ni en la entrada', async ({
+  page,
+}) => {
+  // `focus()` no hace nada en lo tapado: ningún botón se queda con el foco.
+  const focusable = () =>
+    toyButtons(page).evaluateAll((all) => {
+      let count = 0;
+      for (const button of all) {
+        button.focus({ preventScroll: true });
+        if (document.activeElement === button) count++;
+      }
+      return count;
+    });
+  await enterHall(page);
+  expect(await focusable()).toBeGreaterThanOrEqual(25 + 4); // a la vista del salón, sí
+  await openPlan(page);
+  expect(await focusable()).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(plan(page)).toBeHidden();
+  await backToDesk(page).click();
+  expect(await focusable()).toBe(0);
+  await passButton(page).click();
+  await expectInHall(page);
+  expect(await focusable()).toBeGreaterThanOrEqual(25 + 4);
+  await openGame(page, 'snake');
+  expect(await focusable()).toBe(0);
+});
+
+test('con sonido, cada juguete y el jefe suenan con su efecto', async ({ page }) => {
+  await spyOnSound(page);
+  await enterHall(page);
+  await soundButton(page).click();
+  await takePlayed(page);
+  await bubblesToy(page).locator('.bubble').first().click();
+  expect(await takePlayed(page)).toEqual(['sine']); // pop
+  await noButton(page).click();
+  expect(await takePlayed(page)).toEqual(['triangle', 'triangle']); // squish
+  await hitButton(page).click();
+  expect(await takePlayed(page)).toEqual(['square', 'triangle']); // can
+  await centerOn(hallBoss(page));
+  await bossBody(page).click();
+  expect(await takePlayed(page)).toEqual(['sawtooth', 'sawtooth']); // grumble
+  await bossNose(page).click();
+  expect(await takePlayed(page)).toEqual(['triangle', 'triangle']); // squish
+});
+
+// Escape o Atrás durante la ficha y el acercamiento: las pantallas vuelven a encenderse.
+for (const [name, how] of [
+  ['Escape', 'escape'],
+  ['Atrás', 'back'],
+]) {
+  test(`${name} durante la entrada en una máquina devuelve las pantallas encendidas`, async ({
+    page,
+  }) => {
+    await enterHall(page);
+    await expectLit(page);
+    expect(await clickAndInterrupt(page, 'snake', how)).toBe(true);
+    await expectHallReady(page);
+    await expectLit(page);
+    expect(await runningScreens(page)).toEqual(await visibleScreens(page));
   });
 }

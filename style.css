@@ -1310,6 +1310,423 @@ body {
   box-shadow: 0 0 0 6px var(--ink);
 }
 
+/* ===== Juguetes y jefe del pasillo =====
+   Burbujas, botón prohibido, máquina de latas y el jefe en su butaca (games/portal/toys.js y boss.js).
+   Todo con `transform` y `opacity`; con menos movimiento la regla del final lo deja inmediato. */
+
+.toy,
+.hall-boss {
+  flex: none;
+}
+
+/* Burbujas: plástico de embalar colgado de la pared */
+.toy-bubbles {
+  --bubble: 44px;
+  display: grid;
+  grid-template-columns: repeat(5, var(--bubble));
+  gap: 4px;
+  align-self: center;
+  padding: 10px;
+  border: 4px solid var(--ink);
+  border-radius: 12px;
+  background: var(--carpet);
+  box-shadow: 0 8px 0 var(--ink-deep);
+}
+
+.bubble {
+  position: relative;
+  width: var(--bubble);
+  height: var(--bubble);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #bfeaf2;
+  box-shadow:
+    inset -5px -6px 0 #7fbccb,
+    0 4px 0 #5d9aa9;
+  cursor: pointer;
+  transition:
+    transform 0.14s var(--spring),
+    box-shadow 0.14s,
+    background-color 0.14s;
+}
+
+.bubble::before {
+  position: absolute;
+  top: 18%;
+  left: 20%;
+  width: 24%;
+  height: 24%;
+  border-radius: 50%;
+  background: #fff;
+  content: '';
+}
+
+.bubble:focus-visible {
+  z-index: 1;
+  box-shadow:
+    inset -5px -6px 0 #7fbccb,
+    0 4px 0 #5d9aa9,
+    0 0 0 8px var(--ink);
+}
+
+.bubble:active,
+.bubble[aria-pressed='true'] {
+  transform: translateY(4px) scale(1.04, 0.92);
+  box-shadow: inset -5px -6px 0 #7fbccb;
+}
+
+/* Reventada: aplastada, sin brillo y más oscura */
+.bubble[aria-pressed='true'] {
+  background: #7fbccb;
+  transform: translateY(5px) scale(0.84, 0.5);
+  cursor: default;
+}
+
+.bubble[aria-pressed='true']::before {
+  opacity: 0;
+}
+
+.bubble[aria-pressed='true']:focus-visible {
+  box-shadow: 0 0 0 8px var(--ink);
+}
+
+/* Prohibido tocar: tarjeta, botón blando y pedestal */
+.toy-forbidden {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: flex-end;
+  width: clamp(176px, calc(var(--cab-h) * 0.42), 240px);
+}
+
+.forbidden-card {
+  width: 100%;
+  min-height: 4.4rem;
+  margin-bottom: 18px;
+  padding: 8px 12px;
+  border: 4px solid #e9472f;
+  border-radius: 8px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+  display: grid;
+  place-items: center;
+}
+
+.forbidden-button {
+  --edge: #8f2114;
+  --depth: 10px;
+  display: grid;
+  place-items: center;
+  width: clamp(104px, calc(var(--cab-h) * 0.3), 150px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #e9472f;
+  box-shadow: 0 var(--depth) 0 var(--edge);
+  cursor: pointer;
+  transition:
+    transform 0.14s var(--spring),
+    box-shadow 0.14s;
+}
+
+.forbidden-button:focus-visible {
+  box-shadow:
+    0 var(--depth) 0 var(--edge),
+    0 0 0 8px var(--ink);
+}
+
+.forbidden-button:active {
+  transform: translateY(var(--depth)) scale(1.08, 0.86);
+  box-shadow: 0 0 0 var(--edge);
+}
+
+/* Sobre el tomate no se escribe: el rótulo va en una placa crema. */
+.plate {
+  padding: 6px 14px;
+  border-radius: 8px;
+  background: var(--cream);
+  color: var(--ink);
+  font:
+    400 1.5rem/1 Bungee,
+    sans-serif;
+}
+
+.forbidden-post {
+  width: 56px;
+  height: clamp(28px, calc(var(--cab-h) * 0.16), 90px);
+  margin-top: var(--depth, 10px);
+  border-top: 8px solid var(--mustard);
+  border-radius: 6px 6px 0 0;
+  background: var(--ink);
+}
+
+/* Máquina de latas */
+.vend {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  gap: 10px;
+  align-self: flex-end;
+  width: clamp(140px, calc(var(--cab-h) * 0.36), 190px);
+  height: max(196px, calc(var(--cab-h) * 0.68));
+  padding: 12px;
+  border: 5px solid #5a3596;
+  border-radius: 14px 14px 6px 6px;
+  background: #7a4fc0;
+  transform-origin: 50% 100%;
+}
+
+.vend.hit {
+  animation: vend-hit 0.26s;
+}
+
+@keyframes vend-hit {
+  30% {
+    transform: rotate(-2.5deg) translateX(-3px);
+  }
+  65% {
+    transform: rotate(2deg) translateX(2px);
+  }
+}
+
+.vend-window {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 8px;
+  min-height: 0;
+  padding: 8px;
+  border: 4px solid var(--ink);
+  border-radius: 8px;
+  background: var(--ink-deep);
+  pointer-events: none; /* una lata que cae pasa por encima del botón sin taparlo */
+}
+
+.can {
+  position: relative;
+  min-height: 0;
+  border-top: 6px solid #cfd5dd;
+  border-radius: 5px;
+  background: var(--can-color);
+}
+
+.can::before {
+  position: absolute;
+  inset: 28% 0 24%;
+  background: var(--cream);
+  content: '';
+}
+
+.can::after {
+  position: absolute;
+  inset: 40% 28% 36%;
+  border-radius: 2px;
+  background: var(--ink);
+  content: '';
+}
+
+.vend-window .can {
+  transition:
+    transform 0.28s cubic-bezier(0.5, 0, 0.9, 0.6),
+    opacity 0.28s;
+}
+
+.vend-window .can.gone {
+  opacity: 0;
+  transform: translateY(70%);
+}
+
+.vend-hit {
+  width: 100%;
+}
+
+.vend-tray {
+  display: grid;
+  place-items: center;
+  height: 42px;
+  overflow: hidden;
+  border: 4px solid var(--ink);
+  border-radius: 8px;
+  background: var(--ink-deep);
+}
+
+.tray-can {
+  width: 32px;
+  height: 24px;
+  visibility: hidden;
+  transform: translateY(-30px);
+  transition: transform 0.28s cubic-bezier(0.5, 0, 0.9, 0.6);
+}
+
+.has-can .tray-can {
+  visibility: visible;
+  transform: none;
+}
+
+/* El jefe en su butaca. El dibujo, dormido y despierto, está en games/portal/assets/boss-art.js */
+.hall-boss {
+  position: relative;
+  align-self: flex-end;
+  height: calc(var(--cab-h) * 0.74);
+  aspect-ratio: 460 / 600;
+}
+
+.hall-boss:has(.boss-bubble.show) {
+  z-index: 2; /* el bocadillo pasa por encima de la máquina de al lado */
+}
+
+.hall-boss-body {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 22px;
+  background: none;
+  cursor: pointer;
+}
+
+.hall-boss-body svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+}
+
+/* Respira dormido, a la vista y con el pasillo activo (sin entrada, juego ni diálogo encima). */
+body:not(:has(dialog[open])) #hallway:not([inert]) .hall-boss.in-view:not(.awake) svg {
+  animation: breathe 3.6s ease-in-out infinite;
+}
+
+.hall-boss [data-part='lid'] {
+  transition: transform 0.25s;
+}
+
+.hall-boss.awake [data-part='lid'] {
+  transform: translateY(-30px);
+}
+
+.hall-boss.awake [data-part='sleep'] {
+  visibility: hidden;
+}
+
+.hall-boss [data-part='nose'] {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.25s cubic-bezier(0.3, 2.6, 0.5, 1);
+}
+
+.hall-boss.squeezed [data-part='nose'],
+.hall-boss:has(.hall-boss-nose:active) [data-part='nose'] {
+  transform: scale(1.4, 0.65);
+}
+
+/* Encima de la nariz del dibujo (centro en el 50 % y el 25 % de la butaca) */
+.hall-boss-nose {
+  position: absolute;
+  top: 25.3%;
+  left: 50%;
+  width: max(44px, 14%);
+  height: max(44px, 8%);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+}
+
+/* Bocadillos: aviso de papel crema, texto tinta y borde tomate. Nunca estorban al tacto. */
+.boss-bubble,
+.edge-bubble {
+  padding: 10px 14px;
+  border: 4px solid #e9472f;
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    transform 0.2s var(--spring),
+    visibility 0s 0.2s;
+}
+
+.boss-bubble.show,
+.edge-bubble.show {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+/* A su lado, por encima de la cabeza; --nudge lo mantiene dentro del pasillo. */
+.boss-bubble {
+  position: absolute;
+  bottom: 86%;
+  left: calc(58% + var(--nudge, 0px));
+  z-index: 3;
+  width: max-content;
+  max-width: min(300px, calc(100vw - 48px));
+  transform: scale(0.85);
+  transform-origin: 0 100%;
+}
+
+.boss-bubble.show {
+  transform: none;
+}
+
+.boss-bubble::after {
+  position: absolute;
+  top: 100%;
+  left: var(--tail, 20px);
+  width: 16px;
+  height: 16px;
+  border: solid #e9472f;
+  border-width: 0 4px 4px 0;
+  background: var(--cream);
+  content: '';
+  transform: translateY(-9px) rotate(45deg);
+}
+
+/* Con el jefe fuera de la vista: franja al pie del pasillo, lejos de los controles */
+.edge-bubble {
+  position: absolute;
+  bottom: 8px; /* sobre el suelo: así deja a la vista el botón de lo que lo molestó */
+  left: 50%;
+  z-index: 4;
+  width: max-content;
+  max-width: min(420px, calc(100% - 24px));
+  transform: translateX(-50%) scale(0.85);
+  transform-origin: 50% 100%;
+}
+
+.edge-bubble.show {
+  transform: translateX(-50%);
+}
+
+/* La única región que lee el lector de pantalla */
+.speech-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
 /* ===== Pantallas encendidas =====
    `.screen-on` (games/portal/hallway.js) enciende los bucles de las piezas `loop-*` de los dibujos
    (games/portal/assets/cabinet-art.js). La lista de piezas por juego está en docs/art/style-guide.md.

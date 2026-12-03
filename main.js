@@ -1,4 +1,7 @@
 // Portal: monta el salón y conecta sus piezas.
+import { createBoss } from './games/portal/boss.js';
+import { createBossBrain } from './games/portal/boss-brain.js';
+import { bossLines } from './games/portal/boss-lines.js';
 import { createCabinet, refreshRecord } from './games/portal/cabinet.js';
 import { games } from './games/portal/catalog.js';
 import { createEntrance } from './games/portal/entrance.js';
@@ -8,6 +11,7 @@ import { stations } from './games/portal/layout.js';
 import { bindFullscreenButton, createPlayer } from './games/portal/player.js';
 import { createSound } from './games/portal/sound.js';
 import { getSession, setSession } from './games/portal/storage.js';
+import { createToy } from './games/portal/toys.js';
 
 const INSIDE_KEY = 'sma_portal_inside'; // '1' tras pasar por la entrada
 const SPOT_KEY = 'sma_portal_spot'; // máquina más centrada
@@ -34,11 +38,20 @@ function openGame(game, trigger) {
   setHallActive(false);
 }
 
+// El jefe se construye con el pasillo: `hallway` aún no existe y solo se consulta al reaccionar.
+const boss = createBoss({
+  brain: createBossBrain({ lines: bossLines }),
+  hallway: { isVisible: (id) => hallway.isVisible(id) },
+  sound,
+});
+
 const builders = {
   cabinet(id) {
     const game = games.find((entry) => entry.id === id);
     return createCabinet(game, { onOpen: openGame });
   },
+  toy: (id) => createToy(id, { onDisturb: boss.disturb, sound }),
+  boss: () => boss.element,
   about: () => createAboutSign({ onOpen: (sign) => floorPlan.openAbout(sign) }),
 };
 
