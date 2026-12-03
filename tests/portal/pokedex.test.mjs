@@ -136,6 +136,21 @@ test('un número exacto va primero y luego las coincidencias de nombre', () => {
   );
 });
 
+test('un tipo o una generación vacíos, nulos o sin definir valen como "todos"', () => {
+  for (const empty of ['', null, undefined, 'all']) {
+    assert.equal(searchSpecies(index.species, { type: empty }).length, 1025, `tipo ${empty}`);
+    assert.equal(searchSpecies(index.species, { gen: empty }).length, 1025, `gen ${empty}`);
+    assert.equal(searchSpecies(index.species, { type: empty, gen: empty }).length, 1025);
+    assert.equal(
+      searchSpecies(index.species, { query: 'pika', type: empty, gen: empty }).length,
+      1,
+    );
+  }
+  // Lo que sí filtra sigue filtrando, también junto a un valor vacío.
+  assert.equal(searchSpecies(index.species, { type: '', gen: 1 }).length, 151);
+  assert.ok(searchSpecies(index.species, { type: 'electric', gen: '' }).length > 20);
+});
+
 test('searchSpecies no modifica su entrada', () => {
   const copy = structuredClone(index.species);
   const frozen = Object.freeze(index.species.map((s) => Object.freeze({ ...s })));
