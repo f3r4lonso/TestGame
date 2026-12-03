@@ -5,6 +5,9 @@ import { ENTER_MS } from './config.js';
 const COIN_MS = 360;
 const ZOOM_MS = 500;
 const OPEN_MS = ENTER_MS - 100; // margen para que el temporizador llegue a tiempo
+const EXTERNAL_SANDBOX =
+  'allow-scripts allow-same-origin allow-forms allow-modals allow-popups ' +
+  'allow-popups-to-escape-sandbox allow-pointer-lock';
 
 // El botón refleja el estado real, también al salir con Escape.
 export function bindFullscreenButton(button, element) {
@@ -184,6 +187,9 @@ export function createPlayer({ onClose }) {
     const iframe = document.createElement('iframe');
     iframe.title = game.title;
     iframe.allow = 'fullscreen';
+    // Los juegos de otros dominios no pueden mover la pestaña del salón (no hay `allow-top-navigation*`).
+    // Los locales van sin sandbox: Ajedrez abre su modo en línea con `target="_top"`.
+    if (game.external) iframe.sandbox = EXTERNAL_SANDBOX;
     iframe.src = game.path;
     iframe.addEventListener('load', () => loader.remove(), { once: true });
     container.replaceChildren(loader, iframe);

@@ -529,6 +529,70 @@ test('los 16 juegos se abren', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+// Los juegos de otros dominios van en un iframe con sandbox: pueden ejecutarse, guardar sus datos,
+// abrir ventanas y pedir el puntero, pero no mover la pestaña del salón (sin `allow-top-navigation*`).
+const EXTERNAL_SANDBOX = [
+  'allow-scripts',
+  'allow-same-origin',
+  'allow-forms',
+  'allow-modals',
+  'allow-popups',
+  'allow-popups-to-escape-sandbox',
+  'allow-pointer-lock',
+];
+
+test('los juegos externos van con sandbox sin navegar la pestaña y los locales sin él', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mockExternal(page);
+  await enterHall(page);
+  let externals = 0;
+  for (const game of hallGames()) {
+    await openGame(page, game.id);
+    const frame = gameFrames(page);
+    if (game.external) {
+      externals++;
+      const tokens = (await frame.getAttribute('sandbox')).split(/\s+/).sort();
+      expect(tokens, game.title).toEqual([...EXTERNAL_SANDBOX].sort());
+      expect(tokens.filter((token) => token.includes('top-navigation'))).toEqual([]);
+      await expect(frame).toHaveAttribute('allow', 'fullscreen');
+    } else {
+      await expect(frame, game.title).not.toHaveAttribute('sandbox');
+      await expect(frame).toHaveAttribute('allow', 'fullscreen');
+    }
+    await closeGame(page);
+  }
+  expect(externals).toBe(4);
+});
+
+test('el enlace de pestaña nueva no da acceso al salón y la pantalla completa sigue funcionando', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await mockExternal(page);
+  await enterHall(page);
+  const link = page.locator('#btn-open-tab');
+  await expect(link).toHaveAttribute('target', '_blank');
+  const initial = ((await link.getAttribute('rel')) ?? '').split(/\s+/);
+  expect(initial).toEqual(expect.arrayContaining(['noopener', 'noreferrer']));
+  await openGame(page, 'element-td');
+  const opened = ((await link.getAttribute('rel')) ?? '').split(/\s+/);
+  expect(opened).toEqual(expect.arrayContaining(['noopener', 'noreferrer']));
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute(
+    'href',
+    'https://element-td-production-fccbddc2.up.railway.app/',
+  );
+  // La pantalla completa se pide al panel, no al iframe, y no la afecta el sandbox.
+  await page.locator('#btn-overlay-fullscreen').click();
+  await expect
+    .poll(() => page.evaluate(() => document.fullscreenElement?.id ?? null))
+    .toBe('game-overlay');
+  await page.locator('#btn-overlay-fullscreen').click();
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement)).toBeNull();
+});
+
 test('pasillo inerte con juego abierto', async ({ page }) => {
   await enterHall(page);
   await openGame(page, 'snake');
