@@ -4,7 +4,7 @@ import { cleanName, clipName, getName, setName, splitCharacters } from './storag
 
 const BLANK_NAME = 'Anonimo'; // lo escribe games/scores.js al guardar un récord sin nombre
 const SQUEEZE_MS = 160;
-const REANNOUNCE_MS = 60; // el texto queda vacío este rato para que se vuelva a anunciar
+const REANNOUNCE_MS = 150; // el texto queda vacío este rato para que se vuelva a anunciar
 
 const LINES = {
   asleep: 'Está dormido. Toca el timbre.',

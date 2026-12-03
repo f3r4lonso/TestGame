@@ -5,7 +5,7 @@ const NAME_KEY = 'sma_player_name'; // compartida con games/scores.js
 const SOUND_KEY = 'sma_portal_sound';
 const EXTRA_BEST_PREFIX = 'sma_extra_best_'; // la escribe games/extra-games.js
 
-const SCORES_GAMES = ['tetris', 'arcanoel', 'fruitninja', 'chess', 'go', 'checkers'];
+const SCORES_GAMES = ['tetris', 'arcanoel', 'chess', 'go', 'checkers'];
 const EXTRA_GAMES = ['2048', 'snake'];
 
 // Caracteres visibles. Sin Intl.Segmenter (navegadores antiguos) separa por puntos de código.

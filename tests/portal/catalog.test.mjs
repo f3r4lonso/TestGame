@@ -29,6 +29,18 @@ test('Element TD aparece como juego Arcade para hasta cuatro personas', () => {
   assert.equal(game.external, true);
 });
 
+test('los cuatro juegos externos tienen una dirección https y los demás una ruta del portal', () => {
+  const external = games.filter((game) => game.external).map((game) => game.id);
+  assert.deepEqual(external.sort(), ['element-td', 'fruitninja', 'mago', 'memory']);
+  for (const game of games) {
+    assert.equal(/^https:\/\//.test(game.path), !!game.external, game.id);
+  }
+  assert.equal(
+    games.find((game) => game.id === 'fruitninja').path,
+    'https://f3r4lonso.github.io/fruit-ninja/',
+  );
+});
+
 test('el pasillo agrupa por zona, conserva el orden interno y no altera el catálogo', () => {
   const before = ids(games);
   const hall = hallGames();

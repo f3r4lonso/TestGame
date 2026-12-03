@@ -9,6 +9,7 @@ import {
 } from './catalog.js';
 
 const FILTERS = [['all', 'Todos'], ...CATEGORY_ORDER.map((id) => [id, CATEGORY_LABELS[id]])];
+const DOUBLE_CLICK_MS = 500;
 const RANK = new Map(hallGames().map(({ id }, index) => [id, index]));
 
 // Todo texto entra con textContent.
@@ -64,12 +65,19 @@ function createPaper({ id, title, className = '' }) {
 
 function createAbout() {
   const paper = createPaper({ id: 'about', title: 'Nosotros', className: 'about' });
+  // Los grupos salen del catálogo: un juego nuevo o cambiado no deja el texto desfasado.
+  const names = new Intl.ListFormat('es', { style: 'long', type: 'conjunction' });
+  const titles = (test) => names.format(games.filter(test).map((game) => game.title));
+  const byPlayers = [...new Set(games.map((game) => game.players))]
+    .sort()
+    .map((players) => `${playersLabel(players)}: ${titles((game) => game.players === players)}.`);
   const steps = [
     'Toca una máquina para jugar. «Volver al salón» o Escape te devuelven a ella.',
-    'Mago Infinito (en beta), Element TD y Monstruomemo llevan estrella y son webs externas: se cargan desde su propia página. Element TD se juega en solitario o en una sala de hasta cuatro personas.',
+    ...byPlayers,
+    `Son webs externas y se cargan desde su propia página: ${titles((game) => game.external)}.`,
+    `Llevan estrella: ${titles((game) => game.featured)}.`,
     'Ajedrez: contra la IA, uno contra uno en el mismo equipo o por enlace en el servidor online.',
-    'Go, Damas, Conecta 4 y Batalla naval: dos jugadores en el mismo equipo. Tres en raya: contra la CPU o con otra persona.',
-    'Buscaminas, 2048, La Serpiente, Solitario, Bloques, Corta Frutas y Rompeladrillos: un jugador.',
+    'Tres en raya: contra la CPU o con otra persona.',
     'Las máquinas que guardan récord lo muestran en un papel pegado. Es el de este dispositivo, no el mundial.',
   ];
   const list = element('ol', 'about-steps');
@@ -105,8 +113,8 @@ function playRow(game, { onPick, onPlay }) {
 
   const pick = button('push push-plain plan-pick', 'Elegir', `Elegir ${game.title}`);
   const play = button('push plan-play', 'Jugar', `Jugar ${game.title}`);
-  pick.addEventListener('click', () => onPick(game));
-  play.addEventListener('click', () => onPlay(game));
+  pick.addEventListener('click', (event) => onPick(game, event));
+  play.addEventListener('click', (event) => onPlay(game, event));
   const buttons = element('div', 'plan-buttons');
   buttons.append(pick, play);
   row.append(info, buttons);
@@ -146,7 +154,7 @@ export function createFloorPlan({ hallway, openGame, random = Math.random }) {
 
   const filters = element('div', 'plan-filters');
   filters.setAttribute('role', 'group');
-  filters.setAttribute('aria-label', 'Zona');
+  filters.setAttribute('aria-label', 'Categoría');
   const filterButtons = new Map(
     FILTERS.map(([id, text]) => {
       const node = button('push push-plain plan-filter', text);
@@ -167,6 +175,7 @@ export function createFloorPlan({ hallway, openGame, random = Math.random }) {
   const count = element('p', 'plan-count');
   count.setAttribute('role', 'status');
   const list = element('ul', 'plan-list');
+  list.setAttribute('role', 'list'); // sin viñetas, Safari le quita la semántica
   const empty = element('div', 'plan-empty');
   const clear = button('push', 'Quitar filtros');
   empty.append(
@@ -199,27 +208,51 @@ export function createFloorPlan({ hallway, openGame, random = Math.random }) {
     picked = hallway.element(id);
     picked.classList.add('picked');
     marker = new AbortController();
+    // Mantener Enter en el botón repite keydown sobre la máquina: eso no cuenta.
+    const touched = (event) => {
+      if (!event.repeat) unmark();
+    };
     for (const type of ['pointerdown', 'keydown']) {
-      document.addEventListener(type, unmark, { capture: true, signal: marker.signal });
+      document.addEventListener(type, touched, { capture: true, signal: marker.signal });
     }
   }
 
+  // El segundo clic de un doble clic cae sobre el pasillo que acaba de destaparse: ni abre, ni
+  // enfoca otra máquina, ni frena el desplazamiento. Se reconoce por caer en el mismo punto.
+  // El teclado (`detail` 0) no tiene segundo clic.
+  function ignoreDoubleClick({ detail, clientX, clientY }) {
+    if (detail === 0) return;
+    const same = (event) =>
+      Math.abs(event.clientX - clientX) < 6 && Math.abs(event.clientY - clientY) < 6;
+    const stop = (event) => {
+      if (!same(event)) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    const types = ['pointerdown', 'mousedown', 'click'];
+    for (const type of types) document.addEventListener(type, stop, true);
+    setTimeout(() => {
+      for (const type of types) document.removeEventListener(type, stop, true);
+    }, DOUBLE_CLICK_MS);
+  }
   // Cerrar antes de ir: con el plano abierto el pasillo está tapado y no admite foco.
-  function choose(game) {
+  function choose(game, click) {
     dialog.close();
+    ignoreDoubleClick(click);
     hallway.goTo(game.id, { focus: true });
   }
 
-  function play(game) {
+  function play(game, click) {
     dialog.close();
+    ignoreDoubleClick(click);
     hallway.goTo(game.id, { focus: true, instant: true });
     openGame(game, hallway.element(game.id));
   }
 
-  surprise.addEventListener('click', () => {
+  surprise.addEventListener('click', (event) => {
     if (!results.length) return;
     const game = results[Math.min(results.length - 1, Math.floor(random() * results.length))];
-    choose(game);
+    choose(game, event);
     mark(game.id);
   });
   aboutButton.addEventListener('click', () => about.show(aboutButton));

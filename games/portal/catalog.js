@@ -103,8 +103,8 @@ export const games = [
     players: '1',
     accent: '#ff6b6b',
     featured: false,
-    external: false,
-    path: 'games/fruitninja/index.html',
+    external: true,
+    path: 'https://f3r4lonso.github.io/fruit-ninja/',
     tags: ['reflejos', 'raton', 'tactil'],
   },
   {

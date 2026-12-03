@@ -1,6 +1,6 @@
 /* global AudioContext, document, history, Scores, KeyboardEvent, MutationObserver, requestAnimationFrame -- dentro de evaluate */
 import { test, expect } from '@playwright/test';
-import { games, hallGames, searchGames } from '../games/portal/catalog.js';
+import { games, hallGames, playersLabel, searchGames } from '../games/portal/catalog.js';
 import { ENTER_MS } from '../games/portal/config.js';
 import { collectErrors, enterHall, expectNoHorizontalOverflow } from './helpers.mjs';
 
@@ -52,8 +52,8 @@ test('el pasillo muestra las 16 máquinas en orden', async ({ page }) => {
   await expect(page.locator('.cabinet')).toHaveCount(16);
   await expect(page.locator('.zone-sign')).toHaveText(['Arcade', 'Puzzle', 'Mesa', 'Cartas']);
   await expect(page.locator('.cabinet .star')).toHaveCount(3);
-  await expect(page.locator('.cabinet').getByText('Web externa')).toHaveCount(3);
-  await expect(page.locator('.record')).toHaveCount(8);
+  await expect(page.locator('.cabinet').getByText('Web externa')).toHaveCount(4);
+  await expect(page.locator('.record')).toHaveCount(7);
   const order = await page.locator('.cabinet').evaluateAll((all) => all.map((c) => c.dataset.game));
   expect(order).toEqual(hallGames().map((game) => game.id));
   await expect(page.getByRole('button', { name: /^Jugar a Ajedrez/ })).toHaveCount(1);
@@ -499,6 +499,11 @@ test('los 16 juegos se abren', async ({ page }) => {
     await expect(gameFrames(page)).toHaveAttribute('src', game.path);
     await expect(page.locator('#overlay-title')).toHaveText(game.title);
     await expect(page.locator('#btn-open-tab')).toHaveAttribute('href', game.path);
+    if (game.id === 'fruitninja') {
+      const url = 'https://f3r4lonso.github.io/fruit-ninja/';
+      await expect(gameFrames(page)).toHaveAttribute('src', url);
+      await expect(page.locator('#btn-open-tab')).toHaveAttribute('href', url);
+    }
     await expect(page.locator('.overlay-loading')).toHaveCount(0); // ya ha cargado
     await closeGame(page);
   }
@@ -1102,10 +1107,14 @@ test('el plano no se abre con un juego delante', async ({ page }) => {
   await enterHall(page);
   await openGame(page, 'snake');
   await expect(page.locator('#controls')).toHaveAttribute('inert', '');
+  // Un clic programático salta el inert: el botón mismo tiene que negarse.
+  await page.evaluate(() => document.getElementById('btn-plan').click());
+  await expect(plan(page)).toBeHidden();
+  expect(await plan(page).evaluate((dialog) => dialog.open)).toBe(false);
   await closeGame(page);
   await expect(planButton(page)).toBeEnabled();
+  await openPlan(page);
 });
-
 test('"Nosotros" se lee desde el plano y desde el cartel del final', async ({ page }) => {
   const errors = collectErrors(page);
   await enterHall(page);
@@ -1137,7 +1146,7 @@ test('los juegos externos lo dicen también en el plano', async ({ page }) => {
   await enterHall(page);
   await openPlan(page);
   const external = games.filter((game) => game.external).map((game) => game.id);
-  expect(external).toHaveLength(3);
+  expect(external).toHaveLength(4);
   for (const { id } of games) {
     const row = page.locator(`.plan-game[data-game="${id}"]`);
     await expect(row.getByText('Web externa')).toHaveCount(external.includes(id) ? 1 : 0);
@@ -1213,8 +1222,7 @@ test('las flechas se ignoran al escribir y con un diálogo abierto', async ({ pa
     field.focus();
   });
   await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(250);
-  expect(await scrollLeft(page)).toBe(before);
+  expect(await settledScroll(page)).toBe(before);
   await page.locator('#probe').evaluate((field) => field.remove());
 
   // En el campo del plano y en otro botón del diálogo.
@@ -1225,8 +1233,7 @@ test('las flechas se ignoran al escribir y con un diálogo abierto', async ({ pa
   await page.keyboard.press('ArrowRight');
   await planFilter(page, 'Mesa').focus();
   await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(250);
-  expect(await scrollLeft(page)).toBe(before);
+  expect(await settledScroll(page)).toBe(before);
   await page.keyboard.press('Escape');
 
   // Y fuera del diálogo sí se mueve.
@@ -1308,4 +1315,60 @@ test('apretar la nariz seguido no suelta el aplastón antes de tiempo', async ({
   expect(await squeezed()).toBe(true);
   await page.clock.runFor(100);
   expect(await squeezed()).toBe(false);
+});
+
+// Plano: retoques de la revisión
+
+test('un doble clic en "Elegir" no abre lo que queda debajo', async ({ page }) => {
+  await enterHall(page);
+  await openPlan(page);
+  await pick(page, 'mago').dblclick(); // el segundo clic cae sobre el pasillo
+  await expect(plan(page)).toBeHidden();
+  await expect(cabinet(page, 'mago')).toBeFocused();
+  await settledScroll(page);
+  await expect(page.locator('#game-overlay')).not.toHaveClass(/open/);
+});
+
+test('mantener Enter en "Elige por mí" no quita la señal de golpe', async ({ page }) => {
+  await enterHall(page);
+  await openPlan(page);
+  await planFilter(page, 'Cartas').click();
+  await surprise(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(cabinet(page, 'solitaire')).toHaveClass(/picked/);
+  await page.evaluate(() =>
+    document.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true }),
+    ),
+  );
+  await expect(cabinet(page, 'solitaire')).toHaveClass(/picked/);
+  await page.keyboard.press('Tab');
+  await expect(cabinet(page, 'solitaire')).not.toHaveClass(/picked/);
+});
+
+test('el plano nombra sus grupos y su lista con semántica de lista', async ({ page }) => {
+  await enterHall(page);
+  await openPlan(page);
+  await expect(plan(page).getByRole('group', { name: 'Categoría' })).toBeVisible();
+  await expect(plan(page).locator('.plan-list')).toHaveAttribute('role', 'list');
+});
+
+test('"Nosotros" agrupa cada juego por sus jugadores y nombra los externos', async ({ page }) => {
+  await enterHall(page);
+  await aboutSign(page).focus();
+  await page.keyboard.press('Enter');
+  const items = await aboutDialog(page).locator('.about-steps li').allInnerTexts();
+  const groups = [...new Set(games.map((game) => game.players))];
+  for (const players of groups) {
+    const label = playersLabel(players);
+    const line = items.find((item) => item.startsWith(`${label}:`));
+    expect(line, label).toBeTruthy();
+    for (const game of games) {
+      expect(line.includes(game.title), `${game.title} en ${label}`).toBe(game.players === players);
+    }
+  }
+  const external = games.filter((game) => game.external);
+  expect(external).toHaveLength(4);
+  const line = items.find((item) => /externas/.test(item));
+  for (const game of games) expect(line.includes(game.title), game.title).toBe(!!game.external);
 });

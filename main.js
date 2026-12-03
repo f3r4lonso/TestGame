@@ -78,7 +78,8 @@ if (getSession(INSIDE_KEY) === '1') {
 
 const planButton = document.getElementById('btn-plan');
 planButton.addEventListener('click', () => {
-  if (!document.body.classList.contains('at-desk')) floorPlan.open(planButton);
+  if (document.body.classList.contains('at-desk') || player.isOpen()) return;
+  floorPlan.open(planButton);
 });
 
 document.getElementById('btn-entrance').addEventListener('click', () => {
