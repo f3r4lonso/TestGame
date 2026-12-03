@@ -2685,6 +2685,31 @@ test.describe('Pokédex del jefe', () => {
     await expect(dexCount(page)).toHaveText('1025 Pokémon');
   });
 
+  test('con el plano abierto no se puede abrir, ni con clic programático, y después sí', async ({
+    page,
+  }) => {
+    await mockSprites(page);
+    await enterHall(page);
+    await toBossPocket(page);
+    await openPlan(page);
+    await expect(dexDialog(page)).toHaveCount(0);
+    await dexPocketHall(page).evaluate((button) => button.click());
+    await expect(dexDialog(page)).toHaveCount(0);
+    await expect(page.locator('[data-pocket] > *')).not.toHaveCount(0);
+    await plan(page).getByRole('button', { name: 'Cerrar' }).click();
+    await expect(plan(page)).toBeHidden();
+    await dexPocketHall(page).click();
+    await expect(dexDialog(page)).toBeVisible();
+    // Con la Pokédex ya guardada, su botón de los controles tampoco abre nada bajo el plano.
+    await dexClose(page).click();
+    await openPlan(page);
+    await dexButton(page).evaluate((button) => button.click());
+    await expect(dexDialog(page)).toBeHidden();
+    await plan(page).getByRole('button', { name: 'Cerrar' }).click();
+    await dexButton(page).click();
+    await expect(dexDialog(page)).toBeVisible();
+  });
+
   test('con un juego abierto no se puede abrir', async ({ page }) => {
     await mockSprites(page);
     await mockExternal(page);

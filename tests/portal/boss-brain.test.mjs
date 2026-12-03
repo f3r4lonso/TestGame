@@ -145,6 +145,33 @@ test('hay al menos 20 frases, 6 por fuente (4 al devolver la Pokédex), sin repe
   assert.equal(new Set(all).size, all.length, 'hay frases repetidas');
 });
 
+// Solo para las fuentes de la Pokédex (las demás se aceptaron antes de esta regla).
+test('las frases de la Pokédex no deletrean onomatopeyas ni dicen en qué estado está el jefe', () => {
+  const spelled = [/z{2,}/i, /\bmm+\b/i, /\bejem\b/i, /\beh{2,}\b/i, /\bay ay\b/i];
+  const state = [
+    'dormido',
+    'duermo',
+    'sueno',
+    'siesta',
+    'despierto',
+    'despiertes',
+    'despertar',
+    'ronco',
+    'roncar',
+    'ojos cerrados',
+    'ojos abiertos',
+  ];
+  for (const source of ['pokedex', 'pokedexBack']) {
+    for (const line of bossLines[source]) {
+      const text = plain(line);
+      for (const pattern of spelled)
+        assert.ok(!pattern.test(text), `${source}: «${line}» deletrea ${pattern}`);
+      for (const word of state)
+        assert.ok(!text.includes(word), `${source}: «${line}» dice «${word}»`);
+    }
+  }
+});
+
 test('ninguna frase está vacía, pasa de 80 caracteres ni lleva palabras de la lista negra', () => {
   for (const source of SOURCES) {
     for (const line of bossLines[source]) {

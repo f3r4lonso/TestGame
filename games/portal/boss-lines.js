@@ -34,12 +34,12 @@ export const bossLines = {
   // Le sacan el aparato del bolsillo. Valen para el jefe dormido (murmura) y para el despierto (protesta).
   pokedex: [
     'Eh… eso estaba en mi bolsillo. Bueno, llévatelo.',
-    'Mmm… ahí guardo mis bichos. No los despiertes.',
+    'Ahí guardo mis bichos. Trátalos con cariño.',
     'Úsalo bien. Yo solo lo uso de pisapapeles.',
     'Mi bolsillo y yo teníamos un trato. Ya no.',
     'Sin gastarle la pila, que no hay recambio.',
     'Cinco minutitos y me lo devuelves. O diez.',
-    'Zzz… ¿quién toca mi libreta de bichos?',
+    '¿Quién toca mi libreta de bichos? Hay cola.',
   ],
   // Se lo devuelven.
   pokedexBack: [

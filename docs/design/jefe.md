@@ -58,15 +58,16 @@ Autoría de diseño de juego. Las frases salen tal cual en `games/portal/boss-li
 ### `pokedex`: le sacan el aparato del bolsillo
 
 Valen para el jefe dormido (murmura) y para el despierto (protesta), así que ninguna dice en qué estado está. No nombran
-el aparato por su marca.
+el aparato por su marca. Ni estas ni las de `pokedexBack` deletrean onomatopeyas (`zzz`, `mmm`, `ejem`…): lo comprueba
+`tests/portal/boss-brain.test.mjs`.
 
 1. Eh… eso estaba en mi bolsillo. Bueno, llévatelo.
-2. Mmm… ahí guardo mis bichos. No los despiertes.
+2. Ahí guardo mis bichos. Trátalos con cariño.
 3. Úsalo bien. Yo solo lo uso de pisapapeles.
 4. Mi bolsillo y yo teníamos un trato. Ya no.
 5. Sin gastarle la pila, que no hay recambio.
 6. Cinco minutitos y me lo devuelves. O diez.
-7. Zzz… ¿quién toca mi libreta de bichos?
+7. ¿Quién toca mi libreta de bichos? Hay cola.
 
 ### `pokedexBack`: se lo devuelven
 
