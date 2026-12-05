@@ -1,11 +1,11 @@
 // Estado de la expedición y avance por ticks (100 ms). Módulo puro: sin DOM,
 // sin reloj, sin Math.random. El estado es JSON plano.
 import { generateLoop } from './loop-map.js';
-import { placeCard, spawnDaily } from './cards.js';
+import { heroStats, placeCard, spawnDaily } from './cards.js';
 import { combatTick, poisonTick, startFight } from './combat.js';
 import { CAMP_HEAL, HEROES, STEPS_PER_DAY, TICKS_PER_STEP } from './data.js';
-import { heroStats } from './cards.js';
 import { initHeroState, skillTick, useSkill } from './heroes.js';
+import { equipItem, retreat } from './items.js';
 
 export function createRun({ seed, hero }) {
   const base = HEROES[hero];
@@ -77,7 +77,10 @@ export function tick(state) {
 
 // Acciones del jugador.
 export function applyAction(state, action) {
+  if (state.status !== 'running') return { ok: false, error: 'la expedición terminó' };
   if (action && action.type === 'place') return placeCard(state, action.card, action.x, action.y);
   if (action && action.type === 'skill') return useSkill(state);
+  if (action && action.type === 'equip') return equipItem(state, action.item);
+  if (action && action.type === 'retreat') return retreat(state);
   return { ok: false, error: 'acción desconocida' };
 }

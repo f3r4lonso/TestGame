@@ -9,6 +9,7 @@ import { nextFloat, nextInt } from './rng.js';
 import { CARDS, DROP, FIGHT_MAX_ENEMIES, TICK_MS } from './data.js';
 import { addCard, enemyDamageMultiplier, heroStats, makeEnemy } from './cards.js';
 import { bringSpirits, onEnemyKilled, onHeroHit, saveSpirits } from './heroes.js';
+import { addItem, rollItem } from './items.js';
 
 const DT = TICK_MS / 1000;
 const EPS = 1e-9;
@@ -210,11 +211,11 @@ export function poisonTick(state) {
 
 // ---------- Botín ----------
 
-// Hook del botín de objetos: la Tarea 6 lo sustituye por la tirada real de objetos.
-// Por ahora solo cuenta cuántos objetos habrían caído.
-export function rollItem(state, enemy, times) {
-  void enemy;
-  if (nextFloat(state) < DROP.item) state.itemDrops = (state.itemDrops || 0) + times;
+// Botín de objetos: una tirada de 35 %; si cae, `times` objetos del nivel del enemigo
+// (la Campana dobla el botín).
+function dropItems(state, enemy, times) {
+  if (nextFloat(state) >= DROP.item) return;
+  for (let i = 0; i < times; i++) addItem(state, rollItem(state, enemy.level || state.lap));
 }
 
 // Recursos, carta (60 %; garantizada en élites) y tirada de objeto. La Campana dobla el botín.
@@ -225,5 +226,5 @@ export function onKill(state, enemy, { doubleLoot = false } = {}) {
     const pool = Object.keys(CARDS);
     for (let i = 0; i < times; i++) addCard(state, pool[nextInt(state, pool.length)]);
   }
-  rollItem(state, enemy, times);
+  dropItems(state, enemy, times);
 }

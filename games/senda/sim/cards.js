@@ -19,6 +19,7 @@ import {
 } from './data.js';
 
 export const MAX_ENEMIES_PER_TILE = 3;
+export const EVASION_CAP = 0.3; // la evasión total del héroe nunca pasa del 30 %
 const HOGUERA_MIN_DISTANCE = 5;
 
 const keyOf = (x, y) => x + ',' + y;
@@ -171,11 +172,13 @@ export function heroStats(state) {
     if (!item || !item.stats) continue;
     for (const k of Object.keys(s)) s[k] += item.stats[k] || 0;
   }
+  s.evasion = Math.min(s.evasion, EVASION_CAP);
   return s;
 }
 
-// Reaplica el máximo de vida tras cambiar las losetas: subir el máximo sube la vida actual.
-function syncHero(state) {
+// Reaplica el máximo de vida tras cambiar las losetas o el equipo: subir el máximo sube la
+// vida actual.
+export function syncHero(state) {
   const maxHp = heroStats(state).maxHp;
   const h = state.hero;
   if (maxHp > h.maxHp) h.hp += maxHp - h.maxHp;

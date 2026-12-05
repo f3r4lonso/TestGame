@@ -93,6 +93,11 @@ function contragolpe(state, f) {
   state.skill.cooldown = SKILL_COOLDOWN.guardiana;
   target.hp -= heroStats(state).dmg * charges;
   afterHit(state, target);
+  // Si mató al último enemigo, la pelea se cierra ya (no espera al siguiente tick).
+  if (state.status === 'running' && state.fight === f && f.enemies.length === 0) {
+    saveSpirits(state, f);
+    state.fight = null;
+  }
   return { ok: true };
 }
 
