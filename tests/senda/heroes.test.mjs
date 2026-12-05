@@ -6,7 +6,10 @@ import { startFight, onKill } from '../../games/senda/sim/combat.js';
 import { onEnemyKilled } from '../../games/senda/sim/heroes.js';
 
 function nuevo(hero = 'guardiana', seed = 7) {
-  return createRun({ seed, hero });
+  const s = createRun({ seed, hero });
+  s.hand = []; // estas pruebas parten de mano y tablero vacíos (sin el arranque de la expedición)
+  s.enemies = {};
+  return s;
 }
 
 function pelea(s, kinds, idx = 5) {

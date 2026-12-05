@@ -16,6 +16,7 @@ import {
   LAP_SCALING,
   SPAWN_RULES,
   SYNERGIES,
+  WILD_SPAWN_CHANCE,
 } from './data.js';
 
 export const MAX_ENEMIES_PER_TILE = 3;
@@ -147,27 +148,51 @@ function murallas(state) {
   return count;
 }
 
+// Derivados del tablero (solo dependen de las losetas colocadas). Se guardan FUERA del estado,
+// en una WeakMap, para que el estado siga siendo JSON plano y no cambie ningún resultado:
+// son una copia memorizada de un cálculo puro. Se invalidan al colocar/destruir una loseta
+// (`placeCard`) o con `invalidateDerived`; si `state.board` cambia de objeto (clon, carga)
+// se recalculan solos. El orden de recorrido es el del tablero, igual que sin caché.
+const derivedCache = new WeakMap();
+
+export function invalidateDerived(state) {
+  derivedCache.delete(state);
+}
+
+function derived(state) {
+  const hit = derivedCache.get(state);
+  if (hit && hit.board === state.board) return hit;
+  const d = { board: state.board, armor: 0, hp: 0, lagos: 0, murallas: 0, faros: [] };
+  for (const cell of Object.values(state.board)) {
+    if (cell.card === 'torre') d.armor += 1;
+    else if (cell.card === 'huerto') d.hp += huertoBonus(state, cell);
+    else if (cell.card === 'lago') d.lagos++;
+    else if (cell.card === 'faro') d.faros.push({ x: cell.x, y: cell.y, r: faroRadius(state, cell.x, cell.y) });
+  }
+  d.murallas = murallas(state);
+  derivedCache.set(state, d);
+  return d;
+}
+
 // Estadísticas del héroe: base + losetas + equipo.
 // Los objetos equipados aportan sus números en `item.stats` (claves de este mismo resultado).
 export function heroStats(state) {
   const base = HEROES[state.heroId];
+  const d = derived(state);
   const s = {
-    maxHp: base.maxHp,
+    maxHp: base.maxHp + d.hp,
     dmg: base.dmg,
     speed: base.speed,
-    armor: base.armor,
+    armor: base.armor + d.armor,
     evasion: base.evasion,
     vamp: base.vamp,
     regen: 0,
   };
-  for (const cell of Object.values(state.board)) {
-    if (cell.card === 'torre') s.armor += 1;
-    else if (cell.card === 'huerto') s.maxHp += huertoBonus(state, cell);
-    else if (cell.card === 'lago') s.regen += 0.01 * state.lap;
-  }
+  // Cada Lago suma 1 % de regeneración por vuelta (se suma una vez por loseta, como antes).
+  for (let i = 0; i < d.lagos; i++) s.regen += 0.01 * state.lap;
   // Firmeza de la Guardiana: +1 armadura por carga.
   if (state.heroId === 'guardiana') s.armor += state.firmeza || 0;
-  s.armor += murallas(state) * SYNERGIES.muralla.extraArmor;
+  s.armor += d.murallas * SYNERGIES.muralla.extraArmor;
   for (const item of Object.values(state.equipment || {})) {
     if (!item || !item.stats) continue;
     for (const k of Object.keys(s)) s[k] += item.stats[k] || 0;
@@ -195,9 +220,9 @@ export function faroRadius(state, x, y) {
 export function enemyDamageMultiplier(state, pathIndex) {
   const p = state.map.path[pathIndex];
   let mult = 1;
-  for (const f of cellsOf(state, 'faro')) {
+  for (const f of derived(state).faros) {
     const dist = Math.max(Math.abs(p.x - f.x), Math.abs(p.y - f.y));
-    if (dist <= faroRadius(state, f.x, f.y)) mult *= 0.9;
+    if (dist <= f.r) mult *= 0.9;
   }
   return Math.round(mult * 1000) / 1000;
 }
@@ -245,6 +270,7 @@ export function placeCard(state, handIndex, x, y) {
     state.board[keyOf(x, y)] = { card: cardId, x, y, placedDay: state.day };
     state.bossCounter++;
   }
+  invalidateDerived(state);
   syncHero(state);
   checkBoss(state);
   return { ok: true };
@@ -268,8 +294,37 @@ function adjacentPathIndices(state, cell) {
   return out;
 }
 
-// Se llama al empezar cada día: cada loseta generadora tira su probabilidad.
+// Polilla salvaje: aparece en una casilla del camino al azar (nunca la hoguera ni la casilla
+// del héroe). Si la casilla elegida está llena, no aparece. Devuelve true si apareció.
+export function spawnWild(state) {
+  const n = state.map.path.length;
+  const options = [];
+  for (let i = 1; i < n; i++) if (i !== state.pos) options.push(i);
+  const idx = options[nextInt(state, options.length)];
+  if (enemiesAt(state, idx).length >= MAX_ENEMIES_PER_TILE) return false;
+  spawnEnemy(state, idx, 'polilla');
+  return true;
+}
+
+// Al crear la partida: 2 Polillas en casillas del camino distintas de path[0] y path[1].
+export function spawnStartingMoths(state) {
+  const n = state.map.path.length;
+  for (let placed = 0; placed < 2; ) {
+    const idx = 2 + nextInt(state, n - 2);
+    if (enemiesAt(state, idx).length >= MAX_ENEMIES_PER_TILE) continue;
+    spawnEnemy(state, idx, 'polilla');
+    placed++;
+  }
+}
+
+// Se llama al empezar cada día: cada loseta generadora tira su probabilidad y, al final,
+// puede aparecer una Polilla salvaje.
 export function spawnDaily(state) {
+  spawnTiles(state);
+  if (nextFloat(state) < WILD_SPAWN_CHANCE) spawnWild(state);
+}
+
+function spawnTiles(state) {
   for (const cell of Object.values(state.board)) {
     const def = CARDS[cell.card];
     const age = state.day - cell.placedDay;

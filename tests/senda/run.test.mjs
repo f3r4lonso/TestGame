@@ -16,6 +16,7 @@ test('avanza una casilla cada 5 ticks', () => {
 
 test('pasar por la hoguera cura 20 % y suma vuelta', () => {
   const s = createRun({ seed: 7, hero: 'guardiana' });
+  s.enemies = {};
   s.hero.hp = 50;
   s.hero.maxHp = 120;
   avanzar(s, s.map.path.length * 5);
@@ -26,6 +27,7 @@ test('pasar por la hoguera cura 20 % y suma vuelta', () => {
 
 test('un día cada 24 casillas', () => {
   const s = createRun({ seed: 7, hero: 'invocador' });
+  s.enemies = {};
   assert.equal(s.day, 1);
   avanzar(s, 24 * 5);
   assert.equal(s.day, 2);

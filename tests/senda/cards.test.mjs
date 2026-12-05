@@ -16,7 +16,10 @@ const DIRS8 = [
 ];
 
 function nuevo(seed = 7, hero = 'guardiana') {
-  return createRun({ seed, hero });
+  const s = createRun({ seed, hero });
+  s.hand = []; // estas pruebas parten de mano y tablero vacíos (sin el arranque de la expedición)
+  s.enemies = {};
+  return s;
 }
 
 function pathSet(s) {

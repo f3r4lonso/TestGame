@@ -50,6 +50,9 @@ Elegir héroe → Expedición (vueltas al bucle) → Jefe → Victoria / Retirad
 - La casilla de inicio es la **hoguera**: al pasar, el héroe recupera un 20 % de vida y empieza una vuelta nueva.
 - El héroe avanza solo, 1 casilla cada 0,5 s a velocidad normal. Velocidades: pausa, ×1, ×2.
 - **La pausa es libre en solitario**: se puede colocar losetas y cambiar equipo en pausa.
+- **Arranque**: la expedición empieza con una mano inicial (Nido de Polillas, Charca Turbia, Osario Hueco y
+  Huerto Salvaje, en ese orden) y con **2 Polillas de Ceniza** en casillas del camino elegidas con el PRNG
+  (nunca la hoguera ni la casilla siguiente; máx. 3 por casilla). Así toda partida recibe cartas y pelea.
 
 ### 3.2 Tiempo y escalado
 
@@ -57,6 +60,9 @@ Elegir héroe → Expedición (vueltas al bucle) → Jefe → Victoria / Retirad
 - Cada día (cada 24 casillas recorridas) las losetas que generan enemigos lanzan su tirada de aparición.
 - **Contador del jefe**: cada loseta colocada suma 1. Al llegar a **40**, el jefe aparece en la hoguera.
   Más losetas = más fuerza y botín, pero el jefe llega antes.
+- **Polilla salvaje**: además, al empezar cada día hay un 60 % de que aparezca 1 Polilla de Ceniza en una
+  casilla aleatoria del camino que no sea la hoguera ni la del héroe (si está llena —3 enemigos—, no aparece).
+  Puede ser élite como cualquier aparición. Garantiza combates aunque el jugador no coloque generadores.
 
 ### 3.3 Cartas y losetas
 

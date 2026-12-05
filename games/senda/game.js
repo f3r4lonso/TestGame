@@ -535,7 +535,8 @@ function startRun({ daily, day = null, online = false, dailySeed }) {
   }
   const state = createRun({ seed, hero: chosenHero });
   if (debugAllowed && params.has('cards')) {
-    // Solo depuración local: la mano inicial no queda en el registro de acciones.
+    // Solo depuración local: ?cards= sustituye la mano inicial (y no queda en el registro).
+    state.hand = [];
     for (const id of params.get('cards').split(',')) if (CARDS[id]) addCard(state, id);
     debug = true;
   }

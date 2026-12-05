@@ -50,6 +50,38 @@ test.describe('Senda Eterna', () => {
     expect(errors).toEqual([]);
   });
 
+  test('sin ?cards= la expedición empieza con la mano inicial y se puede colocar una carta', async ({
+    page,
+  }) => {
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto('/games/senda/?seed=7');
+    await page.getByTestId('hero-guardiana').click();
+    await page.getByTestId('start-free').click();
+    await page.getByTestId('btn-pause').click();
+    const cards = page.getByTestId('hand-card');
+    await expect(cards).toHaveCount(4);
+    const start = await page.evaluate(() => ({
+      hand: window.Senda.run.state.hand,
+      moths: Object.values(window.Senda.run.state.enemies).flat().length,
+      target: window.Senda.run.state.map.path[3],
+    }));
+    expect(start.hand).toEqual(['nido', 'charca', 'osario', 'huerto']);
+    expect(start.moths).toBeGreaterThanOrEqual(2);
+    await cards.first().click();
+    const board = page.getByTestId('board');
+    const box = await board.boundingBox();
+    await page.mouse.click(
+      box.x + ((start.target.x + 0.5) / 21) * box.width,
+      box.y + ((start.target.y + 0.5) / 12) * box.height,
+    );
+    await expect(cards).toHaveCount(3);
+    const log = await page.evaluate(() => window.Senda.run.actionLog);
+    expect(log[0]).toMatchObject({ type: 'place', card: 0, x: start.target.x, y: start.target.y });
+    expect(errors).toEqual([]);
+  });
+
   test('el invocador arranca y avanza con la simulación', async ({ page }) => {
     const errors = [];
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));

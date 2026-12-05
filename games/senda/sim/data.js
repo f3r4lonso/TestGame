@@ -13,6 +13,10 @@ export const FIGHT_MAX_ENEMIES = 5;
 export const LAP_SCALING = 0.12; // vida y daño × (1 + 0,12 × vuelta)
 export const CAMP_HEAL = 0.2;
 
+// Arranque de la expedición: mano inicial (en este orden) y Polillas salvajes.
+export const STARTING_HAND = ['nido', 'charca', 'osario', 'huerto'];
+export const WILD_SPAWN_CHANCE = 0.6; // probabilidad diaria de una Polilla salvaje
+
 // Fracción de recursos conservada según el final.
 export const KEEP = { boss: 1, camp: 1, field: 0.6, dead: 0.3 };
 export const BOSS_SCORE_BONUS = 500;

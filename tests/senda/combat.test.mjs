@@ -5,7 +5,10 @@ import { addEnemy, makeEnemy, enemiesAt, spawnDaily } from '../../games/senda/si
 import { startFight, heroAttacks, onKill } from '../../games/senda/sim/combat.js';
 
 function nuevo(seed = 7, hero = 'guardiana') {
-  return createRun({ seed, hero });
+  const s = createRun({ seed, hero });
+  s.hand = []; // estas pruebas parten de mano y tablero vacíos (sin el arranque de la expedición)
+  s.enemies = {};
+  return s;
 }
 
 // Coloca enemigos en la casilla `idx`, sitúa al héroe allí y empieza la pelea.

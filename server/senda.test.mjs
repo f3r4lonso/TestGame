@@ -45,8 +45,7 @@ async function open({ now = () => DAY, maxTicks, dbPath = ':memory:', ...extra }
 }
 
 // Una expedicion real, jugada como lo hace el cliente (createRun + ticks + acciones): coloca la
-// primera carta que llegue a la mano (hoy la simulacion no reparte ninguna al empezar, ver el informe)
-// y se retira en la hoguera. Devuelve el registro.
+// primera carta de la mano inicial (accion `place`) y se retira en la hoguera. Devuelve el registro.
 function playReal(seed, hero) {
   const state = createRun({ seed, hero });
   const actions = [];
@@ -75,6 +74,8 @@ function playReal(seed, hero) {
   }
   assert.equal(state.status, 'retreated', 'la partida de prueba debe terminar retirandose');
   assert.ok(actions.length >= 1);
+  assert.equal(actions[0].type, 'place', 'la primera accion coloca una carta de la mano inicial');
+  assert.equal(actions[0].t, 0, 'se coloca desde el primer tick, con la mano inicial');
   return actions;
 }
 
