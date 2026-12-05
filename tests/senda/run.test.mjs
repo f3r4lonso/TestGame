@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRun, tick, applyAction } from '../../games/senda/sim/index.js';
+import { createRun, tick, applyAction, makeEnemy } from '../../games/senda/sim/index.js';
 
 function avanzar(s, n) {
   for (let i = 0; i < n; i++) tick(s);
@@ -47,7 +47,8 @@ test('determinismo', () => {
 
 test('no avanza si hay pelea o la partida terminó', () => {
   const s = createRun({ seed: 7, hero: 'guardiana' });
-  s.fight = {};
+  const jefe = makeEnemy(s, 'cosechador');
+  s.fight = { enemies: [jefe], allies: [], timers: { hero: 1e9, [jefe.uid]: 1e9 } };
   avanzar(s, 10);
   assert.equal(s.pos, 0);
   s.fight = null;

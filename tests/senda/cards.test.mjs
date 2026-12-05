@@ -49,7 +49,6 @@ test('colocar en casilla inválida se rechaza', () => {
   const s = nuevo();
   const p = s.map.path;
   const libre = paisajes(s)[0];
-  const lejos = { x: 0, y: 0 };
   const ps = pathSet(s);
   const noAdy = (() => {
     for (let y = 0; y < 12; y++)
@@ -72,7 +71,6 @@ test('colocar en casilla inválida se rechaza', () => {
   casos.push(['torre', 21, 5]);
   casos.push(['camino', 3, 12]);
   if (noAdy) casos.push(['torre', noAdy.x, noAdy.y]);
-  void lejos;
 
   for (const [card, x, y] of casos) {
     const id = card === 'camino' ? 'nido' : card;

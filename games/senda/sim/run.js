@@ -2,6 +2,7 @@
 // sin reloj, sin Math.random. El estado es JSON plano.
 import { generateLoop } from './loop-map.js';
 import { placeCard, spawnDaily } from './cards.js';
+import { combatTick, poisonTick, startFight } from './combat.js';
 import { CAMP_HEAL, HEROES, STEPS_PER_DAY, TICKS_PER_STEP } from './data.js';
 
 export function createRun({ seed, hero }) {
@@ -36,8 +37,14 @@ export function createRun({ seed, hero }) {
 
 // Avanza la simulación 100 ms.
 export function tick(state) {
-  if (state.status !== 'running' || state.fight) return;
+  if (state.status !== 'running') return;
   state.tick++;
+  poisonTick(state);
+  if (state.status !== 'running') return;
+  if (state.fight) {
+    combatTick(state);
+    return;
+  }
   state.step++;
   if (state.step < TICKS_PER_STEP) return;
   state.step = 0;
@@ -58,6 +65,7 @@ export function tick(state) {
     // Hoguera Menor: cura 10 %, no cuenta como vuelta.
     if (cell && cell.card === 'hoguera') h.hp = Math.min(h.maxHp, h.hp + Math.round(0.1 * h.maxHp));
   }
+  startFight(state);
 }
 
 // Acciones del jugador.

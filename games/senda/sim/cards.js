@@ -9,6 +9,7 @@ import { nextFloat, nextInt } from './rng.js';
 import {
   BOSS_TILE_TARGET,
   CARDS,
+  ELITE,
   ENEMIES,
   HAND_MAX,
   HEROES,
@@ -73,18 +74,30 @@ export function addCard(state, cardId) {
 // ---------- Enemigos ----------
 
 // Crea un enemigo con el escalado por vuelta (vida y daño × (1 + 0,12 × vuelta)).
-export function makeEnemy(state, kind) {
+// Con `elite: true` suma +50 % de vida. `uid` identifica al enemigo dentro de una pelea.
+export function makeEnemy(state, kind, { elite = false } = {}) {
   const base = ENEMIES[kind];
   if (!base) throw new Error('enemigo desconocido: ' + kind);
   const mult = 1 + LAP_SCALING * state.lap;
-  const hp = Math.max(1, Math.round(base.hp * mult));
+  const hp = Math.max(1, Math.round(base.hp * mult * (elite ? 1 + ELITE.hpBonus : 1)));
+  state.enemySeq = (state.enemySeq || 0) + 1;
   return {
-    ...base,
+    ...structuredClone(base),
+    uid: state.enemySeq,
+    kind,
     hp,
     maxHp: hp,
     dmg: Math.round(base.dmg * mult * 100) / 100,
     level: state.lap,
+    elite,
+    flags: {},
   };
+}
+
+// Aparición por loseta: tira la probabilidad de élite (5 % + 1 % por vuelta).
+function spawnEnemy(state, pathIndex, kind) {
+  const elite = nextFloat(state) < ELITE.base + ELITE.perLap * state.lap;
+  addEnemy(state, pathIndex, makeEnemy(state, kind, { elite }));
 }
 
 export function enemiesAt(state, pathIndex) {
@@ -215,6 +228,7 @@ function validate(state, cardId, x, y) {
 }
 
 export function placeCard(state, handIndex, x, y) {
+  if (state.status !== 'running') return { ok: false, error: 'la expedición terminó' };
   const cardId = state.hand[handIndex];
   if (!Number.isInteger(handIndex) || cardId === undefined) return { ok: false, error: 'carta inexistente' };
   const error = validate(state, cardId, x, y);
@@ -258,8 +272,11 @@ export function spawnDaily(state) {
     if (def.spawn) {
       if (age % def.spawn.everyDays !== 0) continue;
       if (def.spawn.enemy === 'polilla' && hasNeighbour(state, cell.x, cell.y, (c) => c.card === 'torre')) continue;
-      if (nextFloat(state) < def.spawn.chance) {
-        addEnemy(state, pathIndexAt(state, cell.x, cell.y), makeEnemy(state, def.spawn.enemy));
+      let chance = def.spawn.chance;
+      // Una Charca junto a un Lago aparece con más frecuencia.
+      if (cell.card === 'charca' && hasNeighbour(state, cell.x, cell.y, (c) => c.card === 'lago')) chance = 0.45;
+      if (nextFloat(state) < chance) {
+        spawnEnemy(state, pathIndexAt(state, cell.x, cell.y), def.spawn.enemy);
       }
       continue;
     }
@@ -270,7 +287,7 @@ export function spawnDaily(state) {
     if (options.length === 0) continue;
     if (nextFloat(state) < rule.chance) {
       const idx = options[nextInt(state, options.length)];
-      addEnemy(state, idx, makeEnemy(state, rule.enemy));
+      spawnEnemy(state, idx, rule.enemy);
     }
   }
 }
