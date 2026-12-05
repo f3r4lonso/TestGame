@@ -8,6 +8,7 @@
 import { nextFloat, nextInt } from './rng.js';
 import { CARDS, DROP, FIGHT_MAX_ENEMIES, TICK_MS } from './data.js';
 import { addCard, enemyDamageMultiplier, heroStats, makeEnemy } from './cards.js';
+import { bringSpirits, onEnemyKilled, onHeroHit, saveSpirits } from './heroes.js';
 
 const DT = TICK_MS / 1000;
 const EPS = 1e-9;
@@ -53,6 +54,7 @@ export function startFight(state) {
     else delete state.enemies[i];
   }
   if (fight.enemies.length === 0) return;
+  bringSpirits(state, fight);
   state.fight = fight;
 }
 
@@ -124,7 +126,10 @@ export function combatTick(state) {
     if (state.status !== 'running') return;
   }
 
-  if (f.enemies.length === 0) state.fight = null;
+  if (f.enemies.length === 0) {
+    saveSpirits(state, f);
+    state.fight = null;
+  }
 }
 
 function enemyAttacks(state, f, enemy, hs) {
@@ -132,6 +137,7 @@ function enemyAttacks(state, f, enemy, hs) {
   if (pick === 0) {
     if (hs.evasion > 0 && nextFloat(state) < hs.evasion) return;
     hurtHero(state, enemyHitDamage(enemy, hs.armor));
+    onHeroHit(state);
     return;
   }
   const ally = f.allies[pick - 1];
@@ -153,7 +159,7 @@ export function hurtHero(state, amount) {
 }
 
 // Tras un golpe a un enemigo: muerte (con posible resurrección) o cambio de fase del jefe.
-function afterHit(state, enemy) {
+export function afterHit(state, enemy) {
   const f = state.fight;
   if (enemy.hp <= 0) {
     if (enemy.revive && !enemy.flags.revived) {
@@ -171,6 +177,7 @@ function afterHit(state, enemy) {
       };
     }
     onKill(state, enemy, { doubleLoot: f.doubleLoot });
+    onEnemyKilled(state);
     if (enemy.boss) {
       state.status = 'won';
       state.fight = null;

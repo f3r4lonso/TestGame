@@ -4,12 +4,14 @@ import { generateLoop } from './loop-map.js';
 import { placeCard, spawnDaily } from './cards.js';
 import { combatTick, poisonTick, startFight } from './combat.js';
 import { CAMP_HEAL, HEROES, STEPS_PER_DAY, TICKS_PER_STEP } from './data.js';
+import { heroStats } from './cards.js';
+import { initHeroState, skillTick, useSkill } from './heroes.js';
 
 export function createRun({ seed, hero }) {
   const base = HEROES[hero];
   if (!base) throw new Error('héroe desconocido: ' + hero);
   const map = generateLoop(seed);
-  return {
+  const state = {
     seed: seed >>> 0,
     rng: seed >>> 0,
     tick: 0,
@@ -33,12 +35,15 @@ export function createRun({ seed, hero }) {
     status: 'running',
     log: [],
   };
+  initHeroState(state);
+  return state;
 }
 
 // Avanza la simulación 100 ms.
 export function tick(state) {
   if (state.status !== 'running') return;
   state.tick++;
+  skillTick(state);
   poisonTick(state);
   if (state.status !== 'running') return;
   if (state.fight) {
@@ -59,7 +64,9 @@ export function tick(state) {
   if (state.pos === 0) {
     // Hoguera: nueva vuelta y 20 % de vida.
     state.lap++;
-    h.hp = Math.min(h.maxHp, h.hp + Math.round(CAMP_HEAL * h.maxHp));
+    // Cada Lago suma su regeneración (% de vida máx.) a la cura de la hoguera.
+    const regen = heroStats(state).regen;
+    h.hp = Math.min(h.maxHp, h.hp + Math.round(CAMP_HEAL * h.maxHp) + Math.round(regen * h.maxHp));
   } else {
     const cell = state.board[state.map.path[state.pos].x + ',' + state.map.path[state.pos].y];
     // Hoguera Menor: cura 10 %, no cuenta como vuelta.
@@ -71,5 +78,6 @@ export function tick(state) {
 // Acciones del jugador.
 export function applyAction(state, action) {
   if (action && action.type === 'place') return placeCard(state, action.card, action.x, action.y);
+  if (action && action.type === 'skill') return useSkill(state);
   return { ok: false, error: 'acción desconocida' };
 }

@@ -164,6 +164,8 @@ export function heroStats(state) {
     else if (cell.card === 'huerto') s.maxHp += huertoBonus(state, cell);
     else if (cell.card === 'lago') s.regen += 0.01 * state.lap;
   }
+  // Firmeza de la Guardiana: +1 armadura por carga.
+  if (state.heroId === 'guardiana') s.armor += state.firmeza || 0;
   s.armor += murallas(state) * SYNERGIES.muralla.extraArmor;
   for (const item of Object.values(state.equipment || {})) {
     if (!item || !item.stats) continue;
