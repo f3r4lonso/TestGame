@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { makeChessServer } from './chess.mjs';
+import { summarize } from './senda-replay.mjs';
 import {
   GRID_HEIGHT,
   GRID_WIDTH,
@@ -20,8 +21,9 @@ import {
 const DAY = Date.UTC(2026, 11, 5, 12, 0, 0); // 2026-12-05 UTC
 const TODAY = '2026-12-05';
 
-async function open({ now = () => DAY, maxTicks, dbPath = ':memory:' } = {}) {
-  const server = await makeChessServer({ dbPath, now, sendaMaxTicks: maxTicks });
+async function open({ now = () => DAY, maxTicks, dbPath = ':memory:', ...extra } = {}) {
+  const senda = { now, rateLimit: 1000, ...(maxTicks ? { maxTicks } : {}), ...extra };
+  const server = await makeChessServer({ dbPath, senda });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -208,7 +210,6 @@ test('cuerpo mayor de 64 KB -> 413; las rutas de ajedrez conservan los 4 KB', as
 test('nombre limpio: recorta a 24, quita controles y usa Anonimo si queda vacio', async () => {
   const server = await open();
   try {
-    const ok = [{ t: 3, type: 'retreat' }];
     const names = [
       '  ' + 'A'.repeat(40) + '  ',
       'Lu\u0000i\u001fs\n',
@@ -217,12 +218,12 @@ test('nombre limpio: recorta a 24, quita controles y usa Anonimo si queda vacio'
       42,
       undefined,
     ];
-    for (const name of names) {
+    for (const [i, name] of names.entries()) {
       const res = await server.post('/api/senda/runs', {
         day: TODAY,
         hero: 'invocador',
         name,
-        actions: ok,
+        actions: [{ t: 3 + i, type: 'retreat' }], // registros distintos: no son duplicados
       });
       assert.equal(res.status, 201, String(name));
     }
@@ -273,7 +274,7 @@ test('ranking ordenado, limitado a 50 y con rank por desempate de antiguedad', a
       day: TODAY,
       hero: 'guardiana',
       name: 'Nuevo2',
-      actions: [{ t: 3, type: 'retreat' }],
+      actions: [{ t: 4, type: 'retreat' }], // otro registro: el mismo seria un duplicado
     });
     assert.equal(again.score, res.score);
     assert.equal(again.rank, 57);
@@ -281,5 +282,127 @@ test('ranking ordenado, limitado a 50 y con rank por desempate de antiguedad', a
     side.close();
     await server.close();
     await rm(folder, { recursive: true, force: true });
+  }
+});
+
+test('un registro repetido devuelve duplicate:true y el ranking conserva una sola fila', async () => {
+  let replays = 0;
+  const server = await open({
+    replay: async (input) => {
+      replays++;
+      return summarize(input);
+    },
+  });
+  try {
+    const actions = [{ t: 3, type: 'retreat' }];
+    const body = { day: TODAY, hero: 'guardiana', name: 'Ana', actions };
+    const first = await server.post('/api/senda/runs', body);
+    assert.equal(first.status, 201);
+    assert.equal(first.duplicate, undefined);
+    // Mismo registro con las claves en otro orden y otro nombre: sigue siendo el mismo.
+    const again = await server.post('/api/senda/runs', {
+      ...body,
+      name: 'Otra',
+      actions: [{ type: 'retreat', t: 3 }],
+    });
+    assert.equal(again.status, 200);
+    assert.equal(again.duplicate, true);
+    assert.equal(again.score, first.score);
+    assert.equal(again.rank, first.rank);
+    assert.equal(replays, 1, 'el duplicado no se simula');
+    const { entries } = await server.get(`/api/senda/ranking?day=${TODAY}&hero=guardiana`);
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].name, 'Ana');
+    // Otro heroe o otro registro si puntuan aparte.
+    const other = await server.post('/api/senda/runs', { ...body, hero: 'invocador' });
+    assert.equal(other.status, 201);
+    const moved = await server.post('/api/senda/runs', {
+      ...body,
+      actions: [{ t: 4, type: 'retreat' }],
+    });
+    assert.equal(moved.status, 201);
+  } finally {
+    await server.close();
+  }
+});
+
+test('el sexto POST dentro de la ventana -> 429, y la ventana vuelve a abrirse', async () => {
+  let clock = DAY;
+  const server = await open({ now: () => clock, rateLimit: 5, rateWindowMs: 60_000 });
+  try {
+    const send = (t) =>
+      server.post('/api/senda/runs', {
+        day: TODAY,
+        hero: 'guardiana',
+        actions: [{ t, type: 'retreat' }],
+      });
+    for (let t = 1; t <= 5; t++) assert.equal((await send(t)).status, 201, 'envio ' + t);
+    const blocked = await send(6);
+    assert.equal(blocked.status, 429);
+    assert.equal(typeof blocked.error, 'string');
+    // Las lecturas no cuentan.
+    assert.equal((await server.get('/api/senda/daily')).status, 200);
+    clock += 60_001;
+    assert.equal((await send(6)).status, 201);
+  } finally {
+    await server.close();
+  }
+});
+
+test('cola de repeticiones llena -> 503 y el resto termina', async () => {
+  const gates = [];
+  const server = await open({
+    maxQueue: 2,
+    replay: (input) => new Promise((resolve) => gates.push(() => resolve(summarize(input)))),
+  });
+  try {
+    const send = (t) =>
+      server.post('/api/senda/runs', {
+        day: TODAY,
+        hero: 'guardiana',
+        actions: [{ t, type: 'retreat' }],
+      });
+    const wait = async (cond) => {
+      for (let i = 0; i < 200 && !cond(); i++) await new Promise((r) => setTimeout(r, 10));
+      assert.ok(cond());
+    };
+    const first = send(1); // en ejecucion
+    await wait(() => gates.length === 1);
+    const queued = [send(2), send(3)]; // en espera
+    await new Promise((r) => setTimeout(r, 100));
+    const full = await send(4);
+    assert.equal(full.status, 503);
+    for (let i = 0; i < 3; i++) {
+      await wait(() => gates.length > i);
+      gates[i]();
+    }
+    const done = await Promise.all([first, ...queued]);
+    assert.deepEqual(
+      done.map((r) => r.status),
+      [201, 201, 201],
+    );
+  } finally {
+    await server.close();
+  }
+});
+
+test('una excepcion inesperada al repetir -> 500 generico y se registra con console.error', async (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
+  const server = await open({
+    replay: async () => {
+      throw new Error('fallo interno con pila');
+    },
+  });
+  try {
+    const res = await server.post('/api/senda/runs', {
+      day: TODAY,
+      hero: 'guardiana',
+      actions: [{ t: 3, type: 'retreat' }],
+    });
+    assert.equal(res.status, 500);
+    assert.ok(!/fallo interno|at /.test(res.error));
+    assert.equal(logged.mock.callCount(), 1);
+  } finally {
+    await server.close();
   }
 });

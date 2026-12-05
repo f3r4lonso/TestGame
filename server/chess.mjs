@@ -102,8 +102,7 @@ function resultOf(board) {
 
 export async function makeChessServer({
   dbPath = resolve(root, 'server/data/chess.sqlite'),
-  now,
-  sendaMaxTicks,
+  senda: sendaOptions = {},
 } = {}) {
   if (dbPath !== ':memory:') await mkdir(dirname(dbPath), { recursive: true });
   const db = new DatabaseSync(dbPath);
@@ -140,8 +139,7 @@ export async function makeChessServer({
     readBody: body,
     reply,
     RequestError,
-    ...(now ? { now } : {}),
-    ...(sendaMaxTicks ? { maxTicks: sendaMaxTicks } : {}),
+    ...sendaOptions,
   });
 
   async function api(req, res, path) {
@@ -279,7 +277,10 @@ export async function makeChessServer({
       }
     }
   });
-  server.on('close', () => db.close());
+  server.on('close', () => {
+    senda.close();
+    db.close();
+  });
   return server;
 }
 
