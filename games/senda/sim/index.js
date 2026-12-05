@@ -1,0 +1,5 @@
+// API pública de la simulación de Senda Eterna.
+export { createRun, tick, applyAction } from './run.js';
+export { generateLoop } from './loop-map.js';
+export { nextFloat, nextInt, seedFrom } from './rng.js';
+export * from './data.js';
