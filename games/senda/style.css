@@ -560,12 +560,44 @@ h3 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center; /* con poco alto se alinea arriba: nada queda fuera del scroll */
   gap: 12px;
   padding: 16px;
   text-align: center;
   background: rgba(32, 23, 68, 0.96);
   overflow-y: auto;
+}
+/* Respaldo para navegadores sin "safe": los márgenes automáticos centran sin recortar. */
+.overlay > :first-child {
+  margin-top: auto;
+}
+.overlay > :last-child {
+  margin-bottom: auto;
+}
+.retreat-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
+}
+.btn[data-pending='true'] {
+  background: var(--mustard);
+  color: #201744;
+}
+.name-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  margin: 6px 0;
+}
+.name-form input[type='text'] {
+  min-width: 0;
+  flex: 1 1 140px;
+  max-width: 220px;
+  padding: 6px 8px;
+  font: inherit;
 }
 .overlay h2 {
   color: var(--mustard);

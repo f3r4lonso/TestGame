@@ -147,6 +147,8 @@ test.describe('Senda Eterna', () => {
     const errors = [];
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     page.on('pageerror', (e) => errors.push(String(e)));
+    // Con nombre guardado el envío es automático (sin él se pide el nombre: ver el test siguiente).
+    await page.addInitScript(() => localStorage.setItem('sma_player_name', 'Tester'));
     await page.goto('/games/senda/');
     const daily = await page.evaluate(() => fetch('/api/senda/daily').then((r) => r.json()));
     await page.getByTestId('start-daily').click();
@@ -206,4 +208,125 @@ test.describe('Senda Eterna', () => {
     await expect(page.getByTestId('result-ranking')).toBeHidden();
     expect(posts).toBe(0);
   });
-});
+
+  test('retirada armada en la hoguera: conserva el 100 % y el registro se repite igual', async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto('/games/senda/?seed=7');
+    await page.getByTestId('hero-guardiana').click();
+    await page.getByTestId('start-free').click();
+    await page.locator('#btn-x2').click();
+    // La vuelta 1 ya empezó: el héroe sale de la hoguera.
+    await page.waitForFunction(() => {
+      const s = window.Senda.run.state;
+      return s.pos > 0 || s.step > 0;
+    });
+    const retreat = page.getByTestId('btn-retreat');
+    await retreat.click();
+    await expect(page.getByTestId('btn-retreat-now')).toContainText('60 %');
+    await expect(page.getByTestId('btn-retreat-camp')).toContainText('100 %');
+    // Armar y cancelar: sigue pendiente de forma visible y reversible.
+    await page.getByTestId('btn-retreat-camp').click();
+    await expect(retreat).toHaveAttribute('data-pending', 'true');
+    await retreat.click();
+    await expect(retreat).not.toHaveAttribute('data-pending', 'true');
+    await retreat.click();
+    await page.getByTestId('btn-retreat-camp').click();
+    await expect(retreat).toHaveAttribute('data-pending', 'true');
+
+    await expect(page.getByTestId('result')).toBeVisible({ timeout: 60_000 });
+    const out = await page.evaluate(async () => {
+      const sim = await import('/games/senda/sim/index.js');
+      const { state, seed, hero, actionLog } = window.Senda.run;
+      const replay = sim.simulate({ seed, hero, actions: actionLog });
+      return {
+        status: state.status,
+        keep: state.keepFraction,
+        atCamp: state.pos === 0 && state.step === 0,
+        log: actionLog.map((a) => a.type),
+        local: sim.finalScore(state).score,
+        replayed: replay.error || replay.score.score,
+      };
+    });
+    expect(out.status).toBe('retreated');
+    expect(out.keep).toBe(1);
+    expect(out.atCamp).toBe(true);
+    expect(out.log.filter((t) => t === 'retreat')).toHaveLength(1);
+    expect(out.replayed).toBe(out.local);
+    expect(errors).toEqual([]);
+  });
+
+  test('sin nombre guardado el día pide el nombre antes de enviar y el ranking lo muestra', async ({
+    page,
+  }, testInfo) => {
+    const errors = [];
+    page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+    page.on('pageerror', (e) => errors.push(String(e)));
+    let posts = 0;
+    await page.route('**/api/senda/runs', (route) => {
+      posts++;
+      return route.continue();
+    });
+    const name = `Marta-${testInfo.project.name}`;
+    await page.goto('/games/senda/');
+    expect(await page.evaluate(() => localStorage.getItem('sma_player_name'))).toBeNull();
+    await page.getByTestId('start-daily').click();
+    await expect(page.getByTestId('board')).toBeVisible();
+    await page.getByTestId('btn-pause').click();
+
+    // Una carta en un sitio válido (distinto por proyecto: así el registro no se repite entre ellos).
+    const offset = testInfo.project.name === 'mobile' ? 1 : 0;
+    const target = await page.evaluate(
+      async ({ offset }) => {
+        const sim = await import('/games/senda/sim/index.js');
+        const { state } = window.Senda.run;
+        const found = [];
+        for (let y = 0; y < sim.GRID_HEIGHT; y++) {
+          for (let x = 0; x < sim.GRID_WIDTH; x++) {
+            const probe = structuredClone(state);
+            if (sim.applyAction(probe, { type: 'place', card: 0, x, y }).ok) found.push({ x, y });
+          }
+        }
+        return found[offset];
+      },
+      { offset },
+    );
+    await page.getByTestId('hand-card').first().click();
+    const box = await page.getByTestId('board').boundingBox();
+    await page.mouse.click(
+      box.x + ((target.x + 0.5) / 21) * box.width,
+      box.y + ((target.y + 0.5) / 12) * box.height,
+    );
+    await expect
+      .poll(() => page.evaluate(() => window.Senda.run.actionLog.some((a) => a.type === 'place')))
+      .toBe(true);
+
+    await page.getByTestId('btn-retreat').click();
+    if (!(await page.getByTestId('result').isVisible())) {
+      await page.getByTestId('btn-retreat-now').click();
+    }
+    await expect(page.getByTestId('result')).toBeVisible();
+    // Aún no se envió nada: el formulario espera el nombre.
+    await expect(page.getByTestId('result-name-form')).toBeVisible();
+    expect(posts).toBe(0);
+    await page.getByTestId('result-name').fill(name);
+    await page.getByTestId('result-send').click();
+    await expect(page.locator('#result-rank-status')).toContainText('Tu puesto');
+    await expect(page.locator('#result-rank-list li.me')).toContainText(name);
+    await expect(page.getByTestId('result-name-form')).toBeHidden();
+    expect(posts).toBe(1);
+    expect(await page.evaluate(() => localStorage.getItem('sma_player_name'))).toBe(name);
+
+    // La puntuación que dice el servidor es la que calcula el cliente con el mismo registro.
+    const local = await page.evaluate(async () => {
+      const sim = await import('/games/senda/sim/index.js');
+      return sim.finalScore(window.Senda.run.state).score;
+    });
+    const statusText = await page.locator('#result-rank-status').textContent();
+    expect(Number(/servidor: (\d+)/.exec(statusText)[1])).toBe(local);
+    expect(errors).toEqual([]);
+  });});

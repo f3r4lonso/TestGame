@@ -31,11 +31,22 @@ export const submitRun = (payload) =>
 export const getRanking = (day, hero) =>
   call(`/ranking?day=${encodeURIComponent(day)}&hero=${encodeURIComponent(hero)}`);
 
+export const NAME_MAX = 24;
+
 // Nombre guardado por games/scores.js (mismo almacenamiento que el resto de juegos).
 export function playerName() {
   try {
     return localStorage.getItem('sma_player_name') || '';
   } catch {
     return '';
+  }
+}
+
+// Guarda el nombre en la misma clave que games/scores.js.
+export function savePlayerName(name) {
+  try {
+    localStorage.setItem('sma_player_name', name);
+  } catch {
+    // Sin almacenamiento: el nombre vale solo para este envío.
   }
 }

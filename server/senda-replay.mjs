@@ -19,6 +19,7 @@ export function summarize(input) {
 export function createWorkerReplay() {
   let worker = null;
   let seq = 0;
+  let closed = false;
   const pending = new Map();
 
   function fail(error) {
@@ -49,6 +50,7 @@ export function createWorkerReplay() {
   return {
     run(input) {
       return new Promise((resolve, reject) => {
+        if (closed) return reject(new Error('El Worker de Senda se cerró.'));
         const id = ++seq;
         pending.set(id, { resolve, reject });
         try {
@@ -60,8 +62,13 @@ export function createWorkerReplay() {
       });
     },
     async close() {
+      closed = true;
       const current = worker;
       worker = null;
+      // Lo pendiente se rechaza antes de terminar: ninguna petición queda colgada.
+      const error = new Error('El Worker de Senda se cerró.');
+      for (const { reject } of pending.values()) reject(error);
+      pending.clear();
       if (current) await current.terminate();
     },
   };

@@ -159,7 +159,14 @@
               >
                 Habilidad
               </button>
-              <button type="button" class="btn danger" data-testid="btn-retreat" id="btn-retreat">
+              <button
+                type="button"
+                class="btn danger"
+                data-testid="btn-retreat"
+                id="btn-retreat"
+                aria-expanded="false"
+                aria-controls="retreat-choice"
+              >
                 Retirarse
               </button>
               <button
@@ -170,6 +177,15 @@
                 aria-controls="side"
               >
                 Equipo
+              </button>
+            </div>
+
+            <div id="retreat-choice" class="retreat-choice" role="group" aria-label="Cómo retirarse" hidden>
+              <button type="button" class="btn danger" data-testid="btn-retreat-now" id="btn-retreat-now">
+                Retirarse ahora (conservas 60 %)
+              </button>
+              <button type="button" class="btn" data-testid="btn-retreat-camp" id="btn-retreat-camp">
+                Retirarse en la hoguera (conservas 100 %)
               </button>
             </div>
 
@@ -209,6 +225,11 @@
         <p id="result-text"></p>
         <div class="ranking" id="result-ranking" data-testid="result-ranking" hidden>
           <h3>Ranking del día</h3>
+          <form id="result-name-form" class="name-form" data-testid="result-name-form" hidden>
+            <label for="result-name">Tu nombre</label>
+            <input id="result-name" data-testid="result-name" type="text" maxlength="24" autocomplete="nickname" />
+            <input type="submit" class="btn" data-testid="result-send" value="Enviar al ranking" />
+          </form>
           <p id="result-rank-status" role="status"></p>
           <ol id="result-rank-list"></ol>
         </div>

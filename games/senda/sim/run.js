@@ -33,7 +33,6 @@ export function createRun({ seed, hero }) {
     bossCounter: 0,
     fight: null,
     status: 'running',
-    log: [],
   };
   initHeroState(state);
   for (const card of STARTING_HAND) addCard(state, card);

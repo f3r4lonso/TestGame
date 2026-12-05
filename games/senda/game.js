@@ -16,7 +16,7 @@ import {
   seedFrom,
   tick,
 } from './sim/index.js';
-import { getDaily, getRanking, playerName, submitRun } from './api.js';
+import { NAME_MAX, getDaily, getRanking, playerName, savePlayerName, submitRun } from './api.js';
 import { ticksForFrame } from './clock.js';
 import { createRenderer, drawCardArt } from './render.js';
 
@@ -68,6 +68,9 @@ const el = {
   x2: $('btn-x2'),
   skill: $('btn-skill'),
   retreat: $('btn-retreat'),
+  retreatChoice: $('retreat-choice'),
+  retreatNow: $('btn-retreat-now'),
+  retreatCamp: $('btn-retreat-camp'),
   side: $('side'),
   btnSide: $('btn-side'),
   overlay: $('overlay'),
@@ -87,7 +90,8 @@ let selectedItem = null; // id del objeto elegido (inventario o equipado)
 let hover = null;
 let validCells = null;
 let chosenHero = 'guardiana';
-let retreatArmed = 0;
+let retreatChoice = false; // el selector de retirada está abierto
+let retreatPending = false; // retirada armada: se aplica al pisar la hoguera
 let toastTimer = 0;
 let retreatTimer = 0;
 let dailyBusy = false; // evita pedir la expedición del día dos veces seguidas
@@ -132,18 +136,38 @@ function act(action) {
   const res = applyAction(state, action);
   if (res.ok) run.actionLog.push({ t, ...action });
   else toast(capital(res.error || 'acción no permitida'));
-  disarmRetreat();
+  closeRetreatChoice();
   if (state.status !== 'running') endRun();
   return res;
 }
 
-function disarmRetreat() {
+function closeRetreatChoice() {
   clearTimeout(retreatTimer);
-  retreatArmed = 0;
-  delete el.retreat.dataset.confirm;
-  el.retreat.textContent = 'Retirarse';
+  retreatChoice = false;
+  el.retreatChoice.hidden = true;
+  el.retreat.setAttribute('aria-expanded', 'false');
 }
 
+function renderRetreatButton() {
+  if (retreatPending) {
+    el.retreat.dataset.pending = 'true';
+    el.retreat.textContent = 'Retirada en la hoguera… (cancelar)';
+  } else {
+    delete el.retreat.dataset.pending;
+    el.retreat.textContent = 'Retirarse';
+  }
+}
+
+function cancelPendingRetreat() {
+  retreatPending = false;
+  renderRetreatButton();
+}
+
+// Cierra el selector y cancela la retirada armada (al empezar o acabar una partida).
+function resetRetreat() {
+  closeRetreatChoice();
+  cancelPendingRetreat();
+}
 // ---------- Detalle (carta u objeto) ----------
 
 function showDetail(nodes) {
@@ -488,7 +512,15 @@ function frame(ts) {
   const state = run.state;
   const r = ticksForFrame(dt, speed, carry);
   carry = r.carryMs;
-  for (let i = 0; i < r.ticks && state.status === 'running'; i++) tick(state);
+  for (let i = 0; i < r.ticks && state.status === 'running'; i++) {
+    // Retirada armada: se aplica ANTES del tick en que el héroe está en la hoguera, así que ni ×2
+    // ni varios ticks por fotograma pueden saltársela. Con combate activo (jefe) sigue pendiente.
+    if (retreatPending && state.pos === 0 && state.step === 0 && !state.fight) {
+      cancelPendingRetreat();
+      if (act({ type: 'retreat' }).ok) break;
+    }
+    tick(state);
+  }
   if (state.status !== 'running') {
     endRun();
     return;
@@ -560,7 +592,7 @@ function startRun({ daily, day = null, online = false, dailySeed }) {
   selectedItem = null;
   clearHandSelection();
   Object.assign(shown, { hand: '', inv: '', equip: '', fightTick: -1 });
-  disarmRetreat();
+  resetRetreat();
   setText(el.toast, '');
   el.overlay.hidden = true;
   el.start.hidden = true;
@@ -580,6 +612,7 @@ function endRun() {
   if (!run || run.finished) return;
   run.finished = true;
   cancelAnimationFrame(rafId);
+  resetRetreat();
   const state = run.state;
   const result = finalScore(state);
   renderer.draw(state, { now: performance.now() });
@@ -597,10 +630,14 @@ function endRun() {
   }
   const box = $('result-ranking');
   box.hidden = true;
+  $('result-name-form').hidden = true;
   if (run.daily && !run.debug) {
     box.hidden = false;
-    if (run.online) submitAndShow(run);
-    else {
+    if (run.online) {
+      // Con nombre guardado se envía sola; si no, se pide antes: así nadie queda como "Anonimo".
+      if (playerName()) submitAndShow(run, playerName());
+      else showNameForm(run);
+    } else {
       setText($('result-rank-status'), 'Ranking no disponible');
       $('result-rank-list').replaceChildren();
     }
@@ -626,7 +663,43 @@ function renderRanking(list, entries, ownRank) {
   list.replaceChildren(...rows);
 }
 
-async function submitAndShow(finished) {
+// Formulario de nombre del ranking. Es un <form> con input submit (no <button>) porque
+// Scores.showResult inserta su caja antes del primer <button> del diálogo, que debe ser hijo directo.
+function showNameForm(finished) {
+  const form = $('result-name-form');
+  const input = $('result-name');
+  input.value = playerName();
+  form.hidden = false;
+  setText($('result-rank-status'), 'Escribe tu nombre para entrar en el ranking.');
+  $('result-rank-list').replaceChildren();
+  finished.submitted = false;
+}
+
+$('result-name-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const finished = run;
+  if (!finished || !finished.finished || finished.submitted || !finished.online) return;
+  const name = $('result-name').value.trim().slice(0, NAME_MAX);
+  if (!name) {
+    setText($('result-rank-status'), 'Escribe un nombre antes de enviar.');
+    return;
+  }
+  savePlayerName(name);
+  $('result-name-form').hidden = true;
+  submitAndShow(finished, name);
+});
+
+// Si el jugador guardó su nombre en la caja de puntuaciones local, se aprovecha en el formulario.
+function reuseSavedName() {
+  const input = $('result-name');
+  if (!$('result-name-form').hidden && !input.value) input.value = playerName();
+}
+el.overlay.addEventListener('click', reuseSavedName);
+el.overlay.addEventListener('keydown', (e) => e.key === 'Enter' && reuseSavedName());
+
+async function submitAndShow(finished, name) {
+  if (finished.submitted) return;
+  finished.submitted = true;
   const status = $('result-rank-status');
   const list = $('result-rank-list');
   list.replaceChildren();
@@ -635,7 +708,7 @@ async function submitAndShow(finished) {
     const sent = await submitRun({
       day: finished.day,
       hero: finished.hero,
-      name: playerName(),
+      name,
       actions: finished.actionLog,
     });
     const { entries } = await getRanking(finished.day, finished.hero);
@@ -652,6 +725,7 @@ async function submitAndShow(finished) {
     if (run === finished) {
       list.replaceChildren();
       setText(status, 'Ranking no disponible');
+      showNameForm(finished); // permite reintentar; el servidor ignora los duplicados
     }
   }
 }
@@ -749,18 +823,24 @@ el.skill.addEventListener('click', () => {
 el.retreat.addEventListener('click', () => {
   if (!run || run.state.status !== 'running') return;
   const state = run.state;
-  const atCamp = state.pos === 0 && state.step === 0;
-  // Fuera de la hoguera se pierde el 40 %: pide un segundo toque. En combate la simulación lo rechaza.
-  if (!atCamp && !state.fight && !retreatArmed) {
-    retreatArmed = 1;
-    el.retreat.dataset.confirm = 'true';
-    el.retreat.textContent = '¿Seguro? Pierdes 40 %';
-    retreatTimer = setTimeout(() => {
-      if (retreatArmed) disarmRetreat();
-    }, 4000);
-    return;
-  }
-  act({ type: 'retreat' });
+  if (retreatPending) return cancelPendingRetreat();
+  // En la hoguera (100 %) o en combate (la simulación lo rechaza y avisa) no hay nada que elegir.
+  if ((state.pos === 0 && state.step === 0) || state.fight) return void act({ type: 'retreat' });
+  // Fuera de la hoguera se elige. Un segundo toque sobre el botón equivale a "ahora".
+  if (retreatChoice) return void act({ type: 'retreat' });
+  retreatChoice = true;
+  el.retreatChoice.hidden = false;
+  el.retreat.setAttribute('aria-expanded', 'true');
+  retreatTimer = setTimeout(closeRetreatChoice, 8000);
+});
+el.retreatNow.addEventListener('click', () => {
+  if (run && run.state.status === 'running') act({ type: 'retreat' });
+});
+el.retreatCamp.addEventListener('click', () => {
+  if (!run || run.state.status !== 'running') return;
+  closeRetreatChoice();
+  retreatPending = true;
+  renderRetreatButton();
 });
 el.btnEquip.addEventListener('click', equipSelected);
 el.btnSide.addEventListener('click', () => {
@@ -801,6 +881,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === '2') setSpeed(2);
   else if (e.key === 'q' || e.key === 'Q') el.skill.click();
   else if (e.key === 'Escape') {
+    closeRetreatChoice();
     clearHandSelection();
     selectedItem = null;
     defaultDetail();

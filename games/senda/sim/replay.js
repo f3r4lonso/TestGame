@@ -6,7 +6,7 @@ import { HEROES } from './data.js';
 import { finalScore } from './items.js';
 
 export const MAX_TICKS = 54000; // 90 minutos
-const MAX_ACTIONS = 20000;
+export const MAX_ACTIONS = 5000; // el servidor usa el mismo límite
 const TYPES = new Set(['place', 'equip', 'skill', 'retreat']);
 
 const isObject = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);

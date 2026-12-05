@@ -6,10 +6,9 @@
 // cola acotada, para que una partida larga no bloquee al resto del servidor.
 import { createHash } from 'node:crypto';
 import { HEROES, seedFrom } from '../games/senda/sim/index.js';
-import { MAX_TICKS } from '../games/senda/sim/replay.js';
+import { MAX_ACTIONS, MAX_TICKS } from '../games/senda/sim/replay.js';
 import { createWorkerReplay } from './senda-replay.mjs';
 
-const MAX_ACTIONS = 5000;
 const BODY_LIMIT = 64 * 1024;
 const NAME_MAX = 24;
 const TOP = 50;
@@ -27,17 +26,8 @@ export function cleanName(value) {
   return name.trim() || 'Anonimo';
 }
 
-// JSON con las claves ordenadas: el mismo registro da el mismo hash aunque cambie el orden.
-function canonical(value) {
-  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
-  if (value && typeof value === 'object') {
-    return `{${Object.keys(value)
-      .sort()
-      .map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`)
-      .join(',')}}`;
-  }
-  return JSON.stringify(value) ?? 'null';
-}
+// Únicos campos que puede llevar una acción; el hash se calcula en este orden fijo.
+const ACTION_FIELDS = ['t', 'type', 'card', 'x', 'y', 'item'];
 
 export function createSenda(
   db,
@@ -112,6 +102,7 @@ export function createSenda(
   const run = replay ?? ((input) => worker.run(input));
   const waiting = [];
   let busy = false;
+  let closed = false;
   function pump() {
     if (busy || waiting.length === 0) return;
     busy = true;
@@ -162,12 +153,24 @@ export function createSenda(
       if (!Array.isArray(data.actions) || data.actions.length > MAX_ACTIONS) {
         throw new RequestError(400, 'Registro de acciones inválido.');
       }
-      let hash;
-      try {
-        hash = createHash('sha256').update(canonical(data.actions)).digest('hex');
-      } catch {
-        throw new RequestError(400, 'Registro de acciones inválido.');
-      }
+      // Solo campos conocidos y valores simples: un campo de más no puede crear filas nuevas.
+      const normalized = data.actions.map((a) => {
+        if (!a || typeof a !== 'object' || Array.isArray(a)) {
+          throw new RequestError(400, 'Registro de acciones inválido.');
+        }
+        if (Object.keys(a).some((k) => !ACTION_FIELDS.includes(k))) {
+          throw new RequestError(400, 'Las acciones tienen campos desconocidos.');
+        }
+        return ACTION_FIELDS.map((k) => {
+          const v = a[k];
+          if (v === undefined) return null;
+          if (typeof v !== 'number' && typeof v !== 'string') {
+            throw new RequestError(400, 'Registro de acciones inválido.');
+          }
+          return v;
+        });
+      });
+      const hash = createHash('sha256').update(JSON.stringify(normalized)).digest('hex');
       // Duplicado: se responde con la fila existente sin gastar CPU en simular.
       const duplicate = (row) =>
         reply(res, 200, {
@@ -191,6 +194,7 @@ export function createSenda(
         console.error(error);
         throw new RequestError(500, 'No se pudo comprobar la partida.');
       }
+      if (closed) throw new RequestError(503, 'El servidor se está cerrando.');
       if (result.error) throw new RequestError(422, result.error);
       const { status, tick, lap, score } = result;
       // Si se agota el tiempo, simulate la da por perdida en el tick limite: no estaba terminada.
@@ -228,6 +232,11 @@ export function createSenda(
       'Ruta de Senda no encontrada.',
     );
   }
-  handleSenda.close = () => worker?.close();
+  handleSenda.close = () => {
+    closed = true;
+    // Lo que espera en la cola no llega a ejecutarse: se rechaza igual que lo que ya corre.
+    for (const { reject } of waiting.splice(0)) reject(new Error('Servidor cerrado.'));
+    return worker?.close();
+  };
   return handleSenda;
 }

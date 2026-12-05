@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { DatabaseSync } from 'node:sqlite';
 import { makeChessServer } from './chess.mjs';
-import { summarize } from './senda-replay.mjs';
+import { createWorkerReplay, summarize } from './senda-replay.mjs';
 import {
   GRID_HEIGHT,
   GRID_WIDTH,
@@ -406,4 +406,41 @@ test('una excepcion inesperada al repetir -> 500 generico y se registra con cons
   } finally {
     await server.close();
   }
+});
+
+test('un campo desconocido en una accion -> 400 y no crea filas nuevas', async () => {
+  const server = await open({ replay: async (input) => summarize(input) });
+  try {
+    const body = { day: TODAY, hero: 'guardiana', name: 'Ana' };
+    const ok = await server.post('/api/senda/runs', { ...body, actions: [{ t: 3, type: 'retreat' }] });
+    assert.equal(ok.status, 201);
+    for (const junk of [{ junk: 1 }, { extra: 'x' }, { card: { a: 1 } }]) {
+      const bad = await server.post('/api/senda/runs', {
+        ...body,
+        actions: [{ t: 3, type: 'retreat', ...junk }],
+      });
+      assert.equal(bad.status, 400);
+      assert.equal(typeof bad.error, 'string');
+    }
+    const again = await server.post('/api/senda/runs', { ...body, actions: [{ t: 3, type: 'retreat' }] });
+    assert.equal(again.status, 200);
+    assert.equal(again.duplicate, true);
+    const { entries } = await server.get(`/api/senda/ranking?day=${TODAY}&hero=guardiana`);
+    assert.equal(entries.length, 1);
+  } finally {
+    await server.close();
+  }
+});
+
+test('cerrar el worker rechaza lo pendiente y no acepta mas trabajo', async () => {
+  const worker = createWorkerReplay();
+  const seed = seedFrom('senda:' + TODAY);
+  const first = worker.run({ seed, hero: 'guardiana', actions: [] }); // partida larga en curso
+  const settled = first.then(
+    () => 'ok',
+    () => 'rechazada',
+  );
+  await worker.close();
+  assert.equal(await settled, 'rechazada');
+  await assert.rejects(worker.run({ seed, hero: 'guardiana', actions: [] }));
 });
