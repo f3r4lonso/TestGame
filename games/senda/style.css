@@ -1,0 +1,558 @@
+/* Senda Eterna: mismos tinta, crema y mostaza del salón (docs/art/senda-eterna.md). */
+@font-face {
+  font-family: Bungee;
+  src: url('../portal/assets/fonts/bungee-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Familjen Grotesk';
+  src: url('../portal/assets/fonts/familjen-grotesk-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --ink: #201744;
+  --carpet: #33246b;
+  --cream: #fff1d2;
+  --mustard: #f7c23c;
+  --tomato: #e9472f;
+  --white: #fff;
+  --good: #2f8a5a;
+  --bad: #b3261e;
+  --text: #fff1d2;
+  --text-muted: #f7c23c;
+  --accent: #f7c23c;
+  --border: #7d768c;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--cream);
+  font-family: 'Familjen Grotesk', system-ui, sans-serif;
+  font-weight: 500;
+  font-size: 16px;
+}
+[hidden] {
+  display: none !important;
+}
+h1,
+h2,
+h3 {
+  font-family: Bungee, 'Familjen Grotesk', sans-serif;
+  font-weight: 400;
+  margin: 0;
+}
+h3 {
+  color: var(--mustard);
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+#app {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 8px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.topbar h1 {
+  font-size: 1.2rem;
+  color: var(--mustard);
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--cream);
+  text-decoration: none;
+  border: 2px solid var(--cream);
+  border-radius: 8px;
+}
+
+:focus-visible {
+  outline: 4px solid var(--white);
+  box-shadow: 0 0 0 8px var(--ink);
+}
+
+/* Botones */
+.btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 0 3px 0 var(--ink);
+  cursor: pointer;
+}
+.btn[aria-pressed='true'] {
+  background: var(--mustard);
+}
+.btn.danger {
+  background: var(--tomato);
+  color: var(--white);
+}
+.btn.danger[data-confirm='true'] {
+  background: var(--white);
+  color: var(--bad);
+  outline: 3px solid var(--tomato);
+}
+.btn[aria-disabled='true'],
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.btn.big {
+  min-height: 56px;
+  padding: 0 22px;
+  font-size: 1.1rem;
+}
+.btn.alt {
+  background: var(--mustard);
+}
+
+/* Inicio */
+.screen {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  padding: 16px 4px;
+  text-align: center;
+}
+.screen h2 {
+  font-size: 1.4rem;
+  color: var(--mustard);
+}
+.heroes {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  width: min(100%, 640px);
+}
+.hero-card {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  text-align: left;
+  font: inherit;
+  color: var(--cream);
+  background: var(--carpet);
+  border: 3px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.hero-card[aria-pressed='true'] {
+  border-color: var(--mustard);
+  box-shadow:
+    0 0 0 3px var(--ink),
+    0 0 0 6px var(--mustard);
+}
+.hero-name {
+  font-family: Bungee, sans-serif;
+  color: var(--mustard);
+  font-size: 1.2rem;
+}
+.hero-skill {
+  font-weight: 700;
+}
+.start-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+.hint {
+  max-width: 560px;
+  margin: 0;
+  color: var(--cream);
+  opacity: 0.9;
+}
+
+/* Barra superior de la partida */
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  min-height: 32px;
+  background: var(--ink);
+  border: 2px solid var(--carpet);
+  border-radius: 8px;
+  color: var(--cream);
+}
+.chip b {
+  color: var(--mustard);
+  font-family: Bungee, sans-serif;
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+.meter {
+  display: inline-block;
+  width: 84px;
+  height: 12px;
+  background: var(--ink);
+  border: 2px solid var(--cream);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--mustard);
+}
+.hpmeter i {
+  background: var(--tomato);
+}
+
+/* Disposición: escritorio con panel a la derecha, móvil en columna */
+.layout {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.stage {
+  position: relative;
+  width: max-content;
+  max-width: 100%;
+  border: 3px solid var(--carpet);
+  border-radius: 8px;
+  overflow: hidden;
+  line-height: 0;
+  touch-action: manipulation;
+}
+#board {
+  display: block;
+  cursor: pointer;
+}
+.fight {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: min(210px, 52%);
+  padding: 6px;
+  background: rgba(32, 23, 68, 0.94);
+  border: 2px solid var(--mustard);
+  border-radius: 8px;
+  line-height: 1.25;
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+.fight h4 {
+  margin: 0 0 4px;
+  font-family: Bungee, sans-serif;
+  font-weight: 400;
+  font-size: 0.75rem;
+  color: var(--mustard);
+}
+.frow {
+  display: grid;
+  grid-template-columns: 1fr 64px;
+  gap: 6px;
+  align-items: center;
+  margin-top: 2px;
+}
+.frow .fname {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.frow .fname.elite {
+  color: var(--mustard);
+}
+.fbar {
+  height: 8px;
+  background: var(--ink);
+  border: 1px solid var(--cream);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.fbar i {
+  display: block;
+  height: 100%;
+  background: var(--tomato);
+}
+.fbar.ally i {
+  background: #8fe3ee;
+}
+.fbar.hero i {
+  background: var(--mustard);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.controls .btn.skill {
+  min-width: 120px;
+}
+.controls .side-toggle {
+  display: none;
+}
+
+.toast {
+  min-height: 1.4em;
+  margin: 6px 0 0;
+  color: var(--mustard);
+  font-weight: 700;
+}
+.detail {
+  min-height: 3.2em;
+  margin: 4px 0 8px;
+  padding: 8px 10px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+.detail b {
+  font-weight: 700;
+}
+.up {
+  color: var(--good);
+  font-weight: 700;
+}
+.down {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+/* Mano */
+.hand-wrap {
+  padding: 8px;
+  background: var(--carpet);
+  border-radius: 8px;
+}
+.hand {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 4px 2px 8px;
+  overflow-x: auto;
+  min-height: 112px;
+}
+.hand:empty::before {
+  content: 'Sin cartas: derrota enemigos para ganarlas.';
+  align-self: center;
+  color: var(--cream);
+}
+.card {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  flex: 0 0 auto;
+  width: 72px;
+  min-height: 100px;
+  padding: 4px;
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.1;
+  color: var(--ink);
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  cursor: pointer;
+}
+.card[data-kind='camino'] {
+  border-color: #a8812f;
+  border-radius: 0;
+}
+.card[data-kind='paisaje'] {
+  border-color: #2f8a5a;
+  border-radius: 12px;
+}
+.card[data-kind='especial'] {
+  border-color: #8a4fc2;
+  clip-path: polygon(
+    8px 0,
+    calc(100% - 8px) 0,
+    100% 8px,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    8px 100%,
+    0 calc(100% - 8px),
+    0 8px
+  );
+}
+.card[aria-pressed='true'] {
+  background: var(--mustard);
+  transform: translateY(-4px);
+}
+.card canvas {
+  display: block;
+}
+.card .cname {
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Panel lateral */
+.side {
+  display: none;
+  gap: 8px;
+  padding: 10px;
+  background: var(--carpet);
+  border-radius: 8px;
+  align-content: start;
+}
+.side.open {
+  display: grid;
+}
+.count {
+  color: var(--cream);
+  font-family: 'Familjen Grotesk', sans-serif;
+}
+.equip {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.slot {
+  min-height: 44px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: left;
+  color: var(--cream);
+  background: var(--ink);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.slot .sl {
+  display: block;
+  color: var(--mustard);
+  font-size: 0.7rem;
+}
+.slot.empty {
+  border-style: dashed;
+  color: var(--border);
+}
+.slot[aria-pressed='true'] {
+  border-color: var(--mustard);
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2px 12px;
+  margin: 0;
+  font-size: 0.9rem;
+}
+.stats div {
+  display: flex;
+  justify-content: space-between;
+}
+.stats dt {
+  color: var(--mustard);
+}
+.stats dd {
+  margin: 0;
+}
+.inventory {
+  display: grid;
+  grid-template-columns: repeat(4, 44px);
+  gap: 6px;
+  justify-content: start;
+}
+.inv {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: 0.7rem;
+  line-height: 1.05;
+  color: var(--cream);
+  background: var(--ink);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.inv[aria-pressed='true'] {
+  border-color: var(--mustard);
+  box-shadow: 0 0 0 2px var(--mustard);
+}
+.inv.empty {
+  background: var(--carpet);
+  border-style: dashed;
+  cursor: default;
+}
+
+/* Resultado */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  text-align: center;
+  background: rgba(32, 23, 68, 0.96);
+  overflow-y: auto;
+}
+.overlay h2 {
+  color: var(--mustard);
+  font-size: 1.5rem;
+}
+.overlay p {
+  margin: 0;
+  max-width: 460px;
+}
+
+@media (min-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 260px;
+  }
+  .side {
+    display: grid;
+  }
+}
+
+@media (max-width: 899px) {
+  .controls .side-toggle {
+    display: inline-block;
+  }
+  .controls .btn {
+    flex: 1 1 auto;
+  }
+  .hand-wrap {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+  }
+  .stage {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

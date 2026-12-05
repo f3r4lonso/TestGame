@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Senda Eterna</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <header class="topbar">
+        <a class="back" href="../../" target="_top">&larr; Salón</a>
+        <h1>Senda Eterna</h1>
+      </header>
+
+      <!-- Pantalla de inicio -->
+      <section id="start" class="screen" aria-labelledby="start-title">
+        <h2 id="start-title">Elige tu héroe</h2>
+        <div class="heroes" role="group" aria-label="Héroe">
+          <button
+            type="button"
+            class="hero-card"
+            data-testid="hero-guardiana"
+            data-hero="guardiana"
+            aria-pressed="true"
+          >
+            <span class="hero-name">Guardiana</span>
+            <span class="hero-text">Firmeza: cada golpe recibido da +1 armadura (máx. 10).</span>
+            <span class="hero-skill">Contragolpe: gasta la Firmeza y devuelve daño × cargas.</span>
+          </button>
+          <button
+            type="button"
+            class="hero-card"
+            data-testid="hero-invocador"
+            data-hero="invocador"
+            aria-pressed="false"
+          >
+            <span class="hero-name">Invocador</span>
+            <span class="hero-text"
+              >Cada 3 enemigos derrotados levanta un Espíritu aliado (máx. 3).</span
+            >
+            <span class="hero-skill"
+              >Ofrenda: sacrifica los Espíritus y cura 15 % por cada uno.</span
+            >
+          </button>
+        </div>
+        <div class="start-actions">
+          <button type="button" class="btn big" data-testid="start-free" id="start-free">
+            Expedición libre
+          </button>
+          <button type="button" class="btn big alt" data-testid="start-daily" id="start-daily">
+            Expedición del día
+          </button>
+        </div>
+        <p class="hint" id="start-best"></p>
+        <p class="hint">
+          Coloca cartas en el camino y junto a él. Tú no peleas: el héroe recorre el bucle y lucha
+          solo. Derrota al Cosechador cuando aparezca, o retírate a tiempo.
+        </p>
+      </section>
+
+      <!-- Partida -->
+      <section id="play" hidden>
+        <div class="hud" aria-live="off">
+          <span class="chip"><b>Vuelta</b> <span id="hud-lap">1</span></span>
+          <span class="chip"><b>Día</b> <span id="hud-day">1</span></span>
+          <span class="chip boss" title="Losetas colocadas para invocar al jefe">
+            <b>Jefe</b>
+            <span
+              class="meter"
+              role="progressbar"
+              aria-label="Contador del jefe"
+              aria-valuemin="0"
+              aria-valuemax="40"
+              id="hud-boss-meter"
+              ><i id="hud-boss-bar"></i
+            ></span>
+            <span id="hud-boss">0/40</span>
+          </span>
+          <span class="chip"><b>Recursos</b> <span id="hud-res">0</span></span>
+          <span class="chip hp">
+            <b>Vida</b>
+            <span
+              class="meter hpmeter"
+              role="progressbar"
+              aria-label="Vida del héroe"
+              aria-valuemin="0"
+              id="hud-hp-meter"
+              ><i id="hud-hp-bar"></i
+            ></span>
+            <span id="hud-hp">0/0</span>
+          </span>
+        </div>
+
+        <div class="layout">
+          <div class="main">
+            <div class="stage" id="stage">
+              <canvas
+                id="board"
+                data-testid="board"
+                role="img"
+                aria-label="Mapa del bucle: camino, losetas, héroe y enemigos"
+              ></canvas>
+              <div id="fight" class="fight" hidden aria-live="off"></div>
+            </div>
+
+            <div class="controls">
+              <button
+                type="button"
+                class="btn"
+                data-testid="btn-pause"
+                id="btn-pause"
+                aria-pressed="false"
+              >
+                Pausa
+              </button>
+              <button type="button" class="btn" id="btn-x1" aria-pressed="true">×1</button>
+              <button type="button" class="btn" id="btn-x2" aria-pressed="false">×2</button>
+              <button
+                type="button"
+                class="btn skill"
+                data-testid="btn-skill"
+                id="btn-skill"
+                aria-disabled="true"
+              >
+                Habilidad
+              </button>
+              <button type="button" class="btn danger" data-testid="btn-retreat" id="btn-retreat">
+                Retirarse
+              </button>
+              <button
+                type="button"
+                class="btn side-toggle"
+                id="btn-side"
+                aria-expanded="false"
+                aria-controls="side"
+              >
+                Equipo
+              </button>
+            </div>
+
+            <p id="toast" class="toast" role="status" aria-live="polite"></p>
+            <div id="detail" class="detail" aria-live="polite">
+              Toca una carta o un objeto para ver su efecto.
+            </div>
+
+            <div class="hand-wrap">
+              <h3>Mano</h3>
+              <div id="hand" class="hand" role="list" aria-label="Cartas en mano"></div>
+            </div>
+          </div>
+
+          <aside id="side" class="side" aria-label="Equipo e inventario">
+            <h3>Equipo</h3>
+            <div id="equip" class="equip"></div>
+            <dl id="stats" class="stats"></dl>
+            <h3>Inventario <span id="inv-count" class="count"></span></h3>
+            <div id="inventory" class="inventory"></div>
+            <button type="button" class="btn" id="btn-equip" disabled>Equipar</button>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Resultado -->
+      <div
+        id="overlay"
+        class="overlay"
+        data-testid="result"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="result-title"
+        hidden
+      >
+        <h2 id="result-title"></h2>
+        <p id="result-text"></p>
+        <button type="button" class="btn big" id="btn-again">Otra expedición</button>
+      </div>
+    </main>
+
+    <script src="../scores.js"></script>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>
