@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRun, tick } from '../../games/senda/sim/index.js';
-import { addEnemy, makeEnemy, enemiesAt, spawnDaily } from '../../games/senda/sim/cards.js';
+import { addEnemy, makeEnemy, enemiesAt, spawnDaily, invalidateDerived } from '../../games/senda/sim/cards.js';
 import { startFight, heroAttacks, onKill } from '../../games/senda/sim/combat.js';
 
 function nuevo(seed = 7, hero = 'guardiana') {
@@ -180,7 +180,7 @@ test('la Campana junta a los enemigos a 2 casillas y dobla el botín', () => {
   const s = nuevo();
   const p = s.map.path;
   const k = 10;
-  s.board[p[k].x + ',' + p[k].y] = { card: 'campana', x: p[k].x, y: p[k].y, placedDay: 1 };
+  s.board[p[k].x + ',' + p[k].y] = { card: 'campana', x: p[k].x, y: p[k].y, placedDay: 1 }; invalidateDerived(s);
   addEnemy(s, k + 2, makeEnemy(s, 'esqueleto'));
   addEnemy(s, k - 2, makeEnemy(s, 'esqueleto'));
   addEnemy(s, k + 3, makeEnemy(s, 'esqueleto'));
@@ -230,7 +230,7 @@ test('el Faro reduce el daño de los enemigos cercanos', () => {
       const y = p.y + dy;
       if ((dx || dy) && !ps.has(x + ',' + y)) sitio = { x, y };
     }
-  s.board[sitio.x + ',' + sitio.y] = { card: 'faro', x: sitio.x, y: sitio.y, placedDay: 1 };
+  s.board[sitio.x + ',' + sitio.y] = { card: 'faro', x: sitio.x, y: sitio.y, placedDay: 1 }; invalidateDerived(s);
   const f = pelea(s, ['espectro']);
   assert.ok(f.enemies[0].flags.dmgMult < 1);
 });
@@ -251,7 +251,7 @@ test('spawnDaily de la Charca junto a un Lago aparece ~45 %', () => {
   const p = s.map.path;
   const ps = new Set(p.map((c) => c.x + ',' + c.y));
   const k = 8;
-  s.board[p[k].x + ',' + p[k].y] = { card: 'charca', x: p[k].x, y: p[k].y, placedDay: 1 };
+  s.board[p[k].x + ',' + p[k].y] = { card: 'charca', x: p[k].x, y: p[k].y, placedDay: 1 }; invalidateDerived(s);
   let lago = null;
   for (let dx = -1; dx <= 1 && !lago; dx++)
     for (let dy = -1; dy <= 1 && !lago; dy++) {
@@ -259,7 +259,7 @@ test('spawnDaily de la Charca junto a un Lago aparece ~45 %', () => {
       const y = p[k].y + dy;
       if ((dx || dy) && !ps.has(x + ',' + y)) lago = { x, y };
     }
-  s.board[lago.x + ',' + lago.y] = { card: 'lago', x: lago.x, y: lago.y, placedDay: 1 };
+  s.board[lago.x + ',' + lago.y] = { card: 'lago', x: lago.x, y: lago.y, placedDay: 1 }; invalidateDerived(s);
   s.day = 2;
   let n = 0;
   for (let i = 0; i < 3000; i++) {

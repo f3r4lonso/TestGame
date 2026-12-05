@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRun, tick, applyAction, heroStats } from '../../games/senda/sim/index.js';
-import { addEnemy, makeEnemy } from '../../games/senda/sim/cards.js';
+import { addEnemy, makeEnemy, invalidateDerived } from '../../games/senda/sim/cards.js';
 import { startFight, onKill } from '../../games/senda/sim/combat.js';
 import { onEnemyKilled } from '../../games/senda/sim/heroes.js';
 
@@ -157,7 +157,7 @@ test('cada Lago cura su regeneración al empezar una vuelta', () => {
     const s = nuevo();
     if (conLago) {
       const p = sitioJuntoAlCamino(s, 3);
-      s.board[p.x + ',' + p.y] = { card: 'lago', x: p.x, y: p.y, placedDay: 1 };
+      s.board[p.x + ',' + p.y] = { card: 'lago', x: p.x, y: p.y, placedDay: 1 }; invalidateDerived(s);
     }
     s.lap = 2; // al cruzar la hoguera pasa a 3: regen = 0,01 × 3 = 3 %
     s.hero.hp = 50;
@@ -187,7 +187,7 @@ test('el Faro reduce de verdad el daño que recibe el héroe', () => {
     const s = nuevo();
     if (conFaro) {
       const p = sitioJuntoAlCamino(s, 5);
-      s.board[p.x + ',' + p.y] = { card: 'faro', x: p.x, y: p.y, placedDay: 1 };
+      s.board[p.x + ',' + p.y] = { card: 'faro', x: p.x, y: p.y, placedDay: 1 }; invalidateDerived(s);
     }
     pelea(s, ['espectro']);
     const hp0 = s.hero.hp;

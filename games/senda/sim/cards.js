@@ -152,7 +152,8 @@ function murallas(state) {
 // en una WeakMap, para que el estado siga siendo JSON plano y no cambie ningún resultado:
 // son una copia memorizada de un cálculo puro. Se invalidan al colocar/destruir una loseta
 // (`placeCard`) o con `invalidateDerived`; si `state.board` cambia de objeto (clon, carga)
-// se recalculan solos. El orden de recorrido es el del tablero, igual que sin caché.
+// se recalculan solos. IMPORTANTE: mutar `state.board` fuera de `placeCard` exige llamar a
+// `invalidateDerived(state)` justo después. El orden de recorrido es el del tablero, igual que sin caché.
 const derivedCache = new WeakMap();
 
 export function invalidateDerived(state) {
