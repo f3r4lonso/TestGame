@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "node server/chess.mjs",
-    "test": "node --test server/chess.test.mjs dashboard/dashboard.test.mjs tests/portal/*.test.mjs tests/senda/*.test.mjs",
+    "test": "node --test server/chess.test.mjs server/senda.test.mjs dashboard/dashboard.test.mjs tests/portal/*.test.mjs tests/senda/*.test.mjs",
     "pokedex:build": "node games/portal/tools/build-pokedex.mjs",
     "dashboard": "node dashboard/server.mjs",
     "dashboard:demo": "node dashboard/dev-fake.mjs",

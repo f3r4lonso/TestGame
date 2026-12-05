@@ -51,12 +51,46 @@
           <button type="button" class="btn big alt" data-testid="start-daily" id="start-daily">
             Expedición del día
           </button>
+          <button type="button" class="btn big alt" data-testid="start-ranking" id="start-ranking">
+            Ranking del día
+          </button>
         </div>
+        <p class="hint" id="start-daily-status" role="status"></p>
         <p class="hint" id="start-best"></p>
         <p class="hint">
           Coloca cartas en el camino y junto a él. Tú no peleas: el héroe recorre el bucle y lucha
           solo. Derrota al Cosechador cuando aparezca, o retírate a tiempo.
         </p>
+      </section>
+
+      <!-- Ranking del día (desde el inicio) -->
+      <section id="ranking-screen" class="screen" aria-labelledby="ranking-title" hidden>
+        <h2 id="ranking-title">Ranking del día</h2>
+        <div class="ranking-tabs">
+          <button
+            type="button"
+            class="btn"
+            id="rk-guardiana"
+            data-hero="guardiana"
+            aria-pressed="true"
+          >
+            Guardiana
+          </button>
+          <button
+            type="button"
+            class="btn"
+            id="rk-invocador"
+            data-hero="invocador"
+            aria-pressed="false"
+          >
+            Invocador
+          </button>
+        </div>
+        <div class="ranking" id="ranking-view" data-testid="ranking-view">
+          <p id="ranking-status" role="status"></p>
+          <ol id="ranking-list"></ol>
+        </div>
+        <button type="button" class="btn big" id="ranking-back">Volver</button>
       </section>
 
       <!-- Partida -->
@@ -146,7 +180,7 @@
 
             <div class="hand-wrap">
               <h3>Mano</h3>
-              <div id="hand" class="hand" role="list" aria-label="Cartas en mano"></div>
+              <div id="hand" class="hand" role="group" aria-label="Cartas en mano"></div>
             </div>
           </div>
 
@@ -173,6 +207,11 @@
       >
         <h2 id="result-title"></h2>
         <p id="result-text"></p>
+        <div class="ranking" id="result-ranking" data-testid="result-ranking" hidden>
+          <h3>Ranking del día</h3>
+          <p id="result-rank-status" role="status"></p>
+          <ol id="result-rank-list"></ol>
+        </div>
         <button type="button" class="btn big" id="btn-again">Otra expedición</button>
       </div>
     </main>

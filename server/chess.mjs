@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { Chess } from 'chess.js';
 import { createRoomChat } from './room-chat.mjs';
+import { createSenda } from './senda.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const token = (bytes) => randomBytes(bytes).toString('base64url');
@@ -44,7 +45,7 @@ class RequestError extends Error {
   }
 }
 
-async function body(req) {
+async function body(req, limit = 4096) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/json') {
     throw new RequestError(415, 'Se esperaba un mensaje JSON.');
   }
@@ -52,7 +53,7 @@ async function body(req) {
   let length = 0;
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     length += chunk.length;
-    if (length > 4096) {
+    if (length > limit) {
       req.resume();
       throw new RequestError(413, 'Mensaje demasiado grande.');
     }
@@ -99,7 +100,11 @@ function resultOf(board) {
   return null;
 }
 
-export async function makeChessServer({ dbPath = resolve(root, 'server/data/chess.sqlite') } = {}) {
+export async function makeChessServer({
+  dbPath = resolve(root, 'server/data/chess.sqlite'),
+  now,
+  sendaMaxTicks,
+} = {}) {
   if (dbPath !== ':memory:') await mkdir(dirname(dbPath), { recursive: true });
   const db = new DatabaseSync(dbPath);
   db.exec(`PRAGMA journal_mode = WAL;
@@ -129,6 +134,14 @@ export async function makeChessServer({ dbPath = resolve(root, 'server/data/ches
         },
       ],
     ]),
+  });
+
+  const senda = createSenda(db, {
+    readBody: body,
+    reply,
+    RequestError,
+    ...(now ? { now } : {}),
+    ...(sendaMaxTicks ? { maxTicks: sendaMaxTicks } : {}),
   });
 
   async function api(req, res, path) {
@@ -225,6 +238,7 @@ export async function makeChessServer({ dbPath = resolve(root, 'server/data/ches
     try {
       let path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
       if (path.startsWith('/api/chat/')) return await chat(req, res, path);
+      if (path.startsWith('/api/senda/')) return await senda(req, res, path);
       if (path.startsWith('/api/')) return await api(req, res, path);
       if (!['GET', 'HEAD'].includes(req.method))
         throw new RequestError(405, 'Método no permitido.');

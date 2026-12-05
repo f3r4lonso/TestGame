@@ -16,6 +16,7 @@ import {
   seedFrom,
   tick,
 } from './sim/index.js';
+import { getDaily, getRanking, playerName, submitRun } from './api.js';
 import { ticksForFrame } from './clock.js';
 import { createRenderer, drawCardArt } from './render.js';
 
@@ -88,6 +89,8 @@ let validCells = null;
 let chosenHero = 'guardiana';
 let retreatArmed = 0;
 let toastTimer = 0;
+let retreatTimer = 0;
+let dailyBusy = false; // evita pedir la expedición del día dos veces seguidas
 const shown = { hand: '', inv: '', equip: '', fightTick: -1 };
 
 // API para Task 8 (ranking): la expedición en curso, su registro de acciones y avisos de fin.
@@ -135,6 +138,7 @@ function act(action) {
 }
 
 function disarmRetreat() {
+  clearTimeout(retreatTimer);
   retreatArmed = 0;
   delete el.retreat.dataset.confirm;
   el.retreat.textContent = 'Retirarse';
@@ -244,7 +248,6 @@ function renderHand(force) {
     b.setAttribute('data-testid', 'hand-card');
     b.dataset.kind = def.kind;
     b.dataset.card = id;
-    b.setAttribute('role', 'listitem');
     b.setAttribute('aria-pressed', selectedHand && selectedHand.index === i ? 'true' : 'false');
     b.setAttribute('aria-label', `${def.name}. ${def.text}`);
     const art = make('canvas');
@@ -516,12 +519,14 @@ function randomSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0];
 }
 
-function startRun({ daily }) {
+// day/online solo se rellenan en la expedición del día: `online` indica si el servidor dio la
+// semilla (y por tanto puede arbitrar el ranking).
+function startRun({ daily, day = null, online = false, dailySeed }) {
   const params = new URLSearchParams(location.search);
   let seed;
   let debug = false;
   if (daily) {
-    seed = seedFrom('senda:' + new Date().toISOString().slice(0, 10));
+    seed = dailySeed;
   } else if (debugAllowed && params.has('seed') && Number.isFinite(Number(params.get('seed')))) {
     seed = Number(params.get('seed')) >>> 0;
     debug = true;
@@ -534,7 +539,17 @@ function startRun({ daily }) {
     for (const id of params.get('cards').split(',')) if (CARDS[id]) addCard(state, id);
     debug = true;
   }
-  run = { state, actionLog: [], seed, hero: chosenHero, daily, debug, finished: false };
+  run = {
+    state,
+    actionLog: [],
+    seed,
+    hero: chosenHero,
+    daily,
+    day,
+    online,
+    debug,
+    finished: false,
+  };
   window.Senda.run = run;
   speed = 1;
   lastSpeed = 1;
@@ -579,13 +594,124 @@ function endRun() {
     const note = `${HEROES[run.hero].name} · V${state.lap}`;
     window.Scores.showResult('senda', result.score, note);
   }
+  const box = $('result-ranking');
+  box.hidden = true;
+  if (run.daily && !run.debug) {
+    box.hidden = false;
+    if (run.online) submitAndShow(run);
+    else {
+      setText($('result-rank-status'), 'Ranking no disponible');
+      $('result-rank-list').replaceChildren();
+    }
+  }
   $('btn-again').focus();
   for (const h of window.Senda.finishHandlers) h(run, result);
+}
+
+// ---------- Ranking del día ----------
+
+// entries: [{ name, score, lap, outcome }]; ownRank: posición 1-based a resaltar (o 0).
+function renderRanking(list, entries, ownRank) {
+  const rows = entries.map((e, i) => {
+    const li = make('li', i + 1 === ownRank ? 'me' : '');
+    if (i + 1 === ownRank) li.setAttribute('aria-current', 'true');
+    li.append(
+      make('span', 'pos', `${i + 1}.`),
+      make('span', 'who', e.name),
+      make('span', 'pts', `${e.score} · V${e.lap}`),
+    );
+    return li;
+  });
+  list.replaceChildren(...rows);
+}
+
+async function submitAndShow(finished) {
+  const status = $('result-rank-status');
+  const list = $('result-rank-list');
+  list.replaceChildren();
+  setText(status, 'Enviando tu puntuación…');
+  try {
+    const sent = await submitRun({
+      day: finished.day,
+      hero: finished.hero,
+      name: playerName(),
+      actions: finished.actionLog,
+    });
+    const { entries } = await getRanking(finished.day, finished.hero);
+    if (run !== finished) return; // el jugador ya empezó otra partida
+    const top = entries.slice(0, 10);
+    renderRanking(list, top, sent.rank <= 10 ? sent.rank : 0);
+    setText(
+      status,
+      sent.rank <= 10
+        ? `Tu puesto: ${sent.rank}º · Puntuación del servidor: ${sent.score}`
+        : `Tu puesto: ${sent.rank}º (fuera del top 10) · Puntuación del servidor: ${sent.score}`,
+    );
+  } catch {
+    if (run === finished) {
+      list.replaceChildren();
+      setText(status, 'Ranking no disponible');
+    }
+  }
+}
+
+let rankingHero = 'guardiana';
+let rankingLoad = 0;
+
+async function loadRankingView() {
+  const token = ++rankingLoad;
+  const status = $('ranking-status');
+  const list = $('ranking-list');
+  list.replaceChildren();
+  document
+    .querySelectorAll('.ranking-tabs .btn')
+    .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.hero === rankingHero)));
+  setText(status, 'Cargando…');
+  try {
+    const { day } = await getDaily();
+    const { entries } = await getRanking(day, rankingHero);
+    if (token !== rankingLoad) return;
+    renderRanking(list, entries, 0);
+    setText(status, entries.length ? `Expedición del ${day}` : `Aún nadie ha jugado hoy (${day})`);
+  } catch {
+    if (token === rankingLoad) setText(status, 'Ranking no disponible');
+  }
+}
+
+function showRankingScreen() {
+  el.start.hidden = true;
+  $('ranking-screen').hidden = false;
+  loadRankingView();
+  $('ranking-back').focus();
+}
+
+async function startDaily() {
+  if (dailyBusy) return;
+  dailyBusy = true;
+  const status = $('start-daily-status');
+  setText(status, 'Preparando la expedición del día…');
+  try {
+    let info = null;
+    try {
+      info = await getDaily();
+    } catch {
+      // Sin servidor: se juega con la semilla local, pero sin ranking.
+    }
+    const day = info ? info.day : new Date().toISOString().slice(0, 10);
+    const dailySeed = info ? info.seed : seedFrom('senda:' + day);
+    setText(status, '');
+    startRun({ daily: true, day, online: !!info, dailySeed });
+    if (!info) toast('Ranking no disponible');
+  } finally {
+    dailyBusy = false;
+    setText(status, '');
+  }
 }
 
 function showStart() {
   el.overlay.hidden = true;
   el.play.hidden = true;
+  $('ranking-screen').hidden = true;
   el.start.hidden = false;
   const best = window.Scores ? window.Scores.best('senda') : 0;
   setText($('start-best'), best ? `Tu mejor puntuación: ${best}` : '');
@@ -602,7 +728,15 @@ document.querySelectorAll('.hero-card').forEach((b) => {
   });
 });
 $('start-free').addEventListener('click', () => startRun({ daily: false }));
-$('start-daily').addEventListener('click', () => startRun({ daily: true }));
+$('start-daily').addEventListener('click', startDaily);
+$('start-ranking').addEventListener('click', showRankingScreen);
+$('ranking-back').addEventListener('click', showStart);
+document.querySelectorAll('.ranking-tabs .btn').forEach((b) => {
+  b.addEventListener('click', () => {
+    rankingHero = b.dataset.hero;
+    loadRankingView();
+  });
+});
 $('btn-again').addEventListener('click', showStart);
 
 el.pause.addEventListener('click', () => setSpeed(speed === 0 ? lastSpeed : 0));
@@ -620,7 +754,7 @@ el.retreat.addEventListener('click', () => {
     retreatArmed = 1;
     el.retreat.dataset.confirm = 'true';
     el.retreat.textContent = '¿Seguro? Pierdes 40 %';
-    setTimeout(() => {
+    retreatTimer = setTimeout(() => {
       if (retreatArmed) disarmRetreat();
     }, 4000);
     return;

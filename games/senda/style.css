@@ -365,8 +365,8 @@ h3 {
   justify-items: center;
   gap: 3px;
   flex: 0 0 auto;
-  width: 72px;
-  min-height: 100px;
+  width: 84px;
+  min-height: 104px;
   padding: 4px;
   font: inherit;
   font-size: 0.75rem;
@@ -405,8 +405,60 @@ h3 {
   display: block;
 }
 .card .cname {
+  font-size: 0.9rem; /* 14,4 px: legible en móvil */
   font-weight: 700;
   text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Ranking del día (resultado y pantalla propia) */
+.ranking {
+  display: grid;
+  gap: 6px;
+  width: min(100%, 420px);
+  max-height: 40vh;
+  overflow-y: auto;
+  text-align: left;
+}
+.ranking h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--mustard);
+  text-align: center;
+}
+.ranking ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ranking li {
+  display: flex;
+  gap: 8px;
+  padding: 3px 6px;
+  font-size: 0.95rem;
+  border: 2px solid transparent;
+}
+.ranking li .pos {
+  min-width: 2ch;
+  text-align: right;
+}
+.ranking li .who {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.ranking li.me {
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--mustard);
+  border-color: var(--ink);
+}
+.ranking-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
 }
 
 /* Panel lateral */
