@@ -62,6 +62,11 @@ export default [
     languageOptions: { sourceType: 'module' },
   },
   {
+    // Senda Eterna: módulos ES (la simulación también corre en Node)
+    files: ['games/senda/**/*.js'],
+    languageOptions: { sourceType: 'module' },
+  },
+  {
     // Herramientas del portal: se ejecutan con Node
     files: ['games/portal/tools/*.mjs'],
     languageOptions: {
