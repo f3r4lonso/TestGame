@@ -180,4 +180,5 @@ export const CARDS = {
 export const SYNERGIES = {
   huertoLago: { cards: ['huerto', 'lago'], effect: 'el Huerto da el doble' },
   muralla: { card: 'torre', inLine: 3, extraArmor: 3 },
+  faroTorre: { cards: ['faro', 'torre'], effect: 'el Faro alcanza 2 casillas en vez de 1' },
 };

@@ -1,6 +1,7 @@
 // Estado de la expedición y avance por ticks (100 ms). Módulo puro: sin DOM,
 // sin reloj, sin Math.random. El estado es JSON plano.
 import { generateLoop } from './loop-map.js';
+import { placeCard, spawnDaily } from './cards.js';
 import { CAMP_HEAL, HEROES, STEPS_PER_DAY, TICKS_PER_STEP } from './data.js';
 
 export function createRun({ seed, hero }) {
@@ -20,6 +21,8 @@ export function createRun({ seed, hero }) {
     day: 1,
     tilesWalked: 0,
     board: {},
+    enemies: {},
+    bossSummoned: false,
     hand: [],
     inventory: [],
     equipment: { weapon: null, armor: null, shield: null, ring: null },
@@ -40,18 +43,25 @@ export function tick(state) {
   state.step = 0;
   state.pos = (state.pos + 1) % state.map.path.length;
   state.tilesWalked++;
-  state.day = 1 + Math.floor(state.tilesWalked / STEPS_PER_DAY);
+  const day = 1 + Math.floor(state.tilesWalked / STEPS_PER_DAY);
+  if (day !== state.day) {
+    state.day = day;
+    spawnDaily(state);
+  }
+  const h = state.hero;
   if (state.pos === 0) {
     // Hoguera: nueva vuelta y 20 % de vida.
     state.lap++;
-    const h = state.hero;
     h.hp = Math.min(h.maxHp, h.hp + Math.round(CAMP_HEAL * h.maxHp));
+  } else {
+    const cell = state.board[state.map.path[state.pos].x + ',' + state.map.path[state.pos].y];
+    // Hoguera Menor: cura 10 %, no cuenta como vuelta.
+    if (cell && cell.card === 'hoguera') h.hp = Math.min(h.maxHp, h.hp + Math.round(0.1 * h.maxHp));
   }
 }
 
-// Acciones del jugador. Aún no hay ninguna.
+// Acciones del jugador.
 export function applyAction(state, action) {
-  void state;
-  void action;
+  if (action && action.type === 'place') return placeCard(state, action.card, action.x, action.y);
   return { ok: false, error: 'acción desconocida' };
 }
