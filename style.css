@@ -1782,6 +1782,8 @@ body:not(:has(dialog[open])) #hallway:not([inert]) .hall-boss.in-view:not(.awake
   --loop-target-time: 2.2s;
   --loop-ace-time: 3s;
   --loop-element-time: 2.4s;
+  --loop-senda-fire-time: 2s;
+  --loop-senda-hero-time: 2.2s;
 }
 
 .screen-on [class^='loop-'] {
@@ -1895,6 +1897,25 @@ body:not(:has(dialog[open])) #hallway:not([inert]) .hall-boss.in-view:not(.awake
 }
 .screen-on .loop-element-spark {
   animation: loop-element var(--loop-element-time) ease-in-out infinite;
+}
+.screen-on .loop-senda-fire {
+  transform-origin: 50% 100%;
+  animation: loop-senda-fire var(--loop-senda-fire-time) ease-in-out infinite;
+}
+.screen-on .loop-senda-hero {
+  animation: loop-senda-hero var(--loop-senda-hero-time) ease-in-out infinite;
+}
+
+@keyframes loop-senda-fire {
+  50% {
+    transform: scale(1.12, 0.92);
+  }
+}
+
+@keyframes loop-senda-hero {
+  50% {
+    transform: translateY(-3px);
+  }
 }
 
 @keyframes loop-flag {

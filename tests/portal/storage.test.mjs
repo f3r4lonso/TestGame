@@ -115,7 +115,7 @@ test('bestScore pide a Scores justo los cinco juegos que comparten tabla', () =>
   assert.equal(bestScore('fruitninja'), undefined); // su récord vive en otro origen
   for (const { id } of games) assert.equal(bestScore(id), expected[id], id);
   assert.equal(bestScore('element-td'), undefined);
-  assert.equal(games.filter(({ id }) => bestScore(id) === undefined).length, 9);
+  assert.equal(games.filter(({ id }) => bestScore(id) === undefined).length, 10);
   globalThis.Scores = { best: () => 0 };
   assert.equal(bestScore('tetris'), null);
 });

@@ -30,6 +30,7 @@ export const cabinetColors = {
   tictactoe: '#e0648f',
   battleship: '#8fb3c9',
   solitaire: '#8c1f4f',
+  senda: '#3d5a80',
 };
 
 const rect = (x, y, w, h, fill, rx = 0) =>
@@ -525,6 +526,50 @@ function elementTd() {
   );
 }
 
+function senda() {
+  // Un bucle de camino con la hoguera en una esquina y un viajero que lo recorre.
+  const route = 'M30 40H110V80H30z';
+  const stone = (x, y) => dot(x, y, 3.2, '#7d768c');
+  return (
+    backdrop('#3f7d4e') +
+    grid(7, 6, (x, y) => ((x + y) % 2 ? rect(x * 20, y * 20, 20, 20, '#4a8a58') : '')) +
+    shape('M0 0h46q-14 10-8 26-14 6-38 4z', '#2f7fa8') +
+    shape('M104 90q22-6 36 2v18h-40q8-8 4-20z', '#7d768c') +
+    line(route, '#a8812f', 17) +
+    line(route, '#d9b779', 12) +
+    line(route, '#f2dba8', 2) +
+    rect(54, 28, 6, 6, '#f2dba8', 1) +
+    rect(88, 76, 6, 6, '#f2dba8', 1) +
+    // Losetas colocadas junto al camino: nido, torre y huerto.
+    rect(60, 52, 22, 16, '#b48a4e', 3) +
+    shape('M71 55l5 9h-10z', '#fff1d2') +
+    rect(8, 56, 14, 14, '#8c8499', 3) +
+    rect(10, 52, 10, 5, '#8c8499', 1) +
+    rect(116, 50, 16, 14, '#7bbf5a', 3) +
+    dot(124, 57, 3, '#e9472f') +
+    // Hoguera del campamento, en la esquina del bucle.
+    stone(24, 86) +
+    stone(30, 88) +
+    stone(36, 86) +
+    line('M25 82l10 5M35 82l-10 5', '#8a5a2b', 3) +
+    dot(30, 78, 11, '#f7c23c33') +
+    loop(
+      'senda-fire',
+      shape('M30 66q9 8 6 15-2 6-6 6t-6-6q-3-7 6-15z', '#f7c23c') +
+        shape('M30 74q4 4 3 8-1 3-3 3t-3-3q-1-4 3-8z', '#e9472f'),
+    ) +
+    // El viajero, de camino a la hoguera.
+    loop(
+      'senda-hero',
+      shape('M90 24h-12v-8q6-9 12 0z', '#9d7bf0') +
+        dot(84, 25, 5, '#f2b48a') +
+        rect(79, 29, 10, 10, '#4dc9b8', 3) +
+        dot(82, 26, 1, INK) +
+        dot(86, 26, 1, INK) +
+        line('M92 22v18', '#a9653a', 2),
+    )
+  );
+}
 const drawings = {
   mago,
   'element-td': elementTd,
@@ -542,6 +587,7 @@ const drawings = {
   tictactoe,
   battleship,
   solitaire,
+  senda,
 };
 
 export function cabinetArt(gameId) {

@@ -203,6 +203,18 @@ export const games = [
     path: 'games/solitaire/index.html',
     tags: ['cartas', 'paciencia', 'clasico'],
   },
+  {
+    id: 'senda',
+    title: 'Senda Eterna',
+    desc: 'Recorre el bucle, coloca losetas y vence al Cosechador. Expedición del día con ranking.',
+    category: 'arcade',
+    players: '1',
+    accent: '#f2a65a',
+    featured: true,
+    external: false,
+    path: 'games/senda/index.html',
+    tags: ['roguelite', 'cartas', 'ranking'],
+  },
 ];
 
 export function hallGames() {

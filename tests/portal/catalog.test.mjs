@@ -12,9 +12,9 @@ import {
 
 const ids = (list) => list.map((game) => game.id);
 
-test('el catálogo tiene 16 juegos únicos, sin icono y con categoría conocida', () => {
-  assert.equal(games.length, 16);
-  assert.equal(new Set(ids(games)).size, 16);
+test('el catálogo tiene 17 juegos únicos, sin icono y con categoría conocida', () => {
+  assert.equal(games.length, 17);
+  assert.equal(new Set(ids(games)).size, 17);
   for (const game of games) {
     assert.equal('icon' in game, false, game.id);
     assert.ok(CATEGORY_LABELS[game.category], game.id);
@@ -70,10 +70,10 @@ test('busca en título, descripción, categoría y jugadores', () => {
 });
 
 test('filtra por categoría y combina filtro con búsqueda', () => {
-  assert.equal(searchGames({ filter: 'arcade' }).length, 5);
+  assert.equal(searchGames({ filter: 'arcade' }).length, 6);
   assert.equal(searchGames({ filter: 'arcade', query: 'logica' }).length, 0);
-  assert.equal(searchGames({}).length, 16);
-  assert.equal(searchGames().length, 16);
+  assert.equal(searchGames({}).length, 17);
+  assert.equal(searchGames().length, 17);
 });
 
 test('etiqueta de jugadores en singular y plural', () => {

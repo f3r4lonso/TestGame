@@ -149,6 +149,7 @@ piezas no llevan atributo `transform`, porque una transformación CSS lo sustitu
 | `connect4`    | `loop-disc`                                                            |
 | `tictactoe`   | `loop-mark`, `loop-line`                                               |
 | `battleship`  | `loop-wave-back`, `loop-ship`, `loop-wave-front`, `loop-target`        |
+| `senda`       | `loop-senda-fire`, `loop-senda-hero`                                  |
 | `solitaire`   | `loop-ace`                                                             |
 
 Ningún dibujo usa personajes ajenos. Los de Monstruomemo son monstruos propios.
