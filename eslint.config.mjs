@@ -72,6 +72,11 @@ export default [
     languageOptions: { sourceType: 'module' },
   },
   {
+    // Interfaz y render de Senda 3D (navegador); la simulación de `sim/` sigue sin globales de navegador
+    files: ['games/senda3d/*.js'],
+    languageOptions: { globals: { ...globals.browser } },
+  },
+  {
     // Herramientas del portal: se ejecutan con Node
     files: ['games/portal/tools/*.mjs'],
     languageOptions: {

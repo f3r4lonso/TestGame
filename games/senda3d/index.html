@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#16231d" />
+    <title>Senda Eterna 3D</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Mundo de Senda Eterna"></canvas>
+    <div id="fx" aria-hidden="true"></div>
+
+    <header id="topbar">
+      <a class="back" href="/">← Salón</a>
+      <div class="stats">
+        <div class="stat"><span class="lbl">Vuelta</span><b id="lap">1</b></div>
+        <div class="stat"><span class="lbl">Día</span><b id="day">1</b></div>
+        <div class="stat"><span class="lbl">Derrotados</span><b id="kills">0</b></div>
+      </div>
+      <div class="hpwrap" id="hpWrap" role="progressbar" aria-label="Vida del héroe">
+        <div id="hpFill"></div>
+        <span id="hpText">100 / 100</span>
+      </div>
+      <div class="btns">
+        <button id="pauseBtn" type="button" class="btn">Pausa</button>
+        <button id="lootBtn" type="button" class="btn btn-loot">
+          Botín<span id="lootBadge" class="badge" hidden>0</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="pausedTag" hidden>Pausa</div>
+
+    <footer id="handbar">
+      <p id="effect"></p>
+      <div id="hand" role="group" aria-label="Mano de cartas"></div>
+    </footer>
+
+    <section
+      id="lootPanel"
+      class="overlay"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="lootTitle"
+    >
+      <div class="panel">
+        <header class="panel-head">
+          <h2 id="lootTitle">Botín e inventario</h2>
+          <button id="lootClose" type="button" class="btn">Cerrar</button>
+        </header>
+        <div class="panel-body">
+          <div class="loot-main">
+            <h3>Equipo</h3>
+            <div id="equipGrid" class="slots equip"></div>
+            <h3>Mochila <span id="packCount" class="muted"></span></h3>
+            <div id="packGrid" class="slots pack"></div>
+          </div>
+          <aside class="loot-side">
+            <h3>Héroe</h3>
+            <dl id="heroStats" class="hstats"></dl>
+            <h3>Detalle</h3>
+            <div id="detail" class="detail"></div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section
+      id="endScreen"
+      class="overlay"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="endTitle"
+    >
+      <div class="panel end">
+        <h2 id="endTitle">Has caído</h2>
+        <p class="end-sub">La senda no perdona.</p>
+        <dl class="end-stats">
+          <div>
+            <dt>Vueltas</dt>
+            <dd id="endLaps">0</dd>
+          </div>
+          <div>
+            <dt>Derrotados</dt>
+            <dd id="endKills">0</dd>
+          </div>
+          <div>
+            <dt>Días</dt>
+            <dd id="endDays">1</dd>
+          </div>
+        </dl>
+        <button id="againBtn" type="button" class="btn btn-primary">Otra vez</button>
+        <a class="back end-back" href="/">← Salón</a>
+      </div>
+    </section>
+
+    <section id="noGl" class="overlay" hidden>
+      <div class="panel end">
+        <h2>No se pudo iniciar el 3D</h2>
+        <p class="end-sub">Tu navegador no admite WebGL o lo tiene desactivado.</p>
+        <a class="back end-back" href="/">← Salón</a>
+      </div>
+    </section>
+
+    <script type="module" src="game.js"></script>
+  </body>
+</html>
