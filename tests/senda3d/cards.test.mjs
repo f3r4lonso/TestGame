@@ -148,30 +148,24 @@ test('Tormenta: solo sobre una carta colocada; la destruye con sus criaturas', (
 });
 
 test('Hoguera del viajero: camino libre a ≥ 6 bloques de la hoguera; cura 10 % sin contar vuelta', () => {
-  // En bucles pequeños (24–34 bloques) algunos mapas no tienen ningún bloque a ≥ 6: la carta
-  // simplemente no se puede jugar ahí (el spec mantiene la regla).
-  let playable = 0;
-  let good = null;
+  // La distancia se mide a lo largo del bucle (el menor de los dos sentidos del índice).
+  const loopDist = (s, i) => Math.min(i, s.map.path.length - i);
   for (let seed = 1; seed <= 100; seed++) {
     const s = clean(seed);
     setHand(s, 'hoguera2');
     const valid = validCells(s, 0);
-    if (valid.length > 0) {
-      playable++;
-      good ??= seed;
-    }
+    assert.ok(valid.length > 0, `jugable en el mapa ${seed}`);
     for (const c of valid) {
-      assert.ok(cheb(c, cellAt(s, 0)) >= 6);
-      assert.ok(s.map.path.some((p) => p.x === c.x && p.y === c.y));
+      const i = s.map.path.findIndex((p) => p.x === c.x && p.y === c.y);
+      assert.ok(i > 0 && loopDist(s, i) >= 6);
     }
   }
-  assert.ok(playable >= 75, `jugable en ${playable}/100 mapas`);
-  const s = clean(good);
-  const near = s.map.path.findIndex((p, i) => i > 0 && cheb(p, cellAt(s, 0)) < 6);
+  const s = clean(7);
+  const near = s.map.path.findIndex((p, i) => i > 0 && loopDist(s, i) < 6);
   assert.equal(tryPlace(s, 'hoguera2', cellAt(s, near).x, cellAt(s, near).y), false, 'cerca');
   assert.equal(tryPlace(s, 'hoguera2', cellAt(s, 0).x, cellAt(s, 0).y), false);
   setHand(s, 'hoguera2');
-  const k = s.map.path.findIndex((p) => cheb(p, cellAt(s, 0)) >= 6);
+  const k = s.map.path.findIndex((p, i) => loopDist(s, i) >= 6);
   const c = cellAt(s, k);
   put(s, 'hoguera2', c.x, c.y);
   s.hero.hp = 50;

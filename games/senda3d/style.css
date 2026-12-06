@@ -61,6 +61,25 @@ canvas#view {
   color: #ff6a5a;
   font-size: 20px;
 }
+.dmg-heal {
+  color: #7dffa0;
+}
+.dmg-poison {
+  color: #b8e65a;
+  font-size: 16px;
+}
+.dmg-buff {
+  color: #ffd24a;
+  font-size: 15px;
+}
+.dmg-counter {
+  color: #8fd3ff;
+}
+.dmg-level {
+  color: #ffd24a;
+  font-size: 26px;
+  animation-duration: 1.4s;
+}
 @keyframes rise {
   0% {
     opacity: 0;
@@ -127,15 +146,82 @@ canvas#view {
   font-size: 18px;
   font-variant-numeric: tabular-nums;
 }
+.vitals {
+  flex: 1 1 230px;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
 .hpwrap {
   position: relative;
-  flex: 1 1 140px;
-  min-width: 120px;
-  height: 22px;
-  border-radius: 11px;
+  height: 20px;
+  border-radius: 10px;
   background: rgba(0, 0, 0, 0.55);
   border: 1px solid var(--line);
   overflow: hidden;
+}
+.xprow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 16px;
+}
+.lvl {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--gold);
+  min-width: 34px;
+  font-variant-numeric: tabular-nums;
+}
+.xpwrap {
+  position: relative;
+  flex: 1 1 70px;
+  height: 13px;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+#xpFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: linear-gradient(to bottom, #ffe27a, #d99a1c);
+  transition: width 0.2s ease-out;
+}
+#xpText {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  font-weight: 800;
+  text-shadow: 0 1px 2px #000;
+  font-variant-numeric: tabular-nums;
+}
+.chips {
+  display: flex;
+  gap: 4px;
+}
+.chip {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 3px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.chip.poison {
+  background: rgba(110, 190, 60, 0.28);
+  color: #b8ff7a;
+  border: 1px solid #6ebe3c;
+  animation: pulse 1s ease-in-out infinite;
+}
+.chip.buff {
+  background: rgba(255, 210, 74, 0.2);
+  color: var(--gold);
+  border: 1px solid rgba(255, 210, 74, 0.6);
 }
 #hpFill {
   position: absolute;
@@ -146,6 +232,9 @@ canvas#view {
 }
 #hpFill.low {
   background: linear-gradient(to bottom, #ff8a78, #d6402e);
+}
+#hpFill.poison {
+  background: linear-gradient(to bottom, #b6e45a, #6aa22a);
 }
 #hpText {
   position: absolute;
@@ -281,7 +370,8 @@ canvas#view {
   z-index: 10;
 }
 #effect {
-  margin: 0 0 6px;
+  margin: 0 auto 6px;
+  max-width: 900px;
   min-height: 2.5em;
   font-size: 13px;
   line-height: 1.25;
@@ -296,15 +386,17 @@ canvas#view {
 }
 #hand {
   display: flex;
-  gap: 5px;
-  justify-content: center;
+  gap: 6px;
+  justify-content: safe center;
   overflow-x: auto;
-  padding: 4px 2px 2px;
+  padding: 8px 4px 4px;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 .card {
-  flex: 0 1 92px;
+  flex: 0 0 88px;
   min-width: 46px;
-  min-height: 62px;
+  min-height: 66px;
   padding: 4px 3px;
   display: flex;
   flex-direction: column;
@@ -354,6 +446,51 @@ canvas#view {
     transform: scale(1.12);
   }
 }
+/* Color de cada carta: tonos cálidos = camino, azules = junto al camino, verdes = paisaje */
+.card[data-card='nido'] {
+  --c1: #5b4a45;
+  --c2: #2e2422;
+}
+.card[data-card='cementerio'] {
+  --c1: #6a5c8a;
+  --c2: #3a3050;
+}
+.card[data-card='guarida'] {
+  --c1: #6b6670;
+  --c2: #3a363f;
+}
+.card[data-card='pantano'] {
+  --c1: #5f8a2e;
+  --c2: #33491a;
+}
+.card[data-card='campamento'] {
+  --c1: #a0723a;
+  --c2: #5a3f1e;
+}
+.card[data-card='cripta'] {
+  --c1: #4f7a62;
+  --c2: #24382d;
+}
+.card[data-card='altar'] {
+  --c1: #7a3fb0;
+  --c2: #3a1f58;
+}
+.card[data-card='torre'] {
+  --c1: #7d8aa0;
+  --c2: #3f4858;
+}
+.card[data-card='posada'] {
+  --c1: #b8693a;
+  --c2: #6a3a1f;
+}
+.card[data-card='santuario'] {
+  --c1: #d1b04a;
+  --c2: #7a6320;
+}
+.card[data-card='faro'] {
+  --c1: #c8564a;
+  --c2: #6e2a24;
+}
 .card[data-card='montana'] {
   --c1: #6d7079;
   --c2: #43464e;
@@ -366,13 +503,25 @@ canvas#view {
   --c1: #2f7d4a;
   --c2: #1b4a2c;
 }
-.card[data-card='cementerio'] {
-  --c1: #6a5c8a;
-  --c2: #3a3050;
+.card[data-card='lago'] {
+  --c1: #3c8ed8;
+  --c2: #1f4f86;
 }
-.card[data-card='nido'] {
-  --c1: #5b4a45;
-  --c2: #2e2422;
+.card[data-card='desierto'] {
+  --c1: #cfae62;
+  --c2: #7d6430;
+}
+.card[data-card='ruinas'] {
+  --c1: #8d8a78;
+  --c2: #4f4d40;
+}
+.card[data-card='tormenta'] {
+  --c1: #4a5fb0;
+  --c2: #232d5e;
+}
+.card[data-card='hoguera2'] {
+  --c1: #e0702a;
+  --c2: #7a2f0e;
 }
 .hand-empty {
   color: var(--muted);
@@ -432,9 +581,10 @@ canvas#view {
 .panel-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto 1fr;
   grid-template-areas:
     'main stats'
+    'main traits'
     'main detail';
   gap: 14px;
   padding: 12px 14px 14px;
@@ -446,6 +596,105 @@ canvas#view {
 }
 .loot-stats {
   grid-area: stats;
+}
+.loot-traits {
+  grid-area: traits;
+}
+.trait-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+}
+.trait-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.trait-list li b {
+  color: var(--gold);
+}
+.trait-list li span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ---- Elección de rasgo ---- */
+.panel.trait {
+  width: min(900px, 100%);
+  padding: 20px 18px 22px;
+  text-align: center;
+  gap: 6px;
+  overflow: auto;
+}
+.trait h2 {
+  font-size: 26px;
+}
+.trait-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.trait-card {
+  position: relative;
+  min-height: 150px;
+  padding: 16px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 210, 74, 0.35);
+  background: linear-gradient(to bottom, #3b3a52, #26253a);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.12s,
+    border-color 0.12s,
+    box-shadow 0.12s;
+}
+.trait-card:hover,
+.trait-card:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--gold);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+  outline: none;
+}
+.trait-card:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+.trait-card .ico {
+  font-size: 34px;
+  line-height: 1;
+}
+.trait-card .tn {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--gold);
+}
+.trait-card .tt {
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--text);
+}
+.trait-card .key {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
 }
 .loot-detail {
   grid-area: detail;
@@ -625,8 +874,39 @@ canvas#view {
     grid-template-areas:
       'main'
       'stats'
+      'traits'
       'detail';
     gap: 10px;
+  }
+  .trait-choices {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .trait-card {
+    min-height: 88px;
+    padding: 10px 12px 10px 52px;
+    align-items: flex-start;
+    text-align: left;
+    gap: 2px;
+  }
+  .trait-card .ico {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 28px;
+  }
+  .trait-card .tn {
+    font-size: 16px;
+  }
+  .trait-card .tt {
+    font-size: 14px;
+  }
+  .trait-card .key {
+    display: none;
+  }
+  .trait h2 {
+    font-size: 22px;
   }
   .panel {
     max-height: 100%;
@@ -663,21 +943,25 @@ canvas#view {
   .stats {
     gap: 9px;
   }
-  .hpwrap {
+  .vitals {
     order: 5;
     flex-basis: 100%;
-    height: 20px;
   }
   .btns {
     margin-left: auto;
   }
+  #effect {
+    min-height: 4.7em;
+    font-size: 12px;
+  }
+  /* La mano (hasta 8 cartas) se desplaza en horizontal */
   #hand {
-    flex-wrap: wrap;
-    overflow: visible;
+    justify-content: flex-start;
+    padding: 8px 6px 4px;
   }
   .card {
-    flex: 0 0 calc(25% - 6px);
-    min-height: 58px;
+    flex: 0 0 74px;
+    min-height: 64px;
   }
   .card .ico {
     font-size: 21px;

@@ -21,9 +21,19 @@
         <div class="stat"><span class="lbl">Día</span><b id="day">1</b></div>
         <div class="stat"><span class="lbl">Derrotados</span><b id="kills">0</b></div>
       </div>
-      <div class="hpwrap" id="hpWrap" role="progressbar" aria-label="Vida del héroe">
-        <div id="hpFill"></div>
-        <span id="hpText">100 / 100</span>
+      <div class="vitals">
+        <div class="hpwrap" id="hpWrap" role="progressbar" aria-label="Vida del héroe">
+          <div id="hpFill"></div>
+          <span id="hpText">100 / 100</span>
+        </div>
+        <div class="xprow">
+          <span id="lvl" class="lvl" title="Nivel del guerrero">Nv 1</span>
+          <div class="xpwrap" id="xpWrap" role="progressbar" aria-label="Experiencia">
+            <div id="xpFill"></div>
+            <span id="xpText">0 / 20</span>
+          </div>
+          <span id="chips" class="chips" aria-live="polite"></span>
+        </div>
       </div>
       <div class="btns">
         <button id="pauseBtn" type="button" class="btn">Pausa</button>
@@ -65,11 +75,30 @@
             <h3>Héroe</h3>
             <dl id="heroStats" class="hstats"></dl>
           </section>
+          <section class="loot-traits">
+            <h3>Rasgos</h3>
+            <ul id="traitList" class="trait-list"></ul>
+          </section>
           <section class="loot-detail">
             <h3>Detalle</h3>
             <div id="detail" class="detail"></div>
           </section>
         </div>
+      </div>
+    </section>
+
+    <section
+      id="traitPanel"
+      class="overlay"
+      hidden
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="traitTitle"
+    >
+      <div class="panel trait">
+        <h2 id="traitTitle">¡Subes al nivel <span id="traitLevel">2</span>!</h2>
+        <p class="end-sub">Elige un rasgo para el guerrero. El juego espera tu decisión.</p>
+        <div id="traitChoices" class="trait-choices"></div>
       </div>
     </section>
 

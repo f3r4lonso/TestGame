@@ -9,7 +9,11 @@ import {
   CARDS,
   SLOTS,
   BACKPACK_MAX,
+  TRAITS,
+  xpForNext,
 } from './sim/index.js';
+import { gainXp } from './sim/hero.js';
+import { spawnCreature } from './sim/combat.js';
 import { createClock } from './clock.js';
 import { createRenderer } from './render3d.js';
 
@@ -28,8 +32,43 @@ function pickSeed() {
 }
 const seedInfo = pickSeed();
 
-const CARD_ICONS = { montana: '⛰️', pradera: '🌼', bosque: '🌲', cementerio: '🪦', nido: '🕸️' };
-const CARD_TYPE = { paisaje: 'Paisaje', camino: 'Camino' };
+const CARD_ICONS = {
+  nido: '🕸️',
+  cementerio: '🪦',
+  guarida: '🐺',
+  pantano: '☣️',
+  campamento: '⛺',
+  cripta: '🏹',
+  altar: '🔮',
+  torre: '🏰',
+  posada: '🍺',
+  santuario: '🕯️',
+  faro: '🗼',
+  montana: '⛰️',
+  pradera: '🌼',
+  bosque: '🌲',
+  lago: '🌊',
+  desierto: '🏜️',
+  ruinas: '🏛️',
+  tormenta: '⚡',
+  hoguera2: '🔥',
+};
+const CARD_TYPE = {
+  camino: 'Camino',
+  junto: 'Junto al camino',
+  paisaje: 'Paisaje',
+  especial: 'Especial',
+};
+const TRAIT_ICONS = {
+  giratorio: '🌀',
+  piel: '🛡️',
+  sed: '🩸',
+  grito: '📣',
+  furia: '😡',
+  contra: '↩️',
+  aliento: '💨',
+  carga: '🐗',
+};
 const SLOT_INFO = {
   arma: { name: 'Arma', icon: '⚔️' },
   escudo: { name: 'Escudo', icon: '🛡️' },
@@ -93,7 +132,10 @@ function toast(msg, warn = false, ms = 1900) {
   toastTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
 
-const isPaused = () => userPaused || lootOpen || endShown || document.hidden || !renderer;
+const seen = {}; // contador de eventos de la simulación vistos (para las pruebas)
+
+const isPaused = () =>
+  userPaused || lootOpen || endShown || !!state.pendingTraits || document.hidden || !renderer;
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
@@ -136,8 +178,14 @@ function renderHand() {
       el('b', '', `${def.name} (${CARD_TYPE[def.type]}): `),
       document.createTextNode(def.text),
     );
+    // La mano se desplaza en horizontal: la carta elegida queda a la vista
+    const btn = root.children[selected];
+    if (btn && root.scrollWidth > root.clientWidth) {
+      const target = btn.offsetLeft - (root.clientWidth - btn.offsetWidth) / 2;
+      root.scrollTo({ left: Math.max(0, target), behavior: 'auto' });
+    }
   } else {
-    eff.textContent = state.hand.length ? 'Elige una carta y toca una casilla resaltada.' : '';
+    eff.textContent = state.hand.length ? 'Elige una carta y toca un bloque resaltado.' : '';
   }
   syncPadding();
 }
@@ -152,7 +200,7 @@ function selectCard(i) {
 
 function refreshCells() {
   cells = selected !== null ? validCells(state, selected) : [];
-  renderer?.setHighlights(selected !== null ? cells : null);
+  renderer?.setHighlights(selected !== null ? cells : null, selectedId);
 }
 
 function placeAt(cell) {
@@ -169,14 +217,16 @@ function placeAt(cell) {
   renderHand();
 }
 
+const INVALID_HINT = {
+  camino: 'Esa carta va en un bloque libre del camino (no la hoguera).',
+  junto: 'Esa carta va en un bloque libre junto al camino.',
+  paisaje: 'Esa carta va en un bloque libre fuera del camino.',
+  tormenta: 'La Tormenta se juega sobre un bloque con una carta.',
+  hoguera2: 'Va en un bloque libre del camino, a 6 o más bloques de la hoguera.',
+};
 function explainInvalid() {
-  const def = CARDS[state.hand[selected]];
-  toast(
-    def.type === 'camino'
-      ? 'Esa carta va en una casilla libre del camino (no la hoguera).'
-      : 'Esa carta va en una casilla libre junto al camino.',
-    true,
-  );
+  const id = state.hand[selected];
+  toast(INVALID_HINT[id] || INVALID_HINT[CARDS[id].type], true);
 }
 
 // ---- Entrada sobre el mapa ----
@@ -200,28 +250,59 @@ let hudKey = '';
 function updateHud() {
   const st = heroStats(state);
   const hp = Math.max(0, state.hero.hp);
+  const poisoned = !!state.hero.poison;
+  const buffed = state.hero.buffTicks > 0;
+  const need = xpForNext(state.hero.level);
   const key = [
     state.lap,
     state.day,
     state.stats.kills,
     Math.ceil(hp),
-    st.maxHp,
+    Math.ceil(st.maxHp),
     userPaused,
     lootNew,
+    state.hero.level,
+    state.hero.xp,
+    poisoned,
+    buffed,
   ].join('|');
   if (key === hudKey) return;
   hudKey = key;
   $('lap').textContent = String(state.lap);
   $('day').textContent = String(state.day);
   $('kills').textContent = String(state.stats.kills);
+  const maxHp = Math.ceil(st.maxHp);
   const ratio = Math.max(0, Math.min(1, hp / st.maxHp));
   $('hpFill').style.width = `${ratio * 100}%`;
   $('hpFill').classList.toggle('low', ratio < 0.3);
-  $('hpText').textContent = `${Math.ceil(hp)} / ${st.maxHp}`;
+  $('hpFill').classList.toggle('poison', poisoned);
+  $('hpText').textContent = `${Math.ceil(hp)} / ${maxHp}`;
   const wrap = $('hpWrap');
   wrap.setAttribute('aria-valuemin', '0');
-  wrap.setAttribute('aria-valuemax', String(st.maxHp));
+  wrap.setAttribute('aria-valuemax', String(maxHp));
   wrap.setAttribute('aria-valuenow', String(Math.ceil(hp)));
+  // Experiencia y nivel
+  const xp = Math.floor(state.hero.xp);
+  $('lvl').textContent = `Nv ${state.hero.level}`;
+  $('xpFill').style.width = `${Math.max(0, Math.min(1, state.hero.xp / need)) * 100}%`;
+  $('xpText').textContent = `${xp} / ${need} XP`;
+  const xw = $('xpWrap');
+  xw.setAttribute('aria-valuemin', '0');
+  xw.setAttribute('aria-valuemax', String(need));
+  xw.setAttribute('aria-valuenow', String(xp));
+  // Estados activos
+  const chips = $('chips');
+  chips.replaceChildren();
+  if (poisoned) {
+    const c = el('span', 'chip poison', '☠ Veneno');
+    c.title = 'Envenenado: 1 de daño por segundo';
+    chips.appendChild(c);
+  }
+  if (buffed) {
+    const c = el('span', 'chip buff', '✦ +20 % daño');
+    c.title = 'Bendición del Santuario';
+    chips.appendChild(c);
+  }
   $('pauseBtn').textContent = userPaused ? 'Seguir' : 'Pausa';
   $('pausedTag').hidden = !userPaused || lootOpen;
   const badge = $('lootBadge');
@@ -290,17 +371,31 @@ function renderLoot() {
   const hs = $('heroStats');
   hs.replaceChildren();
   const rows = [
-    ['Vida', `${Math.ceil(state.hero.hp)} / ${st.maxHp}`],
+    ['Nivel', `${st.level} (${Math.floor(state.hero.xp)} / ${xpForNext(st.level)} XP)`],
+    ['Vida', `${Math.ceil(state.hero.hp)} / ${Math.ceil(st.maxHp)}`],
     ['Daño', fmt(st.damage, 0)],
     ['Armadura', fmt(st.armor, 0)],
     ['Ataques por segundo', fmt(st.attacksPerSecond, 2)],
-    ['Velocidad', `${fmt(st.moveSpeed, 1)} casillas/s`],
+    ['Velocidad', `${fmt(st.moveSpeed, 2)} bloques/s`],
     ['Regeneración', `${fmt(st.regen, 1)} /s`],
   ];
   for (const [k, v] of rows) {
     const d = el('div');
     d.append(el('dt', '', k), el('dd', '', v));
     hs.appendChild(d);
+  }
+  const tl = $('traitList');
+  tl.replaceChildren();
+  if (!state.hero.traits.length) {
+    tl.appendChild(el('li', 'muted', 'Aún sin rasgos: se eligen al subir de nivel.'));
+  }
+  for (const id of state.hero.traits) {
+    const li = el('li');
+    li.append(
+      el('b', '', `${TRAIT_ICONS[id]} ${TRAITS[id].name}`),
+      el('span', '', TRAITS[id].text),
+    );
+    tl.appendChild(li);
   }
   renderDetail();
 }
@@ -424,6 +519,9 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape') {
     if (lootOpen) closeLoot();
     else if (selected !== null) selectCard(null);
+  } else if (state.pendingTraits && ['1', '2', '3'].includes(e.key)) {
+    const id = state.pendingTraits[Number(e.key) - 1];
+    if (id) pickTrait(id);
   }
 });
 window.addEventListener('keyup', (e) => {
@@ -431,6 +529,66 @@ window.addEventListener('keyup', (e) => {
   if (e.code === 'Space' && (t === document.body || t === document.documentElement || t === canvas))
     e.preventDefault();
 });
+
+// ---- Elección de rasgo (pausa el juego hasta elegir) ----
+let traitKey = '';
+function renderTraitPanel() {
+  const offer = state.pendingTraits;
+  const panel = $('traitPanel');
+  if (!offer || endShown) {
+    if (!panel.hidden) {
+      panel.hidden = true;
+      traitKey = '';
+      clock.reset();
+    }
+    return;
+  }
+  const key = offer.join(',') + '|' + state.hero.level;
+  if (!panel.hidden && key === traitKey) return;
+  traitKey = key;
+  const wasHidden = panel.hidden;
+  panel.hidden = false;
+  $('traitLevel').textContent = String(state.hero.level);
+  const box = $('traitChoices');
+  box.replaceChildren();
+  offer.forEach((id, i) => {
+    const def = TRAITS[id];
+    const b = el('button', 'trait-card');
+    b.type = 'button';
+    b.dataset.trait = id;
+    b.setAttribute('aria-label', `${def.name}: ${def.text}`);
+    b.append(
+      el('span', 'ico', TRAIT_ICONS[id]),
+      el('span', 'tn', def.name),
+      el('span', 'tt', def.text),
+      el('span', 'key', String(i + 1)),
+    );
+    b.addEventListener('click', () => pickTrait(id));
+    box.appendChild(b);
+  });
+  if (wasHidden) {
+    // Cierra cualquier otro panel, suelta la carta elegida y enfoca la primera opción
+    selected = null;
+    selectedId = null;
+    refreshCells();
+    renderHand();
+    box.firstElementChild?.focus();
+  }
+}
+
+function pickTrait(id) {
+  const res = applyAction(state, { type: 'trait', id });
+  if (!res.ok) {
+    toast('No se pudo elegir ese rasgo.', true);
+    return;
+  }
+  toast(`Rasgo: ${TRAITS[id].name}`);
+  traitKey = '';
+  renderTraitPanel(); // cierra el panel, o muestra la siguiente oferta si había varias
+  clock.reset();
+  handKey = '';
+  hudKey = '';
+}
 
 // ---- Final de partida ----
 function showEnd() {
@@ -459,6 +617,8 @@ function restart() {
   userPaused = false;
   handKey = '';
   hudKey = '';
+  traitKey = '';
+  $('traitPanel').hidden = true;
   $('endScreen').hidden = true;
   clock.reset();
   alpha = 1;
@@ -471,7 +631,26 @@ $('againBtn').addEventListener('click', restart);
 // ---- Eventos de la simulación hacia la interfaz ----
 function uiEvents(events) {
   for (const ev of events) {
+    seen[ev.type] = (seen[ev.type] || 0) + 1;
     switch (ev.type) {
+      case 'steal':
+        toast(`¡Un Bandido te roba ${ev.item.name}!`, true);
+        break;
+      case 'recover':
+        toast(`Recuperas ${ev.item.name}`);
+        break;
+      case 'buff':
+        toast('Santuario: +20 % de daño durante 1 día');
+        break;
+      case 'tileDestroyed':
+        toast(`La Tormenta destruye: ${CARDS[ev.card].name}`);
+        break;
+      case 'levelUp':
+        toast(`¡Nivel ${ev.level}!`);
+        break;
+      case 'traitOffer':
+        renderTraitPanel();
+        break;
       case 'loot':
         lootNew++;
         toast(`Botín: ${ev.item.name} (${RARITY[ev.item.rarity]})`);
@@ -574,9 +753,29 @@ window.Senda3D = {
   get selected() {
     return selected;
   },
+  get seen() {
+    return seen;
+  },
   validCells: (i) => validCells(state, i),
+  // x, y en BLOQUES: devuelve el centro del bloque en píxeles
   cellToScreen: (x, y) => renderer.cellToScreen(x, y),
   info: () => renderer?.info(),
+  // Ganchos de prueba: usan los mismos caminos de código que la interfaz
+  selectCard: (i) => selectCard(i),
+  placeAt: (x, y) => {
+    if (selected !== null) placeAt({ x, y });
+  },
+  setHand: (list) => {
+    state.hand = [...list];
+    selected = null;
+    selectedId = null;
+    handKey = '';
+    refreshCells();
+    renderHand();
+  },
+  restart: () => restart(),
+  grantXp: (n) => gainXp(state, n),
+  spawn: (kind, pathIndex) => spawnCreature(state, kind, pathIndex),
 };
 
 if (renderer) {

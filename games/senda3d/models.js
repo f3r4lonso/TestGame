@@ -21,7 +21,7 @@ export function mulberry32(seed) {
 }
 
 // Geometría coloreada y transformada: o = { x, y, z, rx, ry, rz, s, sx, sy, sz }
-function part(geo, color, o = {}) {
+export function part(geo, color, o = {}) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
   const s = o.s ?? 1;
   eul.set(o.rx || 0, o.ry || 0, o.rz || 0);
@@ -65,11 +65,12 @@ export function merge(list) {
   return out;
 }
 
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const cone = (r, h, seg = 6) => new THREE.ConeGeometry(r, h, seg);
-const cyl = (rt, rb, h, seg = 6) => new THREE.CylinderGeometry(rt, rb, h, seg);
-const ico = (r, detail = 0) => new THREE.IcosahedronGeometry(r, detail);
-const sph = (r, ws = 8, hs = 6) => new THREE.SphereGeometry(r, ws, hs);
+export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+export const cone = (r, h, seg = 6) => new THREE.ConeGeometry(r, h, seg);
+export const cyl = (rt, rb, h, seg = 6) => new THREE.CylinderGeometry(rt, rb, h, seg);
+export const ico = (r, detail = 0) => new THREE.IcosahedronGeometry(r, detail);
+export const sph = (r, ws = 8, hs = 6) => new THREE.SphereGeometry(r, ws, hs);
+export const oct = (r) => new THREE.OctahedronGeometry(r, 0);
 
 // ---------- Material compartido de decorado ----------
 export function vertexMaterial(extra = {}) {
@@ -260,156 +261,10 @@ function skeletonArmSword() {
   ]);
 }
 
-// ---------- Losetas de carta ----------
-function rand2(x, y, salt) {
+// Aleatorio determinista por posición de bloque y sal (para los modelos de carta)
+export function rand2(x, y, salt) {
   return mulberry32((x * 73856093) ^ (y * 19349663) ^ (salt * 83492791));
 }
-
-function mountainTile(x, y) {
-  const r = rand2(x, y, 1);
-  const list = [
-    part(cone(0.44, 0.95, 5), 0x8b8e96, { x: -0.1, y: 0.47, z: -0.05, ry: r() * 3 }),
-    part(cone(0.15, 0.26, 5), 0xf4f7fa, { x: -0.1, y: 0.86, z: -0.05, ry: 0 }), // nieve
-    part(cone(0.32, 0.62, 5), 0x767a83, { x: 0.27, y: 0.31, z: 0.14, ry: r() * 3 }),
-    part(cone(0.26, 0.46, 5), 0x9a9da4, { x: -0.25, y: 0.23, z: 0.27, ry: r() * 3 }),
-    part(ico(0.1, 0), 0x70747c, { x: 0.3, y: 0.05, z: -0.3, sy: 0.7 }),
-    part(ico(0.08, 0), 0x84888f, { x: -0.38, y: 0.04, z: -0.28, sy: 0.7 }),
-  ];
-  return merge(list);
-}
-function meadowTile(x, y) {
-  const r = rand2(x, y, 2);
-  const list = [];
-  for (let i = 0; i < 14; i++)
-    list.push(
-      part(cone(0.04, 0.2 + r() * 0.1, 4), 0x6bb04a, {
-        x: (r() - 0.5) * 0.85,
-        y: 0.12,
-        z: (r() - 0.5) * 0.85,
-        rz: (r() - 0.5) * 0.5,
-        rx: (r() - 0.5) * 0.5,
-      }),
-    );
-  const colors = [0xe8564a, 0xf6d34a, 0xf4f1e6, 0xc779e6];
-  for (let i = 0; i < 7; i++) {
-    const px = (r() - 0.5) * 0.8;
-    const pz = (r() - 0.5) * 0.8;
-    list.push(part(cyl(0.012, 0.012, 0.2, 3), 0x4c8c38, { x: px, y: 0.1, z: pz }));
-    list.push(
-      part(ico(0.055, 0), colors[Math.floor(r() * colors.length)], { x: px, y: 0.22, z: pz }),
-    );
-    list.push(part(ico(0.02, 0), 0xf6d34a, { x: px, y: 0.265, z: pz }));
-  }
-  return merge(list);
-}
-function forestTile(x, y) {
-  const r = rand2(x, y, 3);
-  const spots = [
-    [-0.26, -0.22, 1.0],
-    [0.26, -0.14, 0.85],
-    [-0.04, 0.3, 0.95],
-    [0.34, 0.34, 0.65],
-    [-0.36, 0.2, 0.6],
-  ];
-  const list = [];
-  for (const [px, pz, s] of spots) {
-    const k = s * (0.9 + r() * 0.2);
-    list.push(part(cyl(0.06, 0.09, 0.4, 5), 0x6b4a2b, { x: px, z: pz, y: 0.2 * k, s: k }));
-    list.push(part(cone(0.4, 0.62, 6), 0x2c6a3b, { x: px, z: pz, y: 0.62 * k, s: k }));
-    list.push(part(cone(0.32, 0.55, 6), 0x378046, { x: px, z: pz, y: 0.98 * k, s: k }));
-    list.push(part(cone(0.22, 0.45, 6), 0x44965a, { x: px, z: pz, y: 1.3 * k, s: k }));
-  }
-  return merge(list);
-}
-function graveyardTile(x, y) {
-  const r = rand2(x, y, 4);
-  const iron = 0x2b2b35;
-  const stone = 0xa9a9b4;
-  const list = [part(box(0.92, 0.03, 0.92), 0x4a4458, { y: 0.015 })];
-  for (const [px, pz, a] of [
-    [-0.18, -0.05, 0.1],
-    [0.12, 0.12, -0.15],
-    [0.2, -0.22, 0.2],
-  ]) {
-    list.push(part(box(0.2, 0.3, 0.07), stone, { x: px, y: 0.17, z: pz, ry: a }));
-    list.push(
-      part(cyl(0.1, 0.1, 0.07, 8), stone, { x: px, y: 0.32, z: pz, rx: Math.PI / 2, ry: a }),
-    );
-    list.push(part(box(0.05, 0.14, 0.02), 0x77777f, { x: px, y: 0.2, z: pz + 0.045, ry: a }));
-  }
-  // montículo de tierra
-  list.push(part(ico(0.16, 0), 0x5d4a3a, { x: -0.18, y: 0.03, z: 0.2, sy: 0.45, sx: 1.4 }));
-  // verja en dos lados
-  for (const px of [-0.42, -0.14, 0.14, 0.42]) {
-    list.push(part(box(0.035, 0.34, 0.035), iron, { x: px, y: 0.17, z: 0.42 }));
-    list.push(part(cone(0.03, 0.08, 4), iron, { x: px, y: 0.38, z: 0.42 }));
-  }
-  for (const pz of [-0.42, -0.14, 0.14]) {
-    list.push(part(box(0.035, 0.34, 0.035), iron, { x: -0.42, y: 0.17, z: pz }));
-    list.push(part(cone(0.03, 0.08, 4), iron, { x: -0.42, y: 0.38, z: pz }));
-  }
-  list.push(part(box(0.9, 0.025, 0.025), iron, { y: 0.26, z: 0.42 }));
-  list.push(part(box(0.025, 0.025, 0.9), iron, { x: -0.42, y: 0.26 }));
-  // árbol seco
-  list.push(part(cyl(0.025, 0.045, 0.42, 4), 0x3b2f2a, { x: 0.3, y: 0.21, z: 0.3, rz: 0.12 }));
-  list.push(part(cyl(0.012, 0.02, 0.2, 4), 0x3b2f2a, { x: 0.35, y: 0.4, z: 0.3, rz: -0.8 }));
-  list.push(part(cyl(0.012, 0.02, 0.18, 4), 0x3b2f2a, { x: 0.25, y: 0.35, z: 0.3, rz: 0.9 }));
-  void r;
-  return merge(list);
-}
-function nestTile() {
-  const web = 0xf2f4f7;
-  const list = [part(box(0.92, 0.02, 0.92), 0x6c6a70, { y: 0.01 })];
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI;
-    list.push(part(box(0.86, 0.012, 0.014), web, { y: 0.04, ry: a }));
-  }
-  for (const R of [0.14, 0.26, 0.38]) {
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-      const len = 2 * R * Math.sin(Math.PI / 8);
-      const rm = R * Math.cos(Math.PI / 8);
-      list.push(
-        part(box(len, 0.012, 0.014), web, {
-          x: Math.cos(a) * rm,
-          y: 0.045,
-          z: Math.sin(a) * rm,
-          ry: -(a + Math.PI / 2),
-        }),
-      );
-    }
-  }
-  // huevos
-  const eggs = [
-    [0.0, 0.0],
-    [0.12, 0.08],
-    [-0.1, 0.11],
-    [0.02, -0.13],
-    [-0.14, -0.06],
-  ];
-  for (const [px, pz] of eggs)
-    list.push(part(sph(0.075, 6, 5), 0xece3c6, { x: px, y: 0.1, z: pz, sy: 1.15 }));
-  list.push(part(sph(0.05, 6, 5), 0xcfc4a2, { x: 0.28, y: 0.06, z: 0.28 }));
-  // postes con tela
-  for (const [px, pz] of [
-    [-0.4, -0.4],
-    [0.4, -0.4],
-  ]) {
-    list.push(part(cyl(0.02, 0.03, 0.5, 4), 0x4a3b30, { x: px, y: 0.25, z: pz }));
-    list.push(part(box(0.9, 0.012, 0.012), web, { x: 0, y: 0.45, z: pz, ry: 0 }));
-  }
-  list.push(part(box(0.012, 0.012, 0.9), web, { x: -0.4, y: 0.45, z: 0 }));
-  list.push(part(box(0.012, 0.012, 0.9), web, { x: 0.4, y: 0.45, z: 0 }));
-  return merge(list);
-}
-
-export const TILE_BUILDERS = {
-  montana: mountainTile,
-  pradera: meadowTile,
-  bosque: forestTile,
-  cementerio: graveyardTile,
-  nido: nestTile,
-};
 
 let cache = null;
 export function assets() {

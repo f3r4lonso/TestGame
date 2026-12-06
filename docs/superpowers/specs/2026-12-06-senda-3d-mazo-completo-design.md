@@ -5,9 +5,9 @@ cartas, nombres, efectos ni rasgos de Loop Hero. Aprobado por el usuario el 2026
 
 ## Mapa por bloques de 2×2
 
-- El mapa pasa a **48 × 30 casillas** = **24 × 15 bloques** de 2×2. La simulación trabaja en
-  **bloques**; el dibujo multiplica por 2.
-- El **camino** es un bucle de bloques (40–56 bloques, sin "pasillos dobles"), es decir, **2 casillas de
+- El mapa **mantiene su tamaño: 32 × 20 casillas** = **16 × 10 bloques** de 2×2. No se agranda nada:
+  lo que cambia es que todo ocupa 2×2. La simulación trabaja en **bloques**; el dibujo multiplica por 2.
+- El **camino** es un bucle de bloques (24–34 bloques, sin "pasillos dobles"), es decir, **2 casillas de
   ancho**. `path[0]` = hoguera.
 - Cada **carta ocupa 1 bloque (2×2)**. **Todo bloque libre que no sea camino es construible** con cartas
   de paisaje. "Junto al camino" = bloque no-camino que toca un bloque de camino (8 vecinos).
@@ -71,7 +71,7 @@ criatura; las especiales tienen la mitad de peso que las demás.
 | Id | Carta | Dónde | Efecto |
 | --- | --- | --- | --- |
 | tormenta | Tormenta | Sobre cualquier carta colocada | La destruye (y las criaturas de ese bloque) |
-| hoguera2 | Hoguera del viajero | Bloque de camino libre a ≥ 6 bloques de la hoguera | Cura 10 % al pasar (no cuenta vuelta) |
+| hoguera2 | Hoguera del viajero | Bloque de camino libre a ≥ 6 bloques de la hoguera, medido a lo largo del bucle (el menor de los dos sentidos) | Cura 10 % al pasar (no cuenta vuelta) |
 
 **Necrópolis:** Cementerio que toca un Altar oscuro → sus Esqueletos +25 % vida y daño.
 

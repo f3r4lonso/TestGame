@@ -104,6 +104,13 @@ export function touches8(a, b) {
   return (a.x !== b.x || a.y !== b.y) && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
 }
 
+// Distancia a lo largo del bucle entre dos índices del camino (el menor de los dos sentidos).
+export function loopDistance(map, i, j) {
+  const n = map.path.length;
+  const d = Math.abs(i - j) % n;
+  return Math.min(d, n - d);
+}
+
 // Distancia de Chebyshev entre dos bloques.
 export function cheb(a, b) {
   return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));

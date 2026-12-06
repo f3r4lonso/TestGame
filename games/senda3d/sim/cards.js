@@ -1,7 +1,7 @@
 // Cartas: reglas de colocación, efectos periódicos y efectos al pasar el héroe (en bloques).
 import { nextFloat, nextInt } from './rng.js';
 import { CARDS, CARD_VALUES, WILD, SPAWNERS } from './data.js';
-import { pathIndexAt, touches8, cheb } from './map.js';
+import { pathIndexAt, touches8, loopDistance } from './map.js';
 import { spawnCreature, refreshCreatures } from './combat.js';
 import { rollItem, giveItem } from './loot.js';
 import { heroStats } from './stats.js';
@@ -27,7 +27,7 @@ export function canPlace(state, card, x, y) {
     case 'paisaje':
       return idx === -1;
     default: // hoguera2
-      return idx > 0 && cheb(map.path[idx], map.path[0]) >= CARD_VALUES.hoguera2MinDistance;
+      return idx > 0 && loopDistance(map, idx, 0) >= CARD_VALUES.hoguera2MinDistance;
   }
 }
 
