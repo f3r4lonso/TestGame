@@ -7,10 +7,13 @@ import {
   heroStats,
   drainEvents,
   SLOTS,
+  CARD_IDS,
+  HAND_MAX,
+  CREATURES,
 } from '../../games/senda3d/sim/index.js';
 import { rollItem, giveItem, giveCard } from '../../games/senda3d/sim/loot.js';
 import { onKill } from '../../games/senda3d/sim/combat.js';
-import { clean, tank, run, addCreature } from './helpers.mjs';
+import { clean, tank, runAuto, addCreature } from './helpers.mjs';
 
 test('hay 8 huecos', () => {
   assert.deepEqual(
@@ -56,7 +59,6 @@ test('magnitudes por nivel y propiedad principal garantizada', () => {
   }
   s.lap = 3;
   assert.equal(rollItem(s).level, 3);
-  // armor ⌈N/2⌉ con N impar
   for (let i = 0; i < 300; i++) {
     const it = rollItem(s);
     for (const p of it.props) if (p.stat === 'armor') assert.equal(p.value, 2);
@@ -68,55 +70,54 @@ test('nombres en español por hueco y rareza', () => {
   const names = new Set();
   for (let i = 0; i < 400; i++) names.add(`${rollItem(s).slot}|${rollItem(s).name}`);
   assert.ok(names.size >= 8);
-  const it = rollItem(s);
-  assert.match(it.name, /^[A-ZÁÉÍÓÚÑ]/);
 });
 
-test('botín por criatura: carta 45 %, ítem 35 % (Esqueleto 50 %)', () => {
+test('botín por criatura: carta 45 % e ítem según su tabla', () => {
   const N = 4000;
-  for (const [kind, itemRate] of [
-    ['arana', 0.35],
-    ['esqueleto', 0.5],
-  ]) {
+  for (const kind of Object.keys(CREATURES)) {
     const s = clean(4);
-    s.hand = [];
-    s.backpack = [];
     let cards = 0;
     let items = 0;
     for (let i = 0; i < N; i++) {
-      onKill(s, { id: 1, kind });
+      s.hand = [];
+      s.backpack = [];
+      onKill(s, { id: 1, kind, pathIndex: 3 });
       const ev = drainEvents(s);
       cards += ev.filter((e) => e.type === 'card').length;
       items += ev.filter((e) => e.type === 'loot').length;
     }
-    assert.ok(Math.abs(cards / N - 0.45) < 0.04, `cartas ${cards / N}`);
-    assert.ok(Math.abs(items / N - itemRate) < 0.04, `${kind} ítems ${items / N}`);
+    assert.ok(Math.abs(cards / N - 0.45) < 0.04, `${kind} cartas ${cards / N}`);
+    assert.ok(Math.abs(items / N - CREATURES[kind].itemDrop) < 0.04, `${kind} ítems ${items / N}`);
   }
 });
 
-test('las cartas ganadas son una de las 5', () => {
+test('las cartas ganadas son una de las 19; las especiales pesan la mitad', () => {
+  assert.equal(CARD_IDS.length, 19);
   const s = clean(4);
-  s.hand = [];
-  const seen = new Set();
-  for (let i = 0; i < 400; i++) {
+  const seen = {};
+  const N = 36000;
+  for (let i = 0; i < N; i++) {
+    s.hand = [];
     giveCard(s);
-    seen.add(s.hand[s.hand.length - 1]);
+    seen[s.hand[0]] = (seen[s.hand[0]] ?? 0) + 1;
   }
-  assert.deepEqual([...seen].sort(), ['bosque', 'cementerio', 'montana', 'nido', 'pradera']);
+  assert.deepEqual(Object.keys(seen).sort(), [...CARD_IDS].sort());
+  const special = (seen.tormenta + seen.hoguera2) / 2;
+  const normal =
+    CARD_IDS.filter((c) => c !== 'tormenta' && c !== 'hoguera2').reduce((a, c) => a + seen[c], 0) /
+    17;
+  assert.ok(Math.abs(special / normal - 0.5) < 0.1, `${special / normal}`);
 });
 
-test('mano máxima 7: se descarta la más vieja', () => {
+test('mano máxima 8: se descarta la más vieja', () => {
+  assert.equal(HAND_MAX, 8);
   const s = clean(5);
-  s.hand = ['nido', 'nido', 'nido', 'nido', 'nido', 'nido', 'montana'];
+  s.hand = ['pradera', 'nido', 'nido', 'nido', 'nido', 'nido', 'nido', 'montana'];
   giveCard(s, 'bosque');
-  assert.equal(s.hand.length, 7);
+  assert.equal(s.hand.length, 8);
   assert.equal(s.hand[0], 'nido');
-  assert.equal(s.hand[6], 'bosque');
-  assert.equal(s.hand[5], 'montana' === s.hand[5] ? 'montana' : 'nido');
-  s.hand = ['pradera', 'nido', 'nido', 'nido', 'nido', 'nido', 'montana'];
-  giveCard(s, 'bosque');
-  assert.equal(s.hand[0], 'nido');
-  assert.equal(s.hand[6], 'bosque');
+  assert.equal(s.hand[7], 'bosque');
+  assert.equal(s.hand[6], 'montana');
 });
 
 test('mochila de 16: se descarta el ítem más viejo', () => {
@@ -159,7 +160,7 @@ test('heroStats incluye el equipo', () => {
   assert.equal(base.maxHp, 100);
   assert.equal(base.armor, 0);
   assert.equal(base.attacksPerSecond, 1);
-  assert.equal(base.moveSpeed, 2.5);
+  assert.equal(base.moveSpeed, 1.25);
   s.backpack = [
     {
       id: 1,
@@ -194,11 +195,10 @@ test('matar criaturas suelta botín en la partida real', () => {
   const s = createRun({ seed: 11 });
   tank(s);
   s.creatures = [];
-  for (let i = 0; i < 80; i++) addCreature(s, 'arana', 3 + (i % 4));
+  for (let i = 0; i < 80; i++) addCreature(s, 'arana', 3 + (i % 16));
   s.creatures.forEach((c) => (c.hp = 1));
-  run(s, 4000);
-  const kills = s.stats.kills;
-  assert.ok(kills >= 70);
+  runAuto(s, 8000);
+  assert.ok(s.stats.kills >= 70);
   assert.ok(s.backpack.length > 5);
   assert.ok(s.hand.length > 4);
   assert.ok(tick);

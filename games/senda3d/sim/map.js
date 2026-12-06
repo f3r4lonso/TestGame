@@ -1,13 +1,13 @@
-// Generación del bucle de Senda Eterna 3D: un ciclo cerrado de casillas en una
-// cuadrícula de 32 × 20. Se parte de un rectángulo y se deforma empujando tramos
+// Generación del bucle de Senda Eterna 3D: un ciclo cerrado de bloques en una
+// cuadrícula de 16 x 10. Se parte de un rectángulo y se deforma empujando tramos
 // rectos hacia fuera o hacia dentro, validando las reglas tras cada empujón.
-// Convención: la casilla (x, y) ocupa [x, x+1) × [y, y+1); su centro es (x+0,5, y+0,5).
+// Convención: el bloque (x, y) ocupa [x, x+1) × [y, y+1); su centro es (x+0,5, y+0,5).
 import { nextInt } from './rng.js';
 import { WIDTH, HEIGHT, MIN_LEN, MAX_LEN } from './data.js';
 
 const key = (c) => c.y * WIDTH + c.x;
 
-// Válido: dentro de la cuadrícula (con margen de 1), sin repetir casillas y
+// Válido: dentro de la cuadrícula (con margen de 1), sin repetir bloques y
 // sin que ninguna toque ortogonalmente a otra salvo sus dos vecinas.
 function isValid(path) {
   const n = path.length;
@@ -44,8 +44,8 @@ function rectangle(x0, y0, w, h) {
   return path;
 }
 
-// Empuja un tramo recto de 4 casillas (i..i+3) una casilla hacia un lado: las
-// dos centrales se sustituyen por cuatro desplazadas (añade dos casillas).
+// Empuja un tramo recto de 4 bloques (i..i+3) un bloque hacia un lado: las
+// dos centrales se sustituyen por cuatro desplazadas (añade dos bloques).
 function bump(path, i, side) {
   const n = path.length;
   const run = [0, 1, 2, 3].map((k) => path[(i + k) % n]);
@@ -65,8 +65,8 @@ function bump(path, i, side) {
 // Genera el bucle consumiendo el PRNG de `rngState` ({ rng }).
 export function generateLoopWith(rngState) {
   for (let attempt = 0; attempt < 50; attempt++) {
-    const w = 12 + nextInt(rngState, 8);
-    const h = 8 + nextInt(rngState, 4);
+    const w = 6 + nextInt(rngState, 4);
+    const h = 4 + nextInt(rngState, 3);
     const x0 = 2 + nextInt(rngState, WIDTH - w - 3);
     const y0 = 2 + nextInt(rngState, HEIGHT - h - 3);
     let path = rectangle(x0, y0, w, h);
@@ -78,20 +78,20 @@ export function generateLoopWith(rngState) {
       if (next && isValid(next)) path = next;
     }
     if (path.length < MIN_LEN || path.length > MAX_LEN || !isValid(path)) continue;
-    // La hoguera (path[0]) es una casilla cualquiera del ciclo
+    // La hoguera (path[0]) es un bloque cualquiera del ciclo
     const start = nextInt(rngState, path.length);
     path = path.slice(start).concat(path.slice(0, start));
     return { width: WIDTH, height: HEIGHT, path };
   }
-  // Respaldo: rectángulo de 26 × 16 (80 casillas)
-  return { width: WIDTH, height: HEIGHT, path: rectangle(3, 2, 26, 16) };
+  // Respaldo: rectángulo de 26 × 16 (50 bloques)
+  return { width: WIDTH, height: HEIGHT, path: rectangle(3, 2, 10, 6) };
 }
 
 export function generateLoop(seed) {
   return generateLoopWith({ rng: seed >>> 0 });
 }
 
-// Índice de la casilla del camino en (x, y), o -1.
+// Índice de el bloque del camino en (x, y), o -1.
 export function pathIndexAt(map, x, y) {
   for (let i = 0; i < map.path.length; i++) {
     if (map.path[i].x === x && map.path[i].y === y) return i;
@@ -99,7 +99,12 @@ export function pathIndexAt(map, x, y) {
   return -1;
 }
 
-// ¿Tocan dos casillas (8 vecinas, distintas)?
+// ¿Tocan dos bloques (8 vecinas, distintas)?
 export function touches8(a, b) {
   return (a.x !== b.x || a.y !== b.y) && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
+}
+
+// Distancia de Chebyshev entre dos bloques.
+export function cheb(a, b) {
+  return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 }

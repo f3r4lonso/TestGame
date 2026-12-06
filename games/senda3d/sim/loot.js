@@ -10,6 +10,7 @@ import {
   HAND_MAX,
   BACKPACK_MAX,
   CARD_IDS,
+  CARD_WEIGHT,
 } from './data.js';
 
 // Genera un ítem de nivel = vuelta actual. `slot` opcional (para pruebas).
@@ -48,9 +49,21 @@ function discardOldestItems(state) {
   }
 }
 
-// Da una carta (al azar entre las 5 si no se indica).
+// Da una carta: la indicada o una al azar (las especiales pesan la mitad).
 export function giveCard(state, card) {
-  const c = card ?? CARD_IDS[nextInt(state, CARD_IDS.length)];
+  let c = card;
+  if (!c) {
+    const total = CARD_IDS.reduce((a, id) => a + CARD_WEIGHT(id), 0);
+    let r = nextFloat(state) * total;
+    c = CARD_IDS[CARD_IDS.length - 1];
+    for (const id of CARD_IDS) {
+      r -= CARD_WEIGHT(id);
+      if (r < 0) {
+        c = id;
+        break;
+      }
+    }
+  }
   state.hand.push(c);
   state.events.push({ type: 'card', card: c });
   while (state.hand.length > HAND_MAX) {
@@ -58,6 +71,11 @@ export function giveCard(state, card) {
   }
 }
 
+// Devuelve a la mochila un ítem robado (respeta el límite de 16; sin evento loot).
+export function returnItem(state, item) {
+  state.backpack.push(item);
+  discardOldestItems(state);
+}
 // Equipa el ítem `index` de la mochila; el equipado en ese hueco ocupa su sitio.
 export function equip(state, index) {
   if (!Number.isInteger(index) || index < 0 || index >= state.backpack.length) {

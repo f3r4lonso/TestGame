@@ -1,24 +1,34 @@
-// Cartas: reglas de colocación y efectos periódicos.
+// Cartas: reglas de colocación, efectos periódicos y efectos al pasar el héroe (en bloques).
 import { nextFloat, nextInt } from './rng.js';
-import { CARDS, CARD_VALUES, WILD } from './data.js';
-import { pathIndexAt, touches8 } from './map.js';
-import { spawnCreature } from './combat.js';
+import { CARDS, CARD_VALUES, WILD, SPAWNERS } from './data.js';
+import { pathIndexAt, touches8, cheb } from './map.js';
+import { spawnCreature, refreshCreatures } from './combat.js';
+import { rollItem, giveItem } from './loot.js';
+import { heroStats } from './stats.js';
+import { healHero } from './hero.js';
 
-function occupied(state, x, y) {
-  return state.tiles.some((t) => t.x === x && t.y === y);
-}
+export const tileAt = (state, x, y) => state.tiles.find((t) => t.x === x && t.y === y) ?? null;
 
-// ¿Se puede jugar `card` en (x, y)?
+// ¿Se puede jugar `card` en el bloque (x, y)?
 export function canPlace(state, card, x, y) {
   const def = CARDS[card];
   const map = state.map;
   if (!def || !Number.isInteger(x) || !Number.isInteger(y)) return false;
   if (x < 0 || y < 0 || x >= map.width || y >= map.height) return false;
-  if (occupied(state, x, y)) return false;
+  const tile = tileAt(state, x, y);
+  if (card === 'tormenta') return tile !== null;
+  if (tile) return false;
   const idx = pathIndexAt(map, x, y);
-  if (def.type === 'camino') return idx > 0; // casilla libre del camino, no la hoguera
-  if (idx !== -1) return false;
-  return map.path.some((c) => touches8(c, { x, y }));
+  switch (def.type) {
+    case 'camino':
+      return idx > 0; // bloque de camino libre, no la hoguera
+    case 'junto':
+      return idx === -1 && map.path.some((c) => touches8(c, { x, y }));
+    case 'paisaje':
+      return idx === -1;
+    default: // hoguera2
+      return idx > 0 && cheb(map.path[idx], map.path[0]) >= CARD_VALUES.hoguera2MinDistance;
+  }
 }
 
 export function validCells(state, handIndex) {
@@ -36,22 +46,39 @@ export function placeCard(state, handIndex, x, y) {
   if (!Number.isInteger(handIndex) || !card) return { ok: false, error: 'sin-carta' };
   if (!canPlace(state, card, x, y)) return { ok: false, error: 'casilla-invalida' };
   state.hand.splice(handIndex, 1);
-  const idx = pathIndexAt(state.map, x, y);
-  state.tiles.push({ card, x, y, pathIndex: idx === -1 ? null : idx, placedDay: state.day });
   state.events.push({ type: 'place', card, x, y });
+  if (card === 'tormenta') {
+    const tile = tileAt(state, x, y);
+    state.tiles = state.tiles.filter((t) => t !== tile);
+    state.events.push({ type: 'tileDestroyed', card: tile.card, x, y });
+    for (const c of state.creatures.filter((o) => o.x === x && o.y === y)) {
+      state.events.push({ type: 'death', id: c.id, by: 'tormenta' });
+    }
+    state.creatures = state.creatures.filter((o) => !(o.x === x && o.y === y));
+  } else {
+    const idx = pathIndexAt(state.map, x, y);
+    const tile = { card, x, y, pathIndex: idx === -1 ? null : idx, placedDay: state.day };
+    if (card === 'torre') tile.cd = 0;
+    if (card === 'posada') tile.healLap = 0;
+    state.tiles.push(tile);
+  }
+  refreshCreatures(state);
   return { ok: true };
 }
 
-// Al empezar un día (state.day ya es el nuevo): efectos de Cementerio y Nido y
-// posible Araña salvaje.
+// Al empezar un día (state.day ya es el nuevo): cartas de camino, Ruinas y posible Araña salvaje.
 export function startDay(state) {
   for (const t of state.tiles) {
-    if (t.card === 'cementerio') {
-      const d = state.day - t.placedDay;
-      if (d > 0 && d % CARD_VALUES.cementerioEveryDays === 0)
-        spawnCreature(state, 'esqueleto', t.pathIndex);
-    } else if (t.card === 'nido') {
-      if (nextFloat(state) < CARD_VALUES.nidoChance) spawnCreature(state, 'arana', t.pathIndex);
+    const d = state.day - t.placedDay;
+    const sp = SPAWNERS[t.card];
+    if (sp) {
+      if (d > 0 && d % sp.every === 0) {
+        if (sp.chance === undefined || nextFloat(state) < sp.chance) {
+          for (let i = 0; i < sp.count; i++) spawnCreature(state, sp.kind, t.pathIndex);
+        }
+      }
+    } else if (t.card === 'ruinas') {
+      if (d > 0 && d % CARD_VALUES.ruinasEveryDays === 0) giveItem(state, rollItem(state));
     }
   }
   if (nextFloat(state) < WILD.dailyChance) {
@@ -60,5 +87,34 @@ export function startDay(state) {
     const candidates = [];
     for (let i = 1; i < n; i++) if (i !== heroTile) candidates.push(i);
     spawnCreature(state, 'arana', candidates[nextInt(state, candidates.length)]);
+  }
+}
+
+// El héroe llega al centro del bloque `idx` del camino: Posada, Santuario y Hoguera del viajero.
+export function onEnterBlock(state, idx) {
+  const cell = state.map.path[idx];
+  const hero = state.hero;
+  for (const t of state.tiles) {
+    if (t.card === 'posada' && touches8(cell, t) && t.healLap !== state.lap) {
+      t.healLap = state.lap;
+      healHero(state, heroStats(state).maxHp * CARD_VALUES.posadaHeal, 'posada', {
+        x: t.x,
+        y: t.y,
+      });
+    } else if (t.card === 'santuario' && touches8(cell, t)) {
+      hero.buffTicks = CARD_VALUES.santuarioTicks;
+      state.events.push({
+        type: 'buff',
+        source: 'santuario',
+        ticks: CARD_VALUES.santuarioTicks,
+        x: t.x,
+        y: t.y,
+      });
+    } else if (t.card === 'hoguera2' && t.pathIndex === idx) {
+      healHero(state, heroStats(state).maxHp * CARD_VALUES.hoguera2Heal, 'hoguera2', {
+        x: t.x,
+        y: t.y,
+      });
+    }
   }
 }
