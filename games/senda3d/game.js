@@ -60,6 +60,7 @@ function fmtStat(stat, v, sign = true) {
 // ---- Estado ----
 let state = createRun({ seed: seedInfo.seed });
 let selected = null; // índice de la carta elegida en la mano
+let selectedId = null; // id de esa carta (para seguirla si la mano se desplaza)
 let cells = []; // casillas válidas de la carta elegida
 let userPaused = false;
 let lootOpen = false;
@@ -144,6 +145,7 @@ function renderHand() {
 function selectCard(i) {
   if (state.status !== 'running') return;
   selected = i !== null && state.hand[i] ? i : null;
+  selectedId = selected !== null ? state.hand[selected] : null;
   refreshCells();
   renderHand();
 }
@@ -162,6 +164,7 @@ function placeAt(cell) {
   }
   toast(`${CARDS[card].name} colocada.`);
   selected = null;
+  selectedId = null;
   refreshCells();
   renderHand();
 }
@@ -413,7 +416,9 @@ function togglePause() {
 
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Space') {
-    if (e.target instanceof HTMLElement && e.target.closest('a')) return;
+    // Solo con el foco en el cuerpo o el lienzo: en botones, enlaces o diálogos Espacio activa el control
+    const t = e.target;
+    if (t !== document.body && t !== document.documentElement && t !== canvas) return;
     e.preventDefault();
     if (!e.repeat) togglePause();
   } else if (e.key === 'Escape') {
@@ -422,13 +427,16 @@ window.addEventListener('keydown', (e) => {
   }
 });
 window.addEventListener('keyup', (e) => {
-  if (e.code === 'Space') e.preventDefault();
+  const t = e.target;
+  if (e.code === 'Space' && (t === document.body || t === document.documentElement || t === canvas))
+    e.preventDefault();
 });
 
 // ---- Final de partida ----
 function showEnd() {
   endShown = true;
   selected = null;
+  selectedId = null;
   refreshCells();
   $('endLaps').textContent = String(state.stats.laps);
   $('endKills').textContent = String(state.stats.kills);
@@ -443,6 +451,7 @@ function restart() {
   const seed = seedInfo.fixed ? seedInfo.seed : crypto.getRandomValues(new Uint32Array(1))[0];
   state = createRun({ seed });
   selected = null;
+  selectedId = null;
   selItem = null;
   lootNew = 0;
   endShown = false;
@@ -474,6 +483,7 @@ function uiEvents(events) {
         break;
       case 'discard':
         if (ev.kind === 'card') handKey = '';
+        else toast(`Mochila llena: se descarta ${ev.item.name}`, true);
         break;
       case 'lap':
         toast(`Vuelta ${ev.lap}: la hoguera te cura`);
@@ -488,7 +498,12 @@ function uiEvents(events) {
     selected !== null &&
     (!state.hand[selected] || events.some((e) => e.type === 'card' || e.type === 'discard'))
   ) {
-    if (!state.hand[selected]) selected = null;
+    // La mano se desplaza al descartar: seguir la carta por identidad o soltarla
+    if (state.hand[selected] !== selectedId) {
+      const idx = state.hand.indexOf(selectedId);
+      selected = idx >= 0 ? idx : null;
+      if (selected === null) selectedId = null;
+    }
     refreshCells();
     handKey = '';
   } else if (selected !== null && events.some((e) => e.type === 'place')) {

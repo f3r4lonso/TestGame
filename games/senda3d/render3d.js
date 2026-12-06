@@ -154,6 +154,8 @@ export function createRenderer({ canvas, fxEl, reducedMotion = false }) {
   function disposeInstanced(group) {
     group.traverse((o) => {
       if (o.isInstancedMesh) o.dispose();
+      if (o.userData?.ownsGeo) o.geometry.dispose();
+      if (o.userData?.ownsMat) o.material.dispose();
     });
     group.clear();
   }
@@ -215,6 +217,7 @@ export function createRenderer({ canvas, fxEl, reducedMotion = false }) {
     );
     base.position.set(W / 2, -0.35, H / 2);
     base.receiveShadow = true;
+    base.userData = { ownsGeo: true, ownsMat: true };
     world.add(base);
 
     // Suelo
@@ -432,7 +435,7 @@ export function createRenderer({ canvas, fxEl, reducedMotion = false }) {
         new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.92, fog: false }),
       );
       m.position.y = 0.2 + y + h / 2;
-      m.userData = { h, i, y: 0.2 + y };
+      m.userData = { h, i, y: 0.2 + y, ownsGeo: true, ownsMat: true };
       flames.push(m);
       g.add(m);
     });
@@ -451,13 +454,14 @@ export function createRenderer({ canvas, fxEl, reducedMotion = false }) {
       }),
     );
     glow.position.y = 0.04;
+    glow.userData = { ownsGeo: true, ownsMat: true }; // la textura es compartida y no se libera
     g.add(glow);
     const sparks = [];
     const sparkGeo = new THREE.BoxGeometry(0.045, 0.045, 0.045);
     const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffc04a, fog: false });
     for (let i = 0; i < 8; i++) {
       const s = new THREE.Mesh(sparkGeo, sparkMat);
-      s.userData = { seed: i / 8, drift: (i % 3) - 1 };
+      s.userData = { seed: i / 8, drift: (i % 3) - 1, ownsGeo: true, ownsMat: true };
       sparks.push(s);
       g.add(s);
     }
@@ -491,6 +495,7 @@ export function createRenderer({ canvas, fxEl, reducedMotion = false }) {
     tileEnts.clear();
     for (const r of rings) {
       fxGroup.remove(r.mesh);
+      r.mesh.geometry.dispose();
       r.mesh.material.dispose();
     }
     rings.length = 0;
@@ -616,12 +621,18 @@ export function createRenderer({ canvas, fxEl, reducedMotion = false }) {
           if (ev.to === 'hero') {
             heroEnt.flash = 1;
             const p = heroEnt.model.root.position;
-            floatText(p.x, 1.5 * charScale, p.z, '-' + ev.amount, 'dmg-hurt');
+            floatText(p.x, 1.6 * charScale * HERO_K, p.z, '-' + ev.amount, 'dmg-hurt');
           } else {
             const e = creatures.get(ev.to);
             if (e) {
               e.flash = 1;
-              floatText(e.pos.x, 1.0 * charScale, e.pos.z, String(ev.amount), 'dmg-hit');
+              floatText(
+                e.pos.x,
+                1.0 * charScale * CREATURE_K,
+                e.pos.z,
+                String(ev.amount),
+                'dmg-hit',
+              );
             }
           }
           break;
@@ -680,7 +691,7 @@ export function createRenderer({ canvas, fxEl, reducedMotion = false }) {
     scene.fog.far = fit.distance * 0.95 + 70;
     const tanH = Math.tan((FOV * Math.PI) / 360);
     const pxPerTile = h / (2 * fit.distance * tanH);
-    charScale = Math.max(1.25, Math.min(2.1, 42 / pxPerTile));
+    charScale = Math.max(1.1, Math.min(1.7, 36 / pxPerTile));
   }
 
   function resize(w, h) {
@@ -823,12 +834,10 @@ export function createRenderer({ canvas, fxEl, reducedMotion = false }) {
   }
 
   // ---- Fotograma ----
-  const SLOTS = [
-    [0.48, 0],
-    [0.3, 0.46],
-    [0.3, -0.46],
-    [-0.2, 0.5],
-  ];
+  // Ángulos (grados) de cada criatura según cuántas hay en la casilla; 0 = delante del héroe
+  const RING_ANGLES = [[0], [0], [-55, 55], [0, 120, -120], [-45, 45, 135, -135]];
+  const HERO_K = 1.5; // el guerrero se dibuja 1,5 veces mayor
+  const CREATURE_K = 1.4;
 
   function updateFire(dt) {
     if (!fire) return;
@@ -884,7 +893,7 @@ export function createRenderer({ canvas, fxEl, reducedMotion = false }) {
     e.flash = Math.max(0, e.flash - dt * 6);
 
     m.root.position.set(hx, PATH_TOP, hz);
-    m.root.scale.setScalar(charScale);
+    m.root.scale.setScalar(charScale * HERO_K);
 
     // Orientación
     let desired = Math.atan2(cur.dirX, cur.dirY);
@@ -938,9 +947,9 @@ export function createRenderer({ canvas, fxEl, reducedMotion = false }) {
 
     // Barra de vida
     e.bar.visible = !dead;
-    e.bar.position.set(hx, 1.55 * charScale + 0.05, hz);
+    e.bar.position.set(hx, 1.45 * charScale * HERO_K + 0.1, hz);
     e.bar.quaternion.copy(camera.quaternion);
-    e.bar.scale.setScalar(charScale);
+    e.bar.scale.setScalar(charScale * 1.2);
     setBar(e.bar, st.hero.hp / Math.max(1, maxHp));
   }
 
@@ -960,6 +969,7 @@ export function createRenderer({ canvas, fxEl, reducedMotion = false }) {
       e.pathIndex = c.pathIndex;
       e.cell = c;
     }
+    for (const e of creatures.values()) e.slotN = perTile.get(e.pathIndex) || 1;
     for (const e of creatures.values()) {
       if (!alive.has(e.id) && !e.dying) {
         e.dying = true;
@@ -979,9 +989,14 @@ export function createRenderer({ canvas, fxEl, reducedMotion = false }) {
         dirZ = b.y - a.y;
       }
       if (!e.dying) {
-        const sl = SLOTS[Math.min(3, e.slot ?? 0)];
-        const tx = (a ? a.x : e.pos.x) + 0.5 + dirX * sl[0] + -dirZ * sl[1];
-        const tz = (a ? a.y : e.pos.z) + 0.5 + dirZ * sl[0] + dirX * sl[1];
+        // Anillo alrededor del centro de la casilla (el héroe está en el centro)
+        const ang =
+          (RING_ANGLES[Math.min(4, e.slotN || 1)][Math.min(3, e.slot ?? 0)] * Math.PI) / 180;
+        const rad = e.slotN > 1 ? 0.44 : 0.4;
+        const fwd = Math.cos(ang) * rad;
+        const side = Math.sin(ang) * rad;
+        const tx = (a ? a.x : e.pos.x) + 0.5 + dirX * fwd + -dirZ * side;
+        const tz = (a ? a.y : e.pos.z) + 0.5 + dirZ * fwd + dirX * side;
         const k = 1 - Math.exp(-dt * 9);
         e.pos.x = lerp(e.pos.x, tx, k);
         e.pos.z = lerp(e.pos.z, tz, k);
@@ -997,7 +1012,7 @@ export function createRenderer({ canvas, fxEl, reducedMotion = false }) {
       e.popT = Math.min(1, e.popT + dt / 0.4);
       e.flash = Math.max(0, e.flash - dt * 6);
       e.lunge += dt;
-      const sizeMul = e.kind === 'arana' ? 1.05 : 0.95;
+      const sizeMul = (e.kind === 'arana' ? 1.05 : 0.95) * CREATURE_K;
       root.scale.setScalar(charScale * sizeMul * Math.max(0.001, easeOutBack(e.popT)));
       e.mat.emissive.setScalar(e.flash * 0.7);
 
@@ -1061,9 +1076,10 @@ export function createRenderer({ canvas, fxEl, reducedMotion = false }) {
         continue;
       }
       const bh = e.kind === 'arana' ? 0.62 : 1.28;
+      // Las barras se escalonan en altura para que no se tapen entre sí
       e.bar.position.set(
         e.pos.x,
-        bh * charScale * (e.kind === 'arana' ? 1.05 : 0.95) + 0.05,
+        bh * charScale * sizeMul + 0.08 + (e.slot ?? 0) * 0.17 * charScale,
         e.pos.z,
       );
       e.bar.quaternion.copy(camera.quaternion);

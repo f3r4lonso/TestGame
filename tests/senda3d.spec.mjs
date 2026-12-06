@@ -77,7 +77,7 @@ test('Senda 3D: colocar Montaña tocando una casilla resaltada', async ({ page }
 });
 
 test('Senda 3D: tocar una casilla no válida avisa y no gasta la carta', async ({ page }) => {
-  await open(page);
+  const errors = await open(page);
   await page.locator('.card[data-card="montana"]').click();
   const pt = await page.evaluate(() => {
     const S = window.Senda3D;
@@ -105,6 +105,7 @@ test('Senda 3D: tocar una casilla no válida avisa y no gasta la carta', async (
   await page.mouse.click(pt.x, pt.y);
   await expect(page.locator('#toast')).toHaveClass(/show/);
   await expect(page.locator('#hand .card')).toHaveCount(4);
+  expect(errors).toEqual([]);
 });
 
 test('Senda 3D: el Botín abre un panel que pausa y al cerrar se reanuda', async ({ page }) => {
@@ -128,12 +129,62 @@ test('Senda 3D: el Botín abre un panel que pausa y al cerrar se reanuda', async
 });
 
 test('Senda 3D: la barra espaciadora pausa y reanuda', async ({ page }) => {
-  await open(page);
+  const errors = await open(page);
   await page.keyboard.press('Space');
   await expect(page.locator('#pausedTag')).toBeVisible();
   expect(await page.evaluate(() => window.Senda3D.paused)).toBe(true);
   await page.keyboard.press('Space');
   await expect(page.locator('#pausedTag')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('Senda 3D: Espacio con un botón enfocado lo activa y no pausa', async ({ page }) => {
+  const errors = await open(page);
+  await page.locator('#lootBtn').focus();
+  await page.keyboard.press('Space');
+  await expect(page.locator('#lootPanel')).toBeVisible();
+  await page.locator('#lootClose').click();
+  await expect(page.locator('#lootPanel')).toBeHidden();
+  // La pausa de usuario no se ha activado
+  await expect(page.locator('#pausedTag')).toBeHidden();
+  expect(await page.evaluate(() => window.Senda3D.paused)).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('Senda 3D: equipar un ítem desde la mochila cambia las estadísticas y el botón es visible', async ({
+  page,
+}) => {
+  const errors = await open(page);
+  await page.evaluate(() => {
+    window.Senda3D.state.backpack.push({
+      id: 9001,
+      slot: 'arma',
+      rarity: 'rara',
+      level: 2,
+      name: 'Espada de prueba',
+      props: [{ stat: 'damage', value: 5 }],
+    });
+  });
+  await page.locator('#lootBtn').click();
+  await expect(page.locator('#lootPanel')).toBeVisible();
+  const dmg = page.locator('#heroStats div', { hasText: 'Daño' }).locator('dd');
+  await expect(dmg).toHaveText('8');
+  await page.locator('#packGrid .slot[data-pack="0"]').click();
+  const equip = page.locator('#detail button', { hasText: 'Equipar' });
+  await expect(equip).toBeVisible();
+  // El botón queda dentro de la pantalla (en móvil vertical estaba bajo el pliegue)
+  const box = await equip.boundingBox();
+  const vp = page.viewportSize();
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(vp.height);
+  await equip.click();
+  await expect(dmg).toHaveText('13');
+  const eq = await page.evaluate(() => ({
+    arma: window.Senda3D.state.equipment.arma?.name,
+    pack: window.Senda3D.state.backpack.length,
+  }));
+  expect(eq).toEqual({ arma: 'Espada de prueba', pack: 0 });
+  expect(errors).toEqual([]);
 });
 
 test('Senda 3D: al morir sale la pantalla final y "Otra vez" reinicia', async ({ page }) => {
@@ -161,6 +212,25 @@ test('Senda 3D: al morir sale la pantalla final y "Otra vez" reinicia', async ({
   await expect(page.locator('#endKills')).toHaveText('0');
   await page.locator('#againBtn').click();
   await expect(page.locator('#endScreen')).toBeHidden();
-  expect(await page.evaluate(() => window.Senda3D.state.status)).toBe('running');
+  // La partida se ha reconstruido: estado nuevo, mano inicial y sin criaturas de la anterior
+  const fresh = await page.evaluate(() => {
+    const s = window.Senda3D.state;
+    return {
+      status: s.status,
+      tick: s.tick,
+      hand: s.hand,
+      lap: s.lap,
+      kills: s.stats.kills,
+      hasOld: s.creatures.some((c) => c.id === 999),
+    };
+  });
+  expect(fresh.status).toBe('running');
+  expect(fresh.tick).toBeLessThan(40);
+  expect(fresh.hand).toEqual(['nido', 'cementerio', 'montana', 'pradera']);
+  expect(fresh.lap).toBe(1);
+  expect(fresh.kills).toBe(0);
+  expect(fresh.hasOld).toBe(false);
+  await expect(page.locator('#hand .card')).toHaveCount(4);
+  await expect(page.locator('#lap')).toHaveText('1');
   expect(errors).toEqual([]);
 });
