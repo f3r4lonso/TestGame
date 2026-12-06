@@ -4,6 +4,7 @@
 |---|---|---|---|---|
 | `stockfish/` | [Stockfish.js](https://github.com/nmrugg/stockfish.js) (`stockfish` en npm), build `lite-single` (WASM, 1 hilo) | 19.0.1 | GPL-3.0 (ver `stockfish/Copying.txt`) | IA del **ajedrez** |
 | `rapid-draughts/` | [rapid-draughts](https://github.com/loks0n/rapid-draughts) | 1.0.6 | MIT (ver `rapid-draughts/LICENSE`) | Reglas e IA de las **damas** (inglesas) |
+| `three/` | [three.js](https://threejs.org) (`three` en npm), `build/three.module.js` + `build/three.core.js` sin modificar | 0.187.0 | MIT (ver `three/LICENSE`) | Gráficos 3D de **Senda Eterna 3D** |
 
 `rapid-draughts.iife.js` es el paquete npm original empaquetado con esbuild como script clásico
 (`window.RapidDraughts`), para poder usarlo sin bundler en la página y dentro de un Worker.
