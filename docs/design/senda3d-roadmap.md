@@ -1,7 +1,13 @@
 # Senda Eterna 3D — Hoja de ruta
 
-Plan para llevar Senda Eterna 3D de **un bucle** a **un mundo de 9 bucles conectados**, en **pasos
-pequeños** que se revisan uno a uno. Contenido actual del juego: `docs/design/senda3d-contenido.md`.
+Plan para llevar Senda Eterna 3D de **un bucle** a un juego completo:
+- **9 bucles conectados**, con Guardianes en los caminos que los unen;
+- un **héroe de 60 niveles** con 6 habilidades;
+- **inventario con mascota**;
+- una **base** con edificios y **11 recursos**.
+
+Todo se hace en **pasos pequeños** que se revisan uno a uno. Contenido actual del juego:
+`docs/design/senda3d-contenido.md`.
 
 Todo el contenido sigue siendo **original**. Cuando se dice "como en Loop Hero" se toma la mecánica de
 género (recursos que se convierten, criatura básica del camino, mochila que rota), nunca nombres, arte ni
@@ -35,14 +41,14 @@ valores concretos.
 
 **Reparto por agentes:**
 
-| Agente          | Qué hace en esta hoja de ruta                                       |
-| --------------- | ------------------------------------------------------------------- |
-| `game-designer` | Fichas de paso, números y equilibrio, mantener `senda3d-contenido.md` |
-| `gameplay-dev`  | Simulación (`games/senda3d/sim/`) y lógica de pantallas             |
-| `art-director`  | Modelos 3D, niebla, climas, aspecto del mapa del mundo y de la ciudad |
-| `backend-dev`   | Guardado en servidor y online (fase 9)                               |
-| `qa-tester`     | e2e de cada paso y partidas manuales de fin de fase                  |
-| `code-reviewer` | Revisión de cada paso y de cada fase                                 |
+| Agente          | Qué hace en esta hoja de ruta                                         |
+| --------------- | --------------------------------------------------------------------- |
+| `game-designer` | Fichas de paso, números y equilibrio, mantener `senda3d-contenido.md`  |
+| `gameplay-dev`  | Simulación (`games/senda3d/sim/`) y lógica de pantallas               |
+| `art-director`  | Modelos 3D, niebla, climas, mascotas, aspecto del mundo y de la base  |
+| `backend-dev`   | Guardado en servidor y online (fase 14)                                |
+| `qa-tester`     | e2e de cada paso y partidas manuales de fin de fase                    |
+| `code-reviewer` | Revisión de cada paso y de cada fase                                   |
 
 > Los agentes de equipo tienen permisos por zona **dentro del proyecto principal**. En el worktree
 > aparte no podían escribir y tuvimos que usar `general`. Por eso el **paso 0.1** integra la rama en
@@ -52,21 +58,24 @@ valores concretos.
 
 ## 2. Glosario
 
-| Término                   | Significado                                                                     |
-| ------------------------- | ------------------------------------------------------------------------------- |
-| **Mundo**                 | El mapa grande que contiene los 9 bucles                                         |
-| **Bucle** (loop)          | Un circuito como el actual, con su clima, su criatura básica y sus recursos      |
-| **Campamento**            | La hoguera de cada bucle (curación y contador de vueltas)                        |
-| **Entrada / salida**      | Bloques del bucle donde llega el camino de enlace y desde donde sale             |
-| **Camino de enlace**      | Tramo que une la salida de un bucle con la entrada de otro                       |
-| **Guardián**              | Jefe que vigila un camino de enlace; hay que vencerlo para pasar                 |
-| **Clima**                 | Tema de un bucle (p. ej. bosque, desierto, nieve…) con cartas propias            |
-| **Cartas de clima**       | Solo se juegan en el bucle de su clima                                           |
-| **Cartas compartidas**    | Se juegan en cualquier bucle; se desbloquean con edificios de la ciudad          |
-| **Criatura básica**       | Criatura que aparece sola en el camino de cada bucle (distinta en cada uno)      |
-| **Días**                  | Tiempo total que el héroe lleva corriendo (global)                               |
-| **Vueltas**               | Se cuentan **por bucle**                                                         |
-| **Ciudad**                | Vista aparte, un mapa grande donde se construyen edificios                       |
+| Término                | Significado                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------- |
+| **Mundo**              | El mapa grande que contiene los 9 bucles                                             |
+| **Bucle** (loop)       | Un circuito como el actual, con su clima y su criatura básica                        |
+| **Campamento**         | La hoguera de cada bucle: cura, cuenta vueltas y **deposita** los recursos llevados   |
+| **Entrada / salida**   | Bloques del bucle donde llega el camino de enlace y desde donde sale                 |
+| **Camino de enlace**   | Tramo que une la salida de un bucle con la entrada de otro                           |
+| **Guardián**           | Jefe que vigila un camino de enlace; hay que vencerlo para pasar                     |
+| **Clima**              | Tema de un bucle con cartas propias                                                  |
+| **Cartas de clima**    | Solo se juegan en el bucle de su clima; son las únicas que no se comparten            |
+| **Cartas compartidas** | Se juegan en cualquier bucle; se desbloquean con edificios de la base                |
+| **Criatura básica**    | Criatura que aparece sola en el camino de cada bucle (distinta en cada uno)          |
+| **Días**               | Tiempo total que el héroe lleva corriendo (global)                                   |
+| **Vueltas**            | Se cuentan **por bucle**                                                             |
+| **Expedición**         | Una salida del héroe desde la base hasta que muere o vuelve                          |
+| **Base** (el mapa)     | Vista aparte: cuadrícula grande con el castillo en el centro donde se construyen edificios. Mientras estás en ella, el héroe y el bucle están en pausa |
+| **Token de ítem**      | Moneda que se obtiene al descartar ítems; se gasta en la herrería                    |
+| **Hechizo**            | Carta de un solo uso que va a la mano                                                |
 
 ---
 
@@ -78,125 +87,281 @@ valores concretos.
   nuevo. Así son válidos 1→2→1, 1→2→3, 1→3, 1→9, 1→2→…→9 o 1→3→5→6→7→8→9.
 - Nunca se baja de número salvo para volver al principio del ciclo.
 - Cada camino de enlace tiene un **Guardián**. Al vencerlo **por primera vez** se desbloquea el bucle
-  de destino, que deja de estar bajo la niebla. Las siguientes veces el Guardián vuelve a aparecer
-  (*decisión abierta D3*).
+  de destino: se quita su niebla y se desbloquean sus **cartas de clima** y su **habilidad de clima**.
+  Después, el Guardián reaparece más fuerte cada vez que se cruza (D3).
+- El héroe tiene las habilidades de clima de **todos** los bucles desbloqueados.
 
 ---
 
-## 4. Fases y pasos
+## 4. Contenido nuevo que hay que incorporar
 
-Cada paso indica: **objetivo**, **zona/agente**, **cómo se acepta** y **qué revisas tú**.
+### 4.1 Héroe: niveles y habilidades
+
+- **60 niveles** para llegar al máximo.
+- **Puntos de habilidad:** se gana uno con cada cierto número de niveles (ver D10).
+- **Elegir dónde gastar el punto:** se muestran **3 habilidades al azar** y eliges 1, que sube un nivel.
+- **Las 6 habilidades de cada personaje** van del **nivel 1 al 5**. En el nivel 60 el héroe tiene las 6 a nivel 5.
+- Todas las clases de héroe tienen **6 habilidades propias** y **el mismo inventario**.
+- **Tipos de habilidad:**
+  - **2 pasivas**: siempre activas.
+  - **2 pasivas con probabilidad**: cada golpe tiene una probabilidad de lanzarlas, con tiempo de recarga.
+  - **2 activas** con tiempo de recarga: se lanzan a mano o se dejan en **automático**.
+- Estas 6 habilidades **sustituyen** a los 8 rasgos actuales del Guerrero.
+
+**Guerrero:**
+
+| Habilidad        | Tipo                         | Efecto (los números, en la ficha del paso)                   |
+| ---------------- | ---------------------------- | ------------------------------------------------------------ |
+| Pisotón          | Pasiva con probabilidad + recarga | Golpe en área con posibilidad de **aturdir** a los enemigos del área |
+| Corte vertical   | Pasiva con probabilidad + recarga | Golpea a **todos los enemigos** del área                 |
+| Grito de guerra  | Activa con recarga (manual o automática) | Efecto de grito (por definir en la ficha)         |
+| Golpe de escudo  | Activa con recarga (manual o automática) | Efecto de escudo (por definir en la ficha)        |
+| Armadura extra   | Pasiva                       | + armadura por nivel                                          |
+| Vida extra       | Pasiva                       | + vida máxima por nivel                                       |
+
+### 4.2 Inventario, botín y cartas
+
+- **Equipo (9 huecos):** casco, armadura, botas, guantes, arma, escudo, anillo(s) (ver D12), collar y **mascota**.
+  El collar sustituye al amuleto actual.
+- **Mochila de 20 casillas.**
+  - Los ítems nuevos van llenando la mochila.
+  - Al entrar el **ítem 21**, el **ítem 1 se descarta** y se convierte en un **token de ítem**.
+  - Cambiar ítems **no detiene** al héroe: un clic selecciona y muestra las características, otro equipa.
+- **Qué da derrotar criaturas o cumplir objetivos y acciones:**
+  - **cartas de mapa** (losetas), que van **a la mano**;
+  - **hechizos de un solo uso**, que van **a la mano**;
+  - **cartas de ítem**, que van **al inventario**.
+
+### 4.3 La base (vista del mapa)
+
+- **Cuadrícula muy grande** con el **castillo (4×4) en el centro**. La base se amplía al desbloquear mundos.
+- **Formas de los edificios y piezas:** 1×1, 2×2, 3×1, 1×3, en **L** y en **T**.
+- **Qué desbloquea la base:** al construir y mejorar, desbloquea **cartas** (compartidas entre mundos) y **habilidades**.
+- **Pausa:** mientras estás en la base, **el héroe y el bucle están en pausa**.
+- **Muerte:** si el héroe muere, se vuelve a la base (D4).
+- **Iniciar expedición:** botón en la base que abre un **menú previo** (equipo, mascota, mazo…) antes de empezar el bucle.
+
+**Edificios:**
+
+| Edificio | Qué hace |
+| --- | --- |
+| **Castillo** (4×4, centro) | Mejorar las **habilidades del héroe** y las **del camino** (recolección de oro u otros efectos del bucle, por decidir). Tiene **pantalla propia**, donde se colocan los **objetos de la base** |
+| **Torres** | Una en una esquina de cada campamento; disparan a las casillas de alrededor (la anterior y la siguiente al campamento) y se mejoran hasta **+3 casillas de alcance** (ver D14) |
+| **Herrería** | Mejora el ítem seleccionado gastando **tokens de ítem** |
+| **Granja** | Produce **comida** cada vez que se completa una vuelta en cualquier bucle |
+| **Molino** | Mejora la producción de las granjas |
+| **Carpintería** | Produce **madera** de forma pasiva y mejora su extracción en el bucle |
+| **Mina** | Igual que la carpintería, con **piedra** |
+| **Almacén** | Más espacio para los objetos de la base (comida, muebles, joyas) |
+| **Cocina** | Fabrica **ítems de comida** para la expedición |
+| **Dormitorios** | Recuperación más rápida durante el bucle y al completar cada vuelta |
+| **Librería** | Desarrolla libros mágicos, cartas mágicas y **hechizos** de un solo uso |
+| **Taller** | Desarrolla **cartas de taller** |
+| **Liceo** | Recompensas según el número de enemigos derrotados |
+| **Puesto de guardia** | Da **misiones** para el bucle (p. ej. "derrota 30 Esqueletos") |
+| **Taberna** | Cambiar de héroe, desbloquear nuevos tipos de héroe y **guardar o reiniciar el progreso de cada uno** |
+| **Tienda de mascotas** | Comprar y entrenar **hasta 3 mascotas**; se lleva **una** a la vez |
+| **Templo** | Cura cada día y da otros poderes; tiene **pantalla propia**, como el castillo |
+| **Estatua** | Más **oro** |
+| **Fuente** | Más **recursos** |
+
+### 4.4 Mascotas
+
+Van en el hueco de mascota, acompañan al héroe y luchan con él o le dan apoyo. La lista podrá crecer más adelante.
+
+| Mascota               | Papel                                                                 |
+| --------------------- | --------------------------------------------------------------------- |
+| **Chancho de combate** | Tanque: va delante del héroe y los enemigos lo atacan **a él primero** |
+| **Lobo de caza**      | Reparte el combate: los enemigos atacan al lobo o al héroe **con la misma prioridad** |
+| **Hada**              | Los enemigos **no la atacan**; **cura** al héroe                       |
+| **Dragón de bolsillo** | Los enemigos **no lo atacan**; **dispara desde detrás** del héroe     |
+
+### 4.5 Recursos (11)
+
+**Tipos:**
+- experiencia;
+- oro;
+- piedra;
+- comida (carne o trigo);
+- madera;
+- metal;
+- cuero;
+- colmillos;
+- sombra;
+- planta;
+- tela.
+
+**Cómo se consiguen:**
+- derrotando enemigos;
+- completando misiones;
+- con ítems del castillo;
+- con edificios;
+- colocando losetas en los bucles.
+
+**Al morir:** los recursos **llevados** se pierden y los **depositados** en un campamento están a salvo (D4).
+**Conversión:** 10 → 1 (D5). Falta decidir cómo encaja con los 11 tipos (D11).
+
+---
+
+## 5. Fases y pasos
+
+Cada paso indica: **objetivo**, **agente**, **cómo se acepta** y **qué revisas tú**.
 
 ### Fase 0 — Base sólida
 
 | Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
 | --- | --- | --- | --- | --- |
-| 0.1 | Integrar la rama `senda-eterna` en `salon-recreativo` y cerrar la revisión pendiente del mazo completo | devops + code-reviewer | Pruebas en verde en el proyecto principal; hallazgos de la revisión resueltos o anotados | Que el juego actual sigue igual |
-| 0.2 | Separar el estado de **un bucle** del estado de **la partida** en la simulación (`run` → `world` con una lista de bucles; de momento solo 1) | gameplay-dev | Mismas pruebas en verde y el mismo juego; sin cambios visibles | Nada visible: solo un resumen técnico |
+| 0.1 | Integrar la rama `senda-eterna` en `salon-recreativo` y cerrar la revisión pendiente del mazo completo | devops + code-reviewer | Pruebas en verde en el proyecto principal | Que el juego sigue igual |
+| 0.2 | Separar el estado de **un bucle** del estado de **la partida** (`run` → `world` con lista de bucles; de momento 1) | gameplay-dev | Mismas pruebas en verde; sin cambios visibles | Resumen técnico |
 
-### Fase 1 — El mundo grande y sus bucles
+### Fase 1 — El mundo de 9 bucles
 
 | Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
 | --- | --- | --- | --- | --- |
-| 1.1 | **Generar el mundo**: 9 bucles colocados en un mapa grande sin solaparse, cada uno con campamento, entrada y salida | gameplay-dev | Test: 9 bucles válidos con semillas 1–100; entrada y salida en el borde del bucle | Una imagen del mundo generado (vista plana de depuración) |
-| 1.2 | **Caminos de enlace** entre bucles según la regla de rutas (sin Guardián todavía) | gameplay-dev | Test: existen los enlaces i→j (j > i) y el de vuelta al 1; no cruzan bucles | La misma vista con los caminos |
-| 1.3 | **Dibujo 3D del mundo**: cámara del bucle actual + vista general del mundo (*D1*) | art-director + gameplay-dev | Se ve el bucle 1 como hoy y se puede abrir la vista general | Cómo se ve el mapa grande |
-| 1.4 | **Niebla**: los bucles bloqueados quedan tapados por una niebla negra | art-director | Los bucles 2–9 no se ven; el 1 sí | La niebla |
-| 1.5 | **Contadores**: días globales y vueltas por bucle en la interfaz | gameplay-dev | Test y HUD con ambos contadores | La barra superior |
+| 1.1 | Generar el mundo: 9 bucles sin solaparse, cada uno con campamento, entrada y salida | gameplay-dev | Test con semillas 1–100 | Vista plana de depuración |
+| 1.2 | Caminos de enlace según la regla de rutas (sin Guardián) | gameplay-dev | Test de enlaces i→j y vuelta al 1 | La misma vista con caminos |
+| 1.3 | Dibujo 3D: cámara fija en el bucle actual + vista general + viaje animado (D1) | art-director + gameplay-dev | Se ve el bucle 1 como hoy y se abre la vista general | El mapa grande |
+| 1.4 | Niebla negra sobre los bucles bloqueados | art-director | Bucles 2–9 tapados | La niebla |
+| 1.5 | Contadores: días globales y vueltas por bucle | gameplay-dev | Test y HUD | La barra superior |
 
 ### Fase 2 — Salir del bucle y el Guardián
 
 | Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
 | --- | --- | --- | --- | --- |
-| 2.1 | **Elegir la salida**: el jugador decide cuándo salir y a qué bucle ir (*D2*) | gameplay-dev | Test de la regla de rutas; botón o acción "Salir hacia…" | Cómo se elige el destino |
-| 2.2 | **Recorrer el camino de enlace** y llegar a la entrada del otro bucle | gameplay-dev + render | El héroe corre por el enlace y entra en el bucle de destino | Que el viaje se ve bien |
-| 2.3 | **Un Guardián genérico** en el enlace, con su modo de pelea distinto (*D3*) | gameplay-dev + art-director | Test: sin vencerlo no se pasa; al morir el héroe, se aplica *D4* | La pelea del jefe |
-| 2.4 | **Desbloqueo**: vencer al Guardián por primera vez quita la niebla del bucle de destino | gameplay-dev | Test y animación de la niebla que se retira | El momento del desbloqueo |
-| 2.5 | **9 Guardianes** propios (uno por enlace de llegada), con números y modelos | game-designer + art-director | Fichas con números y 9 modelos | Cada jefe |
+| 2.1 | Marcar "Salir hacia…" y elegir destino (D2) | gameplay-dev | Test de la regla de rutas | Cómo se elige |
+| 2.2 | Recorrer el camino de enlace hasta la entrada del otro bucle | gameplay-dev + art-director | El héroe viaja y entra | El viaje |
+| 2.3 | Un Guardián genérico con modo de pelea distinto; reaparece más fuerte (D3) | gameplay-dev + art-director | Test: sin vencerlo no se pasa | La pelea del jefe |
+| 2.4 | Desbloqueo: quitar la niebla al vencerlo por primera vez | gameplay-dev | Test y animación | El desbloqueo |
+| 2.5 | 9 Guardianes propios | game-designer + art-director | Fichas y 9 modelos | Cada jefe |
 
-### Fase 3 — Climas y criaturas básicas
-
-| Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
-| --- | --- | --- | --- | --- |
-| 3.1 | **Ficha de los 9 climas**: nombre, aspecto, criatura básica, 2–4 cartas de clima y la habilidad que da al héroe | game-designer | Ficha aprobada por ti | La lista completa de climas |
-| 3.2 | **Criatura básica por bucle**: aparece sola en el camino (sustituye a las Arañas salvajes) | gameplay-dev | Test de aparición por bucle | Las criaturas de cada clima |
-| 3.3 | **Cartas de clima**: solo se pueden jugar en su bucle | gameplay-dev | Test: una carta de clima se rechaza fuera de su bucle | La mano al cambiar de bucle |
-| 3.4 | **Habilidades de clima**: el héroe tiene las de todos los bucles desbloqueados | gameplay-dev | Test: desbloquear un bucle suma su habilidad | Las estadísticas del héroe |
-| 3.5 | **Aspecto de cada clima** (suelo, decoración, luz) | art-director | Los 9 bucles se distinguen a simple vista | El mundo completo |
-
-### Fase 4 — Recursos
+### Fase 3 — Héroe: 60 niveles y 6 habilidades
 
 | Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
 | --- | --- | --- | --- | --- |
-| 4.1 | **Ficha de recursos**: un recurso por bucle y cómo se obtiene (criaturas, losetas, vueltas…) | game-designer | Ficha aprobada | La tabla de recursos |
-| 4.2 | **Ganar recursos** en cada bucle y verlos en la interfaz | gameplay-dev | Test y contador en el HUD | Cómo se ganan |
-| 4.3 | **Conversión**: 10 recursos de un bucle se convierten en recursos del siguiente (*D5*) | gameplay-dev | Test de la conversión | El botón y el resultado |
+| 3.1 | Ficha del Guerrero: curva de experiencia a 60 niveles y números de las 6 habilidades por nivel (D10) | game-designer | Ficha aprobada | Tabla de niveles y habilidades |
+| 3.2 | Niveles 1–60 y puntos de habilidad con oferta de 3 (sustituye a los rasgos) | gameplay-dev | Test de la curva y de la oferta | El panel de subida de nivel |
+| 3.3 | Las 2 pasivas y las 2 pasivas con probabilidad (incluido el aturdimiento) | gameplay-dev | Test de cada efecto | Peleas con Pisotón y Corte vertical |
+| 3.4 | Las 2 activas con recarga, botón manual y modo automático | gameplay-dev | Test y e2e | Los botones de habilidad |
+| 3.5 | Efectos visuales de las 6 habilidades | art-director | Se ven y se distinguen | Las animaciones |
 
-### Fase 5 — Reiniciar un bucle
-
-| Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
-| --- | --- | --- | --- | --- |
-| 5.1 | **Reiniciar** un bucle: se quitan sus cartas colocadas, sus criaturas y sus vueltas, y empieza desde 0 (*D6*) | gameplay-dev | Test: el bucle queda como recién creado y el resto del mundo no cambia | Confirmación y resultado |
-
-### Fase 6 — Inventario sin pausa
+### Fase 4 — Inventario, botín y cartas
 
 | Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
 | --- | --- | --- | --- | --- |
-| 6.1 | **Mochila que rota**: los ítems nuevos entran por un lado y los más viejos salen por el otro, a la vista | gameplay-dev + art-director | Test y animación | La mochila en marcha |
-| 6.2 | **Inventario siempre visible** y **equipar sin pausar**: un clic selecciona y muestra las características, otro equipa; el héroe sigue corriendo | gameplay-dev | e2e: equipar mientras `tick` avanza; móvil usable | Equipar en plena carrera |
+| 4.1 | 9 huecos (con collar y mascota vacía) y mochila de 20 (D12) | gameplay-dev | Test | El inventario |
+| 4.2 | Mochila que rota: el ítem 21 descarta el 1 y lo convierte en **token de ítem** | gameplay-dev + art-director | Test y animación | La mochila en marcha |
+| 4.3 | Inventario siempre visible y **equipar sin pausar** | gameplay-dev | e2e: equipar mientras el juego avanza; usable en móvil | Equipar corriendo |
+| 4.4 | Botín por tipo: cartas de mapa y **hechizos** a la mano, **cartas de ítem** al inventario | gameplay-dev | Test del reparto | La mano y el inventario |
+| 4.5 | Primeros 3 hechizos de un solo uso | game-designer + gameplay-dev | Ficha + test | Lanzar un hechizo |
+| 4.6 | Al morir: conserva el equipo y pierde la mochila (D8) | gameplay-dev | Test | Morir y volver |
 
-### Fase 7 — La ciudad
-
-| Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
-| --- | --- | --- | --- | --- |
-| 7.1 | **Ficha de la ciudad**: edificios, coste en recursos, qué carta compartida desbloquea cada uno | game-designer | Ficha aprobada | La lista de edificios |
-| 7.2 | **Vista de la ciudad**: mapa grande en 3D que se amplía al desbloquear mundos | art-director + gameplay-dev | Se abre y se cierra; muestra las zonas bloqueadas | El aspecto |
-| 7.3 | **Construir edificios** con recursos | gameplay-dev | Test: coste, construcción y guardado | Construir uno |
-| 7.4 | **Desbloquear cartas compartidas** con los edificios | gameplay-dev | Test: una carta aparece en el mazo al construir su edificio | El mazo antes y después |
-| 7.5 | **Guardar el progreso** (mundo, ciudad, recursos) en el navegador | gameplay-dev | Recargar la página conserva todo | Recargar y seguir |
-
-### Fase 8 — Pulido y salón
+### Fase 5 — Climas y criaturas básicas
 
 | Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
 | --- | --- | --- | --- | --- |
-| 8.1 | Equilibrio con los puntos abiertos de `senda3d-contenido.md` §11 | game-designer | Ficha de cambios aprobada y aplicada | Una partida larga |
-| 8.2 | Rendimiento en móvil real (decoración, sombras, triángulos) | art-director + qa-tester | Fluido en un móvil medio | Probarlo en tu móvil |
-| 8.3 | Máquina de Senda Eterna 3D en el salón | gameplay-dev + art-director | Pruebas del portal en verde | El salón |
+| 5.1 | Ficha de los 9 climas (D7): criatura básica, 2–4 cartas de clima y habilidad de clima | game-designer | Ficha aprobada | La lista |
+| 5.2 | Criatura básica por bucle (sustituye a las Arañas salvajes) | gameplay-dev | Test | Las criaturas |
+| 5.3 | Cartas de clima solo jugables en su bucle | gameplay-dev | Test de rechazo fuera de su bucle | La mano al cambiar de bucle |
+| 5.4 | Habilidades de clima acumuladas de los bucles desbloqueados | gameplay-dev | Test | Estadísticas del héroe |
+| 5.5 | Aspecto de cada clima | art-director | Los 9 se distinguen | El mundo |
 
-### Fase 9 — Después (no se planifica en detalle todavía)
+### Fase 6 — Recursos
 
-Lobby (equipar y mazo antes de salir) · 4 clases de héroe con ítems propios · botín según los héroes
-presentes · multijugador de 1 a 4 · guardado y partidas online en el servidor.
+| Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
+| --- | --- | --- | --- | --- |
+| 6.1 | Ficha de los 11 recursos: fuentes (enemigos, losetas, misiones, edificios, castillo) y relación con los bucles (D11) | game-designer | Ficha aprobada | La tabla |
+| 6.2 | Ganar recursos **llevados** y **depositarlos** en el campamento; perder los llevados al morir (D4) | gameplay-dev | Test y HUD | El depósito |
+| 6.3 | Conversión 10 → 1 (D5, D11) | gameplay-dev | Test | El botón |
+
+### Fase 7 — Reiniciar un bucle
+
+| Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
+| --- | --- | --- | --- | --- |
+| 7.1 | Quitar todas las losetas del bucle salvo campamento, entrada y salida, junto con sus criaturas (D6, D9) | gameplay-dev | Test: el resto del mundo no cambia | Confirmación y resultado |
+
+### Fase 8 — La base: estructura
+
+| Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
+| --- | --- | --- | --- | --- |
+| 8.1 | Ficha de la base: tamaño de la cuadrícula, coste y forma de cada edificio, qué desbloquea (D13) | game-designer | Ficha aprobada | El plano |
+| 8.2 | Vista 3D de la base: cuadrícula grande con el castillo 4×4 en el centro; se amplía con los mundos | art-director + gameplay-dev | Se abre y se cierra | El aspecto |
+| 8.3 | Flujo base ↔ expedición: pausa en la base, botón "Iniciar expedición" con menú previo, vuelta al morir | gameplay-dev | e2e del ciclo completo | Ir y volver |
+| 8.4 | Colocar edificios con formas 1×1, 2×2, 3×1, 1×3, L y T (girar y validar) | gameplay-dev | Test de formas y solapes | Construir |
+| 8.5 | Guardar el progreso (mundo, base, recursos, héroe) en el navegador | gameplay-dev | Recargar conserva todo | Recargar y seguir |
+
+### Fase 9 — Edificios (por grupos pequeños)
+
+| Paso | Edificios | Agente | Tú revisas |
+| --- | --- | --- | --- |
+| 9.1 | Producción: granja, molino, carpintería, mina | gameplay-dev | Recursos que llegan solos |
+| 9.2 | Estatua, fuente y almacén | gameplay-dev | Bonificaciones y espacio |
+| 9.3 | Herrería: mejorar el ítem seleccionado con tokens | gameplay-dev | Mejorar un ítem |
+| 9.4 | Cocina y dormitorios | gameplay-dev | Comida para la expedición y recuperación |
+| 9.5 | Torres de los campamentos y su mejora de alcance (D14) | gameplay-dev + art-director | Torres disparando en el bucle |
+| 9.6 | Librería y taller: nuevas cartas y hechizos | game-designer + gameplay-dev | Cartas desbloqueadas |
+| 9.7 | Puesto de guardia (misiones) y liceo (recompensas por enemigos) | gameplay-dev | Cumplir una misión |
+| 9.8 | Taberna: cambiar de héroe, guardar o reiniciar cada uno | gameplay-dev | Cambiar de héroe |
+
+### Fase 10 — Castillo y templo (pantallas propias)
+
+| Paso | Objetivo | Agente | Tú revisas |
+| --- | --- | --- | --- |
+| 10.1 | Pantalla del castillo: mejorar habilidades del héroe y del camino; colocar objetos de la base | gameplay-dev + art-director | El castillo |
+| 10.2 | Pantalla del templo: curación diaria y poderes | gameplay-dev + art-director | El templo |
+
+### Fase 11 — Mascotas
+
+| Paso | Objetivo | Agente | Tú revisas |
+| --- | --- | --- | --- |
+| 11.1 | Ficha de las 4 mascotas y su entrenamiento | game-designer | Números |
+| 11.2 | Prioridad de ataque de los enemigos (tanque, reparto, intocable) en la simulación | gameplay-dev | Peleas con mascota |
+| 11.3 | Tienda de mascotas: comprar, entrenar (hasta 3) y llevar una | gameplay-dev | La tienda |
+| 11.4 | Modelos y animaciones de las 4 mascotas | art-director | Cómo se ven |
+
+### Fase 12 — Pulido y salón
+
+Equilibrio general · rendimiento en móvil real · máquina de Senda Eterna 3D en el salón.
+
+### Fase 13 — Después (sin detallar todavía)
+
+Más clases de héroe (todas con 6 habilidades y el mismo inventario) · botín según los héroes presentes ·
+multijugador de 1 a 4 · guardado y partidas online en el servidor.
 
 ---
 
-## 5. Decisiones (respondidas por el usuario el 2026-12-07)
+## 6. Decisiones
 
-| Id | Paso | Pregunta | Decisión |
+### Respondidas (2026-12-07)
+
+| Id | Paso | Decisión |
+| --- | --- | --- |
+| D1 | 1.3 | Cámara **fija sobre el bucle actual**, botón de **vista general fija** del mundo y **viaje animado** al cambiar de bucle |
+| D2 | 2.1 | Se sale **cuando el jugador lo marca** ("Salir hacia…" + destino), al pasar por la salida; sin requisito de vueltas |
+| D3 | 2.3 | El Guardián **reaparece más fuerte** cada vez, con buen botín |
+| D4 | 6.2 | Al morir, el héroe **vuelve a la base** y **pierde los recursos que no depositó**; deposita al pasar por cualquier campamento |
+| D5 | 6.3 | Conversión **10 → 1** al bucle siguiente |
+| D6 | 7.1 | Reiniciar quita **todas las losetas** del bucle salvo **campamento, entrada y salida** |
+| D7 | 5.1 | Climas: 1 Pradera, 2 Bosque, 3 Pantano, 4 Desierto, 5 Montaña, 6 Nieve, 7 Volcán, 8 Costa, 9 Abismo |
+| D8 | 4.6 | Al morir **conserva el equipo** y **pierde la mochila** |
+| D9 | 7.1 | Al reiniciar desaparecen las criaturas **de las losetas quitadas**; las básicas del camino se quedan |
+
+### Abiertas (se preguntarán al llegar a su paso)
+
+| Id | Paso | Pregunta | Propuesta |
 | --- | --- | --- | --- |
-| D1 | 1.3 | Cámara del mundo | **Fija sobre el bucle actual**, con un botón para una **vista general fija** del mundo y un **viaje animado** de la cámara al cambiar de bucle |
-| D2 | 2.1 | Cuándo se sale de un bucle | **Cuando el jugador lo marca**: elige "Salir hacia…" y el destino; el héroe sale la próxima vez que pasa por la salida. Sin requisito de vueltas |
-| D3 | 2.3 | El Guardián tras vencerlo | **Reaparece más fuerte** cada vez que se cruza el enlace, con buen botín |
-| D4 | 2.3 / 4.2 | Muerte del héroe | **Vuelve al mapa** y **pierde los recursos que no pudo depositar**. El héroe **deposita** los recursos que lleva **cada vez que pasa por un campamento**. Hasta que exista la ciudad (fase 7), "el mapa" es la vista general del mundo |
-| D5 | 4.3 | Conversión de recursos | **10 del bucle *n* → 1 del bucle *n+1*** |
-| D6 | 5.1 | Reiniciar un bucle | Se quitan **todas las losetas colocadas en ese bucle**, salvo el **campamento**, la **entrada** y la **salida** |
-| D7 | 3.1 | Los 9 climas | 1 Pradera, 2 Bosque, 3 Pantano, 4 Desierto, 5 Montaña, 6 Nieve, 7 Volcán, 8 Costa, 9 Abismo |
-
-**Consecuencia de D4 en la fase 4:** los recursos tienen dos estados, **llevados** (los gana el héroe y
-se pierden si muere) y **depositados** (seguros). El paso 4.2 incluye el depósito al pasar por un
-campamento y el HUD muestra ambos.
-
-| Id | Paso | Pregunta | Decisión |
-| --- | --- | --- | --- |
-| D8 | 4.1 | Objetos al morir | **Conserva el equipo** puesto (8 huecos) y **pierde la mochila** |
-| D9 | 5.1 | Criaturas al reiniciar un bucle | **Desaparecen las que estaban sobre las losetas quitadas**; las criaturas básicas del camino se quedan |
+| D10 | 3.1 | Con **un punto cada 3 niveles** salen **20 puntos** en el nivel 60, pero 6 habilidades × 5 niveles = **30**. ¿Cómo cuadramos? | **Un punto cada 2 niveles** (30 puntos en el nivel 60). Cada 3 niveles se mantiene una oferta de 3 para **cambiar** un punto ya gastado |
+| D11 | 6.1 | ¿Cómo encajan los **11 recursos** con "recursos por bucle" y la conversión 10 → 1? | Cada clima da más de ciertos recursos (Bosque → madera, Montaña → piedra…). La conversión 10 → 1 sube un recurso básico a uno raro (p. ej. 10 piedra → 1 metal) |
+| D12 | 4.1 | "Anillos": ¿uno o dos huecos de anillo? | Dos huecos de anillo (10 huecos en total) |
+| D13 | 8.1 | ¿Cómo de grande es la cuadrícula de la base y cuánto se amplía con cada mundo? | 24 × 24 al empezar y +4 por lado con cada bucle desbloqueado |
+| D14 | 9.5 | Las torres de los campamentos y la carta **Torre de vigía** actual, ¿conviven? | Conviven: las del campamento vienen de la base, la carta sigue en el mazo |
+| D15 | — | "Dungeons Loop": ¿es el nuevo nombre del juego? | Mantener **Senda Eterna** hasta que lo confirmes |
 
 ---
 
-## 6. Hitos de revisión contigo
+## 7. Hitos de revisión contigo
 
-- **Fin de fase 1:** ves el mundo con 9 bucles, la niebla y los contadores (aún se juega solo en el 1).
-- **Fin de fase 2:** cruzas un enlace, vences al Guardián y desbloqueas el bucle 2.
-- **Fin de fase 3:** cada bucle tiene su clima, su criatura y sus cartas.
-- **Fin de fase 5:** recursos con conversión y reinicio de bucles.
-- **Fin de fase 7:** la ciudad desbloquea cartas compartidas y el progreso se guarda.
+- **Fin de fase 2:** mundo con 9 bucles, niebla, Guardián y desbloqueo del bucle 2.
+- **Fin de fase 4:** Guerrero con 60 niveles y 6 habilidades; inventario de 9 huecos, mochila de 20, tokens y hechizos.
+- **Fin de fase 7:** climas, recursos con depósito y conversión, reinicio de bucles.
+- **Fin de fase 9:** base con edificios funcionando y progreso guardado.
+- **Fin de fase 11:** castillo, templo y mascotas.
