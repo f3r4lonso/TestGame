@@ -184,11 +184,12 @@ presentes · multijugador de 1 a 4 · guardado y partidas online en el servidor.
 
 **Consecuencia de D4 en la fase 4:** los recursos tienen dos estados, **llevados** (los gana el héroe y
 se pierden si muere) y **depositados** (seguros). El paso 4.2 incluye el depósito al pasar por un
-campamento y el HUD muestra ambos. Queda por decidir en la ficha 4.1 si el héroe, además de los recursos,
-pierde también los ítems al morir.
+campamento y el HUD muestra ambos.
 
-**Pendiente en la ficha 5.1:** qué pasa con las criaturas que estaban sobre las losetas quitadas. La
-propuesta es que desaparezcan con ellas.
+| Id | Paso | Pregunta | Decisión |
+| --- | --- | --- | --- |
+| D8 | 4.1 | Objetos al morir | **Conserva el equipo** puesto (8 huecos) y **pierde la mochila** |
+| D9 | 5.1 | Criaturas al reiniciar un bucle | **Desaparecen las que estaban sobre las losetas quitadas**; las criaturas básicas del camino se quedan |
 
 ---
 
