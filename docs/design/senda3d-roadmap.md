@@ -2,7 +2,7 @@
 
 Plan para llevar Senda Eterna 3D de **un bucle** a un juego completo:
 - **9 bucles conectados**, con Guardianes en los caminos que los unen;
-- un **héroe de 60 niveles** con 6 habilidades;
+- un **héroe de 90 niveles** con 6 habilidades;
 - **inventario con mascota**;
 - una **base** con edificios y **11 recursos**.
 
@@ -97,10 +97,10 @@ valores concretos.
 
 ### 4.1 Héroe: niveles y habilidades
 
-- **60 niveles** para llegar al máximo.
+- **90 niveles** para llegar al máximo (D10).
 - **Puntos de habilidad:** se gana uno con cada cierto número de niveles (ver D10).
 - **Elegir dónde gastar el punto:** se muestran **3 habilidades al azar** y eliges 1, que sube un nivel.
-- **Las 6 habilidades de cada personaje** van del **nivel 1 al 5**. En el nivel 60 el héroe tiene las 6 a nivel 5.
+- **Las 6 habilidades de cada personaje** van del **nivel 1 al 5**. En el nivel 90 el héroe tiene las 6 a nivel 5.
 - Todas las clases de héroe tienen **6 habilidades propias** y **el mismo inventario**.
 - **Tipos de habilidad:**
   - **2 pasivas**: siempre activas.
@@ -121,7 +121,7 @@ valores concretos.
 
 ### 4.2 Inventario, botín y cartas
 
-- **Equipo (9 huecos):** casco, armadura, botas, guantes, arma, escudo, anillo(s) (ver D12), collar y **mascota**.
+- **Equipo (10 huecos):** casco, armadura, botas, guantes, arma, escudo, **dos anillos**, collar y **mascota**.
   El collar sustituye al amuleto actual.
 - **Mochila de 20 casillas.**
   - Los ítems nuevos van llenando la mochila.
@@ -134,7 +134,7 @@ valores concretos.
 
 ### 4.3 La base (vista del mapa)
 
-- **Cuadrícula muy grande** con el **castillo (4×4) en el centro**. La base se amplía al desbloquear mundos.
+- **Cuadrícula de 40 × 40** con el **castillo (2×2) en el centro** (D13). Las zonas y edificios se desbloquean al desbloquear mundos.
 - **Formas de los edificios y piezas:** 1×1, 2×2, 3×1, 1×3, en **L** y en **T**.
 - **Qué desbloquea la base:** al construir y mejorar, desbloquea **cartas** (compartidas entre mundos) y **habilidades**.
 - **Pausa:** mientras estás en la base, **el héroe y el bucle están en pausa**.
@@ -145,8 +145,8 @@ valores concretos.
 
 | Edificio | Qué hace |
 | --- | --- |
-| **Castillo** (4×4, centro) | Mejorar las **habilidades del héroe** y las **del camino** (recolección de oro u otros efectos del bucle, por decidir). Tiene **pantalla propia**, donde se colocan los **objetos de la base** |
-| **Torres** | Una en una esquina de cada campamento; disparan a las casillas de alrededor (la anterior y la siguiente al campamento) y se mejoran hasta **+3 casillas de alcance** (ver D14) |
+| **Castillo** (2×2, centro) | Mejorar las **habilidades del héroe** y las **del camino** (recolección de oro u otros efectos del bucle, por decidir). Tiene **pantalla propia**, donde se colocan los **objetos de la base** |
+| **Torres** | Una en **cada esquina** de cada campamento; disparan a **1, 2 y 3 casilleros del camino** alrededor del campamento (alcance mejorable). Son las únicas torres por ahora (D14) |
 | **Herrería** | Mejora el ítem seleccionado gastando **tokens de ítem** |
 | **Granja** | Produce **comida** cada vez que se completa una vuelta en cualquier bucle |
 | **Molino** | Mejora la producción de las granjas |
@@ -213,13 +213,15 @@ Cada paso indica: **objetivo**, **agente**, **cómo se acepta** y **qué revisas
 | --- | --- | --- | --- | --- |
 | 0.1 | Integrar la rama `senda-eterna` en `salon-recreativo` y cerrar la revisión pendiente del mazo completo | devops + code-reviewer | Pruebas en verde en el proyecto principal | Que el juego sigue igual |
 | 0.2 | Separar el estado de **un bucle** del estado de **la partida** (`run` → `world` con lista de bucles; de momento 1) | gameplay-dev | Mismas pruebas en verde; sin cambios visibles | Resumen técnico |
+| 0.3 | Renombrar a **Dungeons Loop** (título, carpeta, documentos) (D15) | gameplay-dev | Pruebas en verde con la ruta nueva | El título |
 
 ### Fase 1 — El mundo de 9 bucles
 
 | Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
 | --- | --- | --- | --- | --- |
-| 1.1 | Generar el mundo: 9 bucles sin solaparse, cada uno con campamento, entrada y salida | gameplay-dev | Test con semillas 1–100 | Vista plana de depuración |
-| 1.2 | Caminos de enlace según la regla de rutas (sin Guardián) | gameplay-dev | Test de enlaces i→j y vuelta al 1 | La misma vista con caminos |
+| 1.0 | Retirar la carta Torre de vigía del mazo (D14) | gameplay-dev | Test: el mazo tiene 18 cartas | La mano |
+| 1.1 | Generar el mundo: 9 bucles de **16 × 25 casilleros 2×2**, cada uno con **camino de 40 + campamento** (D13) | gameplay-dev | Test con semillas 1–100 | Vista plana de depuración |
+| 1.2 | Enlaces de **3 casilleros** de campamento a campamento según la regla de rutas (sin Guardián) | gameplay-dev | Test de enlaces i→j y vuelta al 1 | La misma vista con caminos |
 | 1.3 | Dibujo 3D: cámara fija en el bucle actual + vista general + viaje animado (D1) | art-director + gameplay-dev | Se ve el bucle 1 como hoy y se abre la vista general | El mapa grande |
 | 1.4 | Niebla negra sobre los bucles bloqueados | art-director | Bucles 2–9 tapados | La niebla |
 | 1.5 | Contadores: días globales y vueltas por bucle | gameplay-dev | Test y HUD | La barra superior |
@@ -234,12 +236,12 @@ Cada paso indica: **objetivo**, **agente**, **cómo se acepta** y **qué revisas
 | 2.4 | Desbloqueo: quitar la niebla al vencerlo por primera vez | gameplay-dev | Test y animación | El desbloqueo |
 | 2.5 | 9 Guardianes propios | game-designer + art-director | Fichas y 9 modelos | Cada jefe |
 
-### Fase 3 — Héroe: 60 niveles y 6 habilidades
+### Fase 3 — Héroe: 90 niveles y 6 habilidades
 
 | Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
 | --- | --- | --- | --- | --- |
-| 3.1 | Ficha del Guerrero: curva de experiencia a 60 niveles y números de las 6 habilidades por nivel (D10) | game-designer | Ficha aprobada | Tabla de niveles y habilidades |
-| 3.2 | Niveles 1–60 y puntos de habilidad con oferta de 3 (sustituye a los rasgos) | gameplay-dev | Test de la curva y de la oferta | El panel de subida de nivel |
+| 3.1 | Ficha del Guerrero: curva de experiencia a 90 niveles y números de las 6 habilidades por nivel (D10) | game-designer | Ficha aprobada | Tabla de niveles y habilidades |
+| 3.2 | Niveles 1–90 y un punto cada 3 niveles con oferta de 3 (sustituye a los rasgos) | gameplay-dev | Test de la curva y de la oferta | El panel de subida de nivel |
 | 3.3 | Las 2 pasivas y las 2 pasivas con probabilidad (incluido el aturdimiento) | gameplay-dev | Test de cada efecto | Peleas con Pisotón y Corte vertical |
 | 3.4 | Las 2 activas con recarga, botón manual y modo automático | gameplay-dev | Test y e2e | Los botones de habilidad |
 | 3.5 | Efectos visuales de las 6 habilidades | art-director | Se ven y se distinguen | Las animaciones |
@@ -248,7 +250,7 @@ Cada paso indica: **objetivo**, **agente**, **cómo se acepta** y **qué revisas
 
 | Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
 | --- | --- | --- | --- | --- |
-| 4.1 | 9 huecos (con collar y mascota vacía) y mochila de 20 (D12) | gameplay-dev | Test | El inventario |
+| 4.1 | 10 huecos (dos anillos, collar y mascota vacía) y mochila de 20 (D12) | gameplay-dev | Test | El inventario |
 | 4.2 | Mochila que rota: el ítem 21 descarta el 1 y lo convierte en **token de ítem** | gameplay-dev + art-director | Test y animación | La mochila en marcha |
 | 4.3 | Inventario siempre visible y **equipar sin pausar** | gameplay-dev | e2e: equipar mientras el juego avanza; usable en móvil | Equipar corriendo |
 | 4.4 | Botín por tipo: cartas de mapa y **hechizos** a la mano, **cartas de ítem** al inventario | gameplay-dev | Test del reparto | La mano y el inventario |
@@ -283,8 +285,8 @@ Cada paso indica: **objetivo**, **agente**, **cómo se acepta** y **qué revisas
 
 | Paso | Objetivo | Agente | Se acepta cuando | Tú revisas |
 | --- | --- | --- | --- | --- |
-| 8.1 | Ficha de la base: tamaño de la cuadrícula, coste y forma de cada edificio, qué desbloquea (D13) | game-designer | Ficha aprobada | El plano |
-| 8.2 | Vista 3D de la base: cuadrícula grande con el castillo 4×4 en el centro; se amplía con los mundos | art-director + gameplay-dev | Se abre y se cierra | El aspecto |
+| 8.1 | Ficha de la base: coste y forma de cada edificio, qué desbloquea cada uno | game-designer | Ficha aprobada | El plano |
+| 8.2 | Vista 3D de la base: cuadrícula de 40 × 40 con el castillo 2×2 en el centro (D13) | art-director + gameplay-dev | Se abre y se cierra | El aspecto |
 | 8.3 | Flujo base ↔ expedición: pausa en la base, botón "Iniciar expedición" con menú previo, vuelta al morir | gameplay-dev | e2e del ciclo completo | Ir y volver |
 | 8.4 | Colocar edificios con formas 1×1, 2×2, 3×1, 1×3, L y T (girar y validar) | gameplay-dev | Test de formas y solapes | Construir |
 | 8.5 | Guardar el progreso (mundo, base, recursos, héroe) en el navegador | gameplay-dev | Recargar conserva todo | Recargar y seguir |
@@ -297,7 +299,7 @@ Cada paso indica: **objetivo**, **agente**, **cómo se acepta** y **qué revisas
 | 9.2 | Estatua, fuente y almacén | gameplay-dev | Bonificaciones y espacio |
 | 9.3 | Herrería: mejorar el ítem seleccionado con tokens | gameplay-dev | Mejorar un ítem |
 | 9.4 | Cocina y dormitorios | gameplay-dev | Comida para la expedición y recuperación |
-| 9.5 | Torres de los campamentos y su mejora de alcance (D14) | gameplay-dev + art-director | Torres disparando en el bucle |
+| 9.5 | Torres en las 4 esquinas de cada campamento: alcance 1 → 2 → 3 casilleros del camino (D14) | gameplay-dev + art-director | Torres disparando en el bucle |
 | 9.6 | Librería y taller: nuevas cartas y hechizos | game-designer + gameplay-dev | Cartas desbloqueadas |
 | 9.7 | Puesto de guardia (misiones) y liceo (recompensas por enemigos) | gameplay-dev | Cumplir una misión |
 | 9.8 | Taberna: cambiar de héroe, guardar o reiniciar cada uno | gameplay-dev | Cambiar de héroe |
@@ -345,23 +347,36 @@ multijugador de 1 a 4 · guardado y partidas online en el servidor.
 | D8 | 4.6 | Al morir **conserva el equipo** y **pierde la mochila** |
 | D9 | 7.1 | Al reiniciar desaparecen las criaturas **de las losetas quitadas**; las básicas del camino se quedan |
 
-### Abiertas (se preguntarán al llegar a su paso)
+### Respondidas (2026-12-07, segunda ronda)
 
-| Id | Paso | Pregunta | Propuesta |
-| --- | --- | --- | --- |
-| D10 | 3.1 | Con **un punto cada 3 niveles** salen **20 puntos** en el nivel 60, pero 6 habilidades × 5 niveles = **30**. ¿Cómo cuadramos? | **Un punto cada 2 niveles** (30 puntos en el nivel 60). Cada 3 niveles se mantiene una oferta de 3 para **cambiar** un punto ya gastado |
-| D11 | 6.1 | ¿Cómo encajan los **11 recursos** con "recursos por bucle" y la conversión 10 → 1? | Cada clima da más de ciertos recursos (Bosque → madera, Montaña → piedra…). La conversión 10 → 1 sube un recurso básico a uno raro (p. ej. 10 piedra → 1 metal) |
-| D12 | 4.1 | "Anillos": ¿uno o dos huecos de anillo? | Dos huecos de anillo (10 huecos en total) |
-| D13 | 8.1 | ¿Cómo de grande es la cuadrícula de la base y cuánto se amplía con cada mundo? | 24 × 24 al empezar y +4 por lado con cada bucle desbloqueado |
-| D14 | 9.5 | Las torres de los campamentos y la carta **Torre de vigía** actual, ¿conviven? | Conviven: las del campamento vienen de la base, la carta sigue en el mazo |
-| D15 | — | "Dungeons Loop": ¿es el nuevo nombre del juego? | Mantener **Senda Eterna** hasta que lo confirmes |
+| Id | Paso | Decisión |
+| --- | --- | --- |
+| D10 | 3.1 | **Un punto de habilidad cada 3 niveles** y el **nivel máximo sube a 90**: 30 puntos = 6 habilidades a nivel 5 |
+| D11 | 6.1 | **Cada clima da más de ciertos recursos** (p. ej. Bosque → madera, Montaña → piedra). La conversión **10 → 1** sube un recurso básico a uno más raro (p. ej. 10 piedra → 1 metal) |
+| D12 | 4.1 | **Dos huecos de anillo**: el equipo tiene **10 huecos** |
+| D13 | 1.1 / 8.1 | **Medidas** (un casillero = **bloque de 2×2**, todo es 2×2 por ahora): el **mapa de cada bucle** mide **16 × 25 casilleros**; el **camino** tiene **40 casilleros + el del campamento**; el **enlace** al bucle siguiente son **3 casilleros** que llegan a su campamento, y así se encadenan del 1 al 9. La **base** es una cuadrícula de **40 × 40** con el **castillo de 2×2** en el centro |
+| D14 | 9.5 | Por ahora **solo existen las torres del campamento**: una en **cada esquina del campamento**, disparan a **1, 2 y 3 casilleros del camino** a su alrededor (alcance mejorable). **Se retira la carta Torre de vigía** del mazo |
+| D15 | 0.3 | El juego pasa a llamarse **Dungeons Loop** |
+
+**Cambios que esto provoca en el plan:**
+
+- §4.1: el héroe llega al **nivel 90** (no 60); un punto cada 3 niveles; oferta de 3 habilidades al
+  gastar el punto.
+- §4.2: equipo de **10 huecos** (casco, armadura, botas, guantes, arma, escudo, anillo 1, anillo 2,
+  collar, mascota).
+- §4.3: el castillo ocupa **2×2** (no 4×4) en una base de **40 × 40**.
+- Fase 1: los bucles se generan con las medidas de D13. Los enlaces van de **campamento a campamento**.
+- Nuevo **paso 0.3**: renombrar a **Dungeons Loop** (título, máquina, documentos; la carpeta
+  `games/senda3d/` se renombra en ese paso).
+- Nuevo **paso 1.0**: retirar la carta Torre de vigía (las torres vuelven en el paso 9.5 como torres de
+  campamento).
 
 ---
 
 ## 7. Hitos de revisión contigo
 
 - **Fin de fase 2:** mundo con 9 bucles, niebla, Guardián y desbloqueo del bucle 2.
-- **Fin de fase 4:** Guerrero con 60 niveles y 6 habilidades; inventario de 9 huecos, mochila de 20, tokens y hechizos.
+- **Fin de fase 4:** Guerrero con 90 niveles y 6 habilidades; inventario de 10 huecos, mochila de 20, tokens y hechizos.
 - **Fin de fase 7:** climas, recursos con depósito y conversión, reinicio de bucles.
 - **Fin de fase 9:** base con edificios funcionando y progreso guardado.
 - **Fin de fase 11:** castillo, templo y mascotas.
