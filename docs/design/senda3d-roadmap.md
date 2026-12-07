@@ -170,17 +170,25 @@ presentes · multijugador de 1 a 4 · guardado y partidas online en el servidor.
 
 ---
 
-## 5. Decisiones abiertas (se te preguntarán al llegar a su paso)
+## 5. Decisiones (respondidas por el usuario el 2026-12-07)
 
-| Id | Paso | Pregunta | Propuesta inicial |
+| Id | Paso | Pregunta | Decisión |
 | --- | --- | --- | --- |
-| D1 | 1.3 | ¿La cámara sigue fija sobre el bucle actual o se desplaza por el mundo? | Fija sobre el bucle actual, con un botón para la vista general fija del mundo y un viaje animado al cambiar de bucle |
-| D2 | 2.1 | ¿Cuándo se puede salir: en cualquier vuelta, o tras N vueltas o con el contador de losetas lleno? | Al pasar por la salida, si el jugador ha marcado "salir"; sin requisito de vueltas |
-| D3 | 2.3 | ¿El Guardián reaparece cada vez que se cruza el enlace o solo la primera? | Reaparece más fuerte; vencerlo de nuevo da buen botín |
-| D4 | 2.3 | ¿Qué pasa si el héroe muere ante el Guardián o en un bucle? | Vuelve al campamento del bucle 1 y conserva parte de los recursos |
-| D5 | 4.3 | "Con 10 recursos de un bucle, hacemos 10 del siguiente": ¿10 → 1 o 10 → 10? | 10 del bucle *n* → 1 del bucle *n+1* |
-| D6 | 5.1 | Al reiniciar un bucle, ¿se pierden también sus recursos y sus vueltas, o solo el tablero? | Se pierde todo lo del bucle (tablero, criaturas, vueltas y recursos de ese bucle); el desbloqueo se mantiene |
-| D7 | 3.1 | ¿Qué 9 climas? | Pradera, Bosque, Pantano, Desierto, Montaña, Nieve, Volcán, Costa, Abismo |
+| D1 | 1.3 | Cámara del mundo | **Fija sobre el bucle actual**, con un botón para una **vista general fija** del mundo y un **viaje animado** de la cámara al cambiar de bucle |
+| D2 | 2.1 | Cuándo se sale de un bucle | **Cuando el jugador lo marca**: elige "Salir hacia…" y el destino; el héroe sale la próxima vez que pasa por la salida. Sin requisito de vueltas |
+| D3 | 2.3 | El Guardián tras vencerlo | **Reaparece más fuerte** cada vez que se cruza el enlace, con buen botín |
+| D4 | 2.3 / 4.2 | Muerte del héroe | **Vuelve al mapa** y **pierde los recursos que no pudo depositar**. El héroe **deposita** los recursos que lleva **cada vez que pasa por un campamento**. Hasta que exista la ciudad (fase 7), "el mapa" es la vista general del mundo |
+| D5 | 4.3 | Conversión de recursos | **10 del bucle *n* → 1 del bucle *n+1*** |
+| D6 | 5.1 | Reiniciar un bucle | Se quitan **todas las losetas colocadas en ese bucle**, salvo el **campamento**, la **entrada** y la **salida** |
+| D7 | 3.1 | Los 9 climas | 1 Pradera, 2 Bosque, 3 Pantano, 4 Desierto, 5 Montaña, 6 Nieve, 7 Volcán, 8 Costa, 9 Abismo |
+
+**Consecuencia de D4 en la fase 4:** los recursos tienen dos estados, **llevados** (los gana el héroe y
+se pierden si muere) y **depositados** (seguros). El paso 4.2 incluye el depósito al pasar por un
+campamento y el HUD muestra ambos. Queda por decidir en la ficha 4.1 si el héroe, además de los recursos,
+pierde también los ítems al morir.
+
+**Pendiente en la ficha 5.1:** qué pasa con las criaturas que estaban sobre las losetas quitadas. La
+propuesta es que desaparezcan con ellas.
 
 ---
 
