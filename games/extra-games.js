@@ -88,6 +88,28 @@
   }
   $('restart').onclick = reset;
 
+  // Consola estilo Game Boy (games/gameboy.js) para La Serpiente en pantallas táctiles o
+  // pequeñas. Cada partida de snake() rellena consoleActions con sus funciones.
+  const consoleActions = {};
+  if (game === 'snake' && window.GameBoy) {
+    const call =
+      (name, ...args) =>
+      () =>
+        consoleActions[name]?.(...args);
+    window.GameBoy.mount({
+      aria: 'Consola de La Serpiente',
+      dpad: {
+        up: call('move', 0),
+        right: call('move', 1),
+        down: call('move', 2),
+        left: call('move', 3),
+      },
+      a: { label: 'JUGAR', aria: 'Jugar o detener', action: call('play') },
+      b: { label: 'NUEVA', aria: 'Reiniciar la serpiente', action: () => reset() },
+      sys: { label: 'PAUSA', aria: 'Parar o seguir', action: call('hold') },
+    });
+  }
+
   function make(parent, text, action, className = '', label = '') {
     const el = document.createElement(action ? 'button' : 'div');
     if (action) {
@@ -447,12 +469,19 @@
       schedule();
     }
     const play = make(controls, 'Empezar', toggle);
-    steer(board, signal, (dir) => {
+    function turn(dir) {
       if (state === 'ready') toggle();
       if (state !== 'running' || queued || dir === direction || (dir + 2) % 4 === direction) return;
       next = dir;
       queued = true;
-    });
+    }
+    steer(board, signal, turn);
+    // Consola: A empieza o detiene (tras chocar, nueva partida); PAUSA solo para o sigue.
+    consoleActions.move = turn;
+    consoleActions.play = () => (state === 'done' ? reset() : toggle());
+    consoleActions.hold = () => {
+      if (state === 'running' || state === 'paused') toggle();
+    };
     window.addEventListener(
       'blur',
       () => {

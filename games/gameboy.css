@@ -1,0 +1,227 @@
+/* Consola estilo Game Boy compartida (la monta games/gameboy.js).
+   Solo se ve en pantallas táctiles o pequeñas. Variables para que cada juego reserve sitio:
+   --gb-h     alto de la barra inferior en vertical (0px si no se ve o en apaisado)
+   --gb-side  ancho de cada lateral ocupado por los mandos en apaisado (0px si no) */
+:root {
+  --gb-bar: 190px;
+  --gb-h: 0px;
+  --gb-side: 0px;
+}
+
+.gb-console {
+  display: none;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  box-sizing: border-box;
+  height: calc(var(--gb-bar) + env(safe-area-inset-bottom));
+  padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, #2b2d3a 0%, #1c1d27 100%);
+  border-top: 3px solid #3b3e50;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.5);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+.gb-console *,
+.gb-console *::before {
+  box-sizing: border-box;
+}
+.gb-console button {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  min-width: 0;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-weight: 700;
+  cursor: pointer;
+  transition: none;
+  touch-action: none;
+  filter: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.gb-console button:hover {
+  transform: none;
+  filter: none;
+}
+
+/* Cruceta */
+.gb-dpad {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-54%);
+  width: 156px;
+  height: 156px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  touch-action: none;
+}
+.gb-dpad button {
+  background: #0f1016;
+  color: #8b90a8;
+  font-size: 1.3rem;
+  border-radius: 0;
+  box-shadow:
+    0 3px 0 #05060a,
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.gb-dpad button.down {
+  background: #1a2330;
+  color: #8be9ff;
+  box-shadow: 0 1px 0 #05060a;
+  transform: translateY(2px);
+}
+.gb-dpad .gb-up {
+  grid-area: 1 / 2;
+  border-radius: 10px 10px 0 0;
+}
+.gb-dpad .gb-left {
+  grid-area: 2 / 1;
+  border-radius: 10px 0 0 10px;
+}
+.gb-dpad .gb-right {
+  grid-area: 2 / 3;
+  border-radius: 0 10px 10px 0;
+}
+.gb-dpad .gb-down {
+  grid-area: 3 / 2;
+  border-radius: 0 0 10px 10px;
+}
+.gb-dpad .gb-mid {
+  grid-area: 2 / 2;
+  background: #0f1016;
+}
+
+/* Botones A / B */
+.gb-ab {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-58%) rotate(-22deg);
+  width: 150px;
+  height: 84px;
+}
+.gb-ab button {
+  position: absolute;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  font-size: 1.2rem;
+  color: rgba(255, 255, 255, 0.9);
+  background: radial-gradient(circle at 35% 30%, #ff5f86, #b3123f);
+  box-shadow:
+    0 5px 0 #5c0a22,
+    0 8px 12px rgba(0, 0, 0, 0.5);
+}
+.gb-ab button.down {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #5c0a22;
+}
+.gb-ab .gb-b {
+  left: 0;
+  top: 16px;
+}
+.gb-ab .gb-a {
+  right: 0;
+  top: 0;
+}
+.gb-ab .gb-lbl {
+  position: absolute;
+  width: 66px;
+  text-align: center;
+  white-space: nowrap;
+  font-family: 'Space Mono', ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #9095ad;
+  pointer-events: none;
+  letter-spacing: 0;
+}
+.gb-ab .gb-lbl-b {
+  left: 0;
+  top: 88px;
+}
+.gb-ab .gb-lbl-a {
+  right: 0;
+  top: 72px;
+}
+
+/* Botón de sistema (pausa) */
+/* El giro va en el contenedor: así no lo pisan los :active/:hover de cada juego. */
+.gb-sys {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%) rotate(-22deg);
+}
+/* 84x30 visibles; el área táctil llega a 44px de alto con relleno transparente. */
+.gb-console .gb-sys button {
+  width: 84px;
+  height: 44px;
+  padding: 7px 0;
+  border: none;
+  border-radius: 22px;
+  background: #4a4d62 content-box;
+  color: #dde0ee;
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  filter: drop-shadow(0 2px 0 #14151d);
+}
+.gb-console .gb-sys button.down {
+  background: #5e6280 content-box;
+  transform: translateY(2px);
+}
+
+@media (hover: none), (max-width: 700px), (max-height: 520px) {
+  :root {
+    --gb-h: calc(var(--gb-bar) + env(safe-area-inset-bottom));
+  }
+  .gb-console {
+    display: block;
+  }
+}
+
+/* Apaisado: consola transparente, cruceta abajo a la izquierda y A/B abajo a la derecha. */
+@media (max-height: 520px) and (min-width: 560px) {
+  :root {
+    --gb-h: 0px;
+    --gb-side: 176px;
+  }
+  .gb-console {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    height: auto;
+    top: 0;
+    padding: 0;
+    pointer-events: none;
+  }
+  .gb-console > * {
+    pointer-events: auto;
+  }
+  .gb-dpad {
+    left: calc(12px + env(safe-area-inset-left));
+    top: auto;
+    bottom: 12px;
+    transform: none;
+    width: 138px;
+    height: 138px;
+  }
+  .gb-ab {
+    right: calc(14px + env(safe-area-inset-right));
+    top: auto;
+    bottom: 36px;
+    transform: rotate(-22deg);
+  }
+  .gb-sys {
+    left: calc(78px + env(safe-area-inset-left));
+    top: 12px;
+  }
+}
