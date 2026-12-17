@@ -1,0 +1,63 @@
+name: Publish static portal
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Prepare curated static site
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp index.html main.js style.css dota2_chess_pieces.json dist/
+          cp -R games dist/games
+          find dist/games -type f \( \
+            -name '*.md' -o -name '*.py' -o -name 'preview.html' \
+          \) -delete
+          find dist/games -type d -name tools -prune -exec rm -rf {} +
+          # Fail closed if operational or research content enters the artifact.
+          if find dist -type f \( -path '*/server/*' -o -name '*.sqlite' -o -name '*.md' \) | grep -q .; then
+            echo "Unexpected non-public file in dist" >&2
+            exit 1
+          fi
+          test -f dist/index.html
+          test -f dist/games/chess/game.js
+          test -f dist/games/vendor/stockfish/stockfish-19-lite-single.wasm
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
