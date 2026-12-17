@@ -124,6 +124,42 @@ test('almacenamiento bloqueado: se puede mezclar, girar y reiniciar', async ({ p
   await expect(button(page, 'Deshacer')).toBeDisabled();
 });
 
+test('resolver respeta la mejor marca actualizada en otra pestaña', async ({ page, context }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openCube(page);
+  const other = await context.newPage();
+  await other.goto(path);
+  await page.bringToFront();
+  await button(page, 'Mezclar').evaluate((shuffle) => {
+    // Once pares R/R' se anulan y dejan solo R U. Cada giro consume eje, capa y sentido.
+    const values = [
+      ...Array(11).fill([0, 0.9, 0.2, 0, 0.9, 0.7]).flat(),
+      0,
+      0.9,
+      0.2,
+      0.4,
+      0.9,
+      0.2,
+    ];
+    const random = Math.random;
+    try {
+      Math.random = () => values.shift() ?? random();
+      shuffle.click();
+    } finally {
+      Math.random = random;
+    }
+  });
+  await page.keyboard.press('Shift+u');
+  await expect(page.locator('#moves')).toHaveText('1');
+  await expect(page.locator('#time')).not.toHaveText('00:00.00');
+  const key = 'cubo.bestMs.v1';
+  await other.evaluate((key) => localStorage.setItem(key, '0'), key);
+  await page.keyboard.press('Shift+r');
+  await expect(page.getByRole('status')).toContainText(/Resuelto .* con 2 movimientos/);
+  await expect(page.locator('#best')).toHaveText('00:00.00');
+  expect(await other.evaluate((key) => localStorage.getItem(key), key)).toBe('0');
+});
+
 test('sin WebGL se explica el problema', async ({ page }) => {
   await page.addInitScript(() => {
     const prototype = globalThis.HTMLCanvasElement.prototype;
@@ -175,6 +211,7 @@ for (const desk of [true, false]) {
     await expect(frame).toHaveAttribute('src', /games\/cubo\/index\.html$/);
     const game = frame.contentFrame();
     await expect(game.locator('canvas')).toBeVisible();
+    await expect(button(game, 'Mezclar')).toBeEnabled();
     expect(three).toHaveLength(1);
     await game.locator('canvas').click();
     await page.keyboard.press('r');
