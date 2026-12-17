@@ -1,4 +1,5 @@
 import { mountRoomChat } from '../online/room-chat.js';
+import { mountPieceArt } from './piece-art.js';
 
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -9,6 +10,7 @@ import { mountRoomChat } from '../online/room-chat.js';
   const names = { w: 'Blancas', b: 'Negras' };
   const pieces = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
   const pieceNames = { k: 'rey', q: 'dama', r: 'torre', b: 'alfil', n: 'caballo', p: 'peón' };
+  const pieceImage = mountPieceArt($('piece-style'), draw);
   let room,
     player,
     selected,
@@ -92,12 +94,17 @@ import { mountRoomChat } from '../online/room-chat.js';
         button.className = `square${(r + c) % 2 ? ' dark' : ''}`;
         button.onclick = () => choose(square);
         const piece = document.createElement('span');
+        piece.setAttribute('aria-hidden', 'true');
+        const artwork = document.createElement('img');
+        artwork.alt = '';
+        artwork.draggable = false;
+        artwork.hidden = true;
         const coordinate = document.createElement('small');
         coordinate.textContent = square;
         coordinate.setAttribute('aria-hidden', 'true');
-        button.append(piece, coordinate);
+        button.append(piece, artwork, coordinate);
         $('chessboard').append(button);
-        buttons.set(square, { button, piece });
+        buttons.set(square, { button, piece, artwork });
       }
     }
     $('lobby').hidden = true;
@@ -126,9 +133,13 @@ import { mountRoomChat } from '../online/room-chat.js';
         }
       });
     const playable = room.ready && !room.result && !busy && !offline && room.color === room.turn;
-    for (const [square, { button, piece }] of buttons) {
+    for (const [square, { button, piece, artwork }] of buttons) {
       const p = current.get(square);
-      piece.textContent = p ? pieces[p.type] : '';
+      const image = p && pieceImage(p.color, p.type);
+      if (image && artwork.src !== image.src) artwork.src = image.src;
+      if (!image && artwork.hasAttribute('src')) artwork.removeAttribute('src');
+      artwork.hidden = !image;
+      piece.textContent = p && !image ? pieces[p.type] : '';
       piece.className = p?.color === 'w' ? 'piece-white' : '';
       button.classList.toggle('last', square === room.last?.from || square === room.last?.to);
       button.classList.toggle('selected', square === selected);

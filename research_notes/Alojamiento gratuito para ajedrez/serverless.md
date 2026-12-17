@@ -1,0 +1,66 @@
+# Alojamiento serverless gratuito y persistente para el ajedrez de TestGame
+
+Corte: 3 de diciembre de 2026. Revisión documental, sin crear cuentas, desplegar ni tocar los datos locales. «Persistente» significa que las partidas sobreviven al proceso que atiende la petición, no que la API tenga disponibilidad garantizada o uso ilimitado. Las rutas relativas de las citas apuntan al código de TestGame.
+
+## 1. ¿Cloudflare Workers + D1 permite alojarlo a coste cero?
+
+### Conclusión
+
+Sí, para uso moderado: es la opción más directa si se acepta adaptar el servidor. Conserva el dialecto SQLite y permite alojar el portal y la API bajo el mismo origen, pero D1 no es el archivo SQLite local y Workers no ejecuta `npm start` tal cual.
+
+### Hallazgos citados
+
+- **Workers Free:** 100.000 solicitudes dinámicas al día por cuenta, reinicio a medianoche UTC, 10 ms de CPU por petición HTTP y 128 MB por isolate. Esperar I/O no cuenta como CPU. Los archivos servidos directamente como Static Assets tienen peticiones gratuitas e ilimitadas; si pasan por el Worker, sí gastan cuota dinámica. El tope de archivos estáticos Free es 20.000 por versión y 25 MiB por archivo. — [Límites de Workers](https://developers.cloudflare.com/workers/platform/limits/), [facturación de estáticos](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/).
+- **D1 Free:** 5 millones de filas leídas/día, 100.000 escritas/día y 10 bases, con 500 MB por base y 5 GB totales. No cobra transferencia de D1; Time Travel permite recuperar hasta 7 días atrás. Las cuotas diarias se reinician a las 00:00 UTC; al agotarse lecturas o escrituras, las consultas fallan. Al llenar almacenamiento hay que liberar espacio para seguir insertando. Se contabilizan filas escaneadas, no solo devueltas, y mantener índices puede sumar escrituras. — [Precios de D1](https://developers.cloudflare.com/d1/platform/pricing/), [límites de D1](https://developers.cloudflare.com/d1/platform/limits/).
+- D1 expone un binding asíncrono `env.DB`, sentencias preparadas y `batch()` atómico, pero no admite el control explícito de transacciones SQL. Una actualización que afecta a cero filas no constituye un error de SQL ni provoca rollback: se debe revisar el resultado. TestGame usa `DatabaseSync`, inicializa `PRAGMA journal_mode = WAL` sobre un archivo y combina `node:http` y `node:fs` en el mismo módulo. — [API de D1](https://developers.cloudflare.com/d1/worker-api/d1-database/), [servidor actual](../../server/chess.mjs#L102-L132), [servidor HTTP y archivos](../../server/chess.mjs#L222-L277).
+
+### Inferencias
+
+- Mantener las rutas `/api/chess/` y `/api/chat/` y el contrato JSON; extraer la lógica de `chess.js` y la autorización por token a un handler `fetch(Request, env)` con repositorio D1 asíncrono. Convertir `CREATE TABLE`/índices en migraciones sin el `PRAGMA` local. Publicar con Static Assets únicamente las rutas públicas actuales, no la raíz entera del repo ni los archivos de datos. Para datos que deban conservarse, prever una migración lógica; no copiar el archivo SQLite al Worker. — [Servidor actual](../../server/chess.mjs#L102-L132), [lista de rutas estáticas](../../server/chess.mjs#L222-L258), [API de D1](https://developers.cloudflare.com/d1/worker-api/d1-database/), [Static Assets](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/).
+- Al introducir `await`, dos POST pueden leer el mismo estado. Mantener el `UPDATE` condicional de incorporación (`black IS NULL`) y de jugada/abandono (`version`), pero comprobar las filas afectadas y devolver `409` al perder la carrera; no devolver un token ni confirmar una jugada que no se guardó. En chat, hacer atómico el control de frecuencia y la inserción mediante una escritura condicional, y agrupar con la poda si corresponde. — [Ajedrez actual](../../server/chess.mjs#L110-L117), [incorporación y jugadas](../../server/chess.mjs#L159-L219), [chat actual](../../server/room-chat.mjs#L35-L52), [semántica de `batch()`](https://developers.cloudflare.com/d1/worker-api/d1-database/#batch).
+- Con dos clientes visibles, tablero cada 0,9 s y chat cada 1,8 s equivalen, ignorando latencia y escrituras, a **unos 12.000 GET por hora de partida**, o unas **8,3 horas-partida agregadas/día** antes del tope de 100.000, sin margen. Si cada lectura de chat devuelve 50 mensajes, unos 4.000 GET de chat/hora ya suponen 200.000 filas de mensajes devueltas por hora, además de las filas de autorización y posibles escaneos. Priorizar intervalos adaptativos, pausa en pestañas ocultas y lectura incremental por `id`; esta última ahorra filas, no invocaciones. — [Sondeo del tablero](../../games/chess/online.js#L181), [sondeo del chat](../../games/online/room-chat.js#L76), [consulta del chat](../../server/room-chat.mjs#L12-L13), [cuotas Workers](https://developers.cloudflare.com/workers/platform/limits/#daily-requests), [métrica de filas D1](https://developers.cloudflare.com/d1/platform/pricing/#definitions).
+
+### Pendientes
+
+- Medir CPU con historiales largos: cada jugada reconstruye el tablero desde el historial para validar reglas como la triple repetición; no se ha probado que el peor caso quede dentro de 10 ms. Medir también las filas reales con `meta.rows_read` y confirmar los requisitos de alta de una cuenta Free sin contratar servicios adicionales. — [Validación actual](../../server/chess.mjs#L91-L98), [reproducción del historial](../../server/chess.mjs#L194-L210), [límites de CPU](https://developers.cloudflare.com/workers/platform/limits/#cpu-time), [medición D1](https://developers.cloudflare.com/d1/platform/pricing/#how-can-i-estimate-my-eventual-bill).
+
+## 2. ¿Supabase o Neon son alternativas gratuitas que conservan las partidas?
+
+### Conclusión
+
+Ambos ofrecen Postgres persistente a 0 USD, no almacenamiento para el SQLite actual. **Neon encaja mejor para un juego que puede pasar semanas sin uso:** suspende el cómputo y se reactiva automáticamente. Supabase Free puede pausar el proyecto entero por baja actividad y requiere intervención manual.
+
+### Hallazgos citados
+
+- **Supabase Free:** dos proyectos activos, 500 MB de Postgres por proyecto, 5 GB de salida y 5 GB de salida cacheada, 500.000 invocaciones de Edge Functions y, si se usa Realtime, 200 conexiones pico y 2 millones de mensajes/mes. Sin copias automáticas incluidas. La pausa se decide por baja actividad de BD en una ventana de 7 días (no necesariamente siete días sin ninguna petición); el panel permite reanudar con datos y configuración durante un máximo de un año tras la pausa. Pro parte de 25 USD/mes y evita esa pausa. — [Precios de Supabase](https://supabase.com/pricing), [pausa y restauración](https://supabase.com/docs/guides/platform/pausing).
+- Supabase admite clientes Postgres convencionales para conservar el servidor Node en otro host. Sus Edge Functions permiten alojar una API adaptada: el plan Free documenta 256 MB, 150 s de duración máxima del worker y 2 s de CPU; sin dominio personalizado, un GET HTML se reescribe a `text/plain`. — [Supabase: precios y opciones de conexión](https://supabase.com/pricing), [límites de Edge Functions](https://supabase.com/docs/guides/functions/limits).
+- **Neon Free (documentación actualizada el 1 de diciembre):** plan permanente, no prueba y sin tarjeta para la oferta base. Hasta 100 proyectos, 10 ramas por proyecto, **1 GB de Postgres por proyecto y 20 GB por cuenta**, **100 CU-h/mes** y **5 GB de salida/mes** por proyecto. Autoscaling hasta 2 CU. Tras 5 min de inactividad se duerme solo el cómputo; la próxima consulta lo despierta sin restauración manual. Si se agotan CU-h o salida se suspende hasta el siguiente ciclo, sin borrar datos; si se agota espacio se bloquean escrituras. — [Precios de Neon](https://neon.com/pricing), [planes y cuotas de Neon](https://neon.com/docs/introduction/plans.md).
+- **Neon ya ofrece Functions** en Free: Node.js 24 con handler `fetch`, **1 millón de invocaciones, 10 Capacity-Hours activas y 400 de espera por proyecto/mes**; su salida comparte los 5 GB con Postgres y Object Storage. Regiones documentadas para Functions: Ohio, Virginia del Norte, Fráncfort y Singapur. Las Functions alojan la API, **no el sitio web**. Neon Realtime está en beta y es gratis durante la beta, pero consume cómputo y transferencia de Postgres. — [Neon Functions](https://neon.com/docs/compute/functions/overview.md), [cuotas y precios](https://neon.com/docs/introduction/plans.md).
+
+### Inferencias
+
+- Con cualquiera, se puede mantener `node:http`, la entrega de estáticos y los endpoints si se consigue un host Node separado; se sustituye `DatabaseSync` por un repositorio Postgres asíncrono. Adaptar `?` a `$1…`; en chat, usar una columna identidad y un `BIGINT` para `Date.now()`, probando que tipos devueltos por el driver y secuencia tras importar datos respeten el JSON del cliente. Mantener los `UPDATE` condicionales y comprobar filas afectadas. No exponer credenciales ni permitir que el navegador escriba jugadas sin validación del servidor. — [Ajedrez actual](../../server/chess.mjs#L102-L132), [esquema y consultas del chat](../../server/room-chat.mjs#L4-L21), [conexión Supabase](https://supabase.com/pricing), [conexiones y backend Neon](https://neon.com/docs/compute/functions/overview.md).
+- Alternativa sin host Node tradicional: **estáticos + Neon Functions/Postgres** o **estáticos + Supabase Edge Functions/Postgres**. Requiere adaptar HTTP a handlers y usar un proxy del mismo origen o configurar CORS para los `fetch` con `Authorization`; no es solo cambiar una cadena de conexión. Con el sondeo actual, 500.000 invocaciones equivalen a unas **42 horas-partida/mes** y 1 millón a unas **83**, antes de POST o de otras cuotas. En Neon, 100 CU-h permiten como máximo 400 h mensuales a 0,25 CU; el sondeo continuo puede mantener despierto el cómputo mucho más allá de lo esperado. — [Rutas actuales](../../games/chess/online.js#L41), [sondeo de ajedrez](../../games/chess/online.js#L181), [sondeo del chat](../../games/online/room-chat.js#L76), [precios Supabase](https://supabase.com/pricing), [planes Neon](https://neon.com/docs/introduction/plans.md).
+
+### Pendientes
+
+- Neon describe por separado hasta 6 h de historial con límite de 1 GB de cambios y una instantánea manual. Su página de precios pone un guion en «Instant restore» para Free, mientras que la documentación de planes afirma explícitamente que hay restauración instantánea sin cargo dentro de esa ventana; confirmar el flujo en consola antes de contar con él como única copia. No se comprobó el alta de Supabase sin tarjeta ni el comportamiento exacto de todos sus topes al agotarse; no extrapolar la política de Neon a Supabase. — [Precios Neon](https://neon.com/pricing), [documentación de Neon](https://neon.com/docs/introduction/plans.md#instant-restore), [precios Supabase](https://supabase.com/pricing).
+
+## 3. ¿Qué recomendar para este repositorio?
+
+### Conclusión
+
+**Workers + D1** es la primera opción serverless para el portal y una API pequeña, condicionada a reducir el sondeo y comprobar el presupuesto de CPU. **Neon** es la alternativa preferida si interesa Postgres o conservar más del servidor Node en un host independiente; su Functions cubre el backend si se separan los estáticos. **Supabase** tiene sentido si su Realtime proporciona un beneficio concreto y se acepta reactivar manualmente el proyecto en periodos tranquilos.
+
+### Hallazgos citados
+
+- De las tres, solo D1 conserva el dialecto SQLite; las tres opciones serverless descritas requieren adaptar el servidor y ninguna de ellas garantiza ejecutar el binario Node y su archivo `server/data/chess.sqlite` sin cambios. — [API de D1](https://developers.cloudflare.com/d1/worker-api/d1-database/), [Supabase](https://supabase.com/pricing), [Neon Functions](https://neon.com/docs/compute/functions/overview.md), [servidor actual](../../server/chess.mjs#L102-L117).
+- El portal usa HTTP/JSON y sondeo, no una conexión persistente de tiempo real: Realtime es una optimización eventual, no un prerrequisito para migrar con las reglas de ajedrez actuales. — [API Node](../../server/chess.mjs#L134-L219), [sondeo tablero](../../games/chess/online.js#L181), [sondeo chat](../../games/online/room-chat.js#L76).
+
+### Inferencias
+
+- Antes de migrar datos, probar localmente el contrato HTTP, jugadas ilegales y repetición, incorporación simultánea, solicitudes con versión obsoleta, frecuencia y poda del chat, y recuperación a partir de una copia. Mantener las reglas en el backend. Una vez medidos los límites, fijar un margen operativo y un mecanismo de exportación que no dependa de recuperar acceso después de agotar una cuota. — [Lógica actual](../../server/chess.mjs#L134-L219), [chat](../../server/room-chat.mjs#L23-L58), [límites de D1](https://developers.cloudflare.com/d1/platform/pricing/#frequently-asked-questions), [restricciones de exportación de Neon](https://neon.com/docs/introduction/plans.md#how-do-i-restore-or-export-a-free-plan-project-that-hit-its-limits).
+
+### Pendientes
+
+- Si «Node + archivo SQLite sin tocar» es obligatorio, hace falta evaluar por separado un host de procesos Node con disco persistente gratuito. Estas notas no acreditan ninguno. No hubo medición de latencias, ejecución de prototipos ni despliegue.

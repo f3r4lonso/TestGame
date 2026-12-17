@@ -211,12 +211,48 @@
         letter-spacing: 1px;
         pointer-events: none;
       }
+      .board-area {
+        display: contents;
+      }
+      @media (max-width: 1080px), (max-height: 680px) {
+        body {
+          display: grid;
+          grid-template-rows: auto minmax(0, 1fr);
+          gap: 8px;
+          padding: 8px 8px 42px;
+        }
+        .game-header {
+          position: static;
+          padding: 0;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 6px;
+        }
+        .control-panel {
+          flex-wrap: wrap;
+          justify-content: center;
+        }
+        .board-area {
+          container-type: size;
+          display: grid;
+          place-items: center;
+          align-self: stretch;
+        }
+        .board-area canvas {
+          width: min(560px, 100cqw, 100cqh);
+          height: auto;
+          aspect-ratio: 1;
+          max-width: none;
+          max-height: none;
+        }
+        .turn-badge,
+        .controls-hint {
+          display: none;
+        }
+      }
       @media (max-width: 640px), (max-height: 520px) {
         .game-header {
-          top: 8px;
-          padding: 0 8px;
           flex-direction: column;
-          gap: 6px;
           align-items: center;
         }
         .hud {
@@ -247,16 +283,6 @@
           font-size: 16px;
           padding: 4px 6px;
         }
-        .turn-badge {
-          display: none;
-        }
-        canvas {
-          max-width: 96vw;
-          max-height: calc(100dvh - 210px);
-        }
-        .controls-hint {
-          display: none;
-        }
         .overlay h2 {
           font-size: 1.5rem;
         }
@@ -278,9 +304,6 @@
         }
         .hud {
           flex-wrap: nowrap;
-        }
-        canvas {
-          max-height: calc(100dvh - 140px);
         }
       }
     </style>
@@ -329,13 +352,23 @@
             <option value="b">Negras</option>
           </select>
         </label>
+        <label for="piece-style"
+          >Estilo de piezas
+          <select id="piece-style">
+            <option value="clasico">Clásico</option>
+            <option value="cielo-e-infierno">Cielo e infierno</option>
+            <option value="elfos-y-orcos">Elfos y orcos</option>
+          </select>
+        </label>
         <a class="online-link" href="online.html" target="_top">1 vs 1 por enlace</a>
       </div>
     </div>
 
     <div class="turn-badge" id="turn-badge">BLANCAS JUGAN</div>
 
-    <canvas id="board" width="560" height="560"></canvas>
+    <div class="board-area">
+      <canvas id="board" width="560" height="560"></canvas>
+    </div>
 
     <div class="controls-hint">
       Clic en una pieza y luego en el destino. Elige modo, color y velocidad de la IA arriba.
@@ -349,6 +382,6 @@
 
     <script src="../ui.js"></script>
     <script src="../scores.js"></script>
-    <script src="game.js"></script>
+    <script type="module" src="game.js"></script>
   </body>
 </html>

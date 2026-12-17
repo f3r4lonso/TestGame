@@ -52,8 +52,8 @@ export default [
     },
   },
   {
-    // Cliente del chat: módulo ES
-    files: ['games/online/room-chat.js', 'games/chess/online.js'],
+    // Clientes de ajedrez y del chat: módulos ES
+    files: ['games/online/room-chat.js', 'games/chess/*.js'],
     languageOptions: { sourceType: 'module' },
   },
   {

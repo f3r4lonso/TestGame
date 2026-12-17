@@ -2,8 +2,11 @@
    Ajedrez - Reglas clasicas + Enroque + Sonido
    ============================================================ */
 
+import { mountPieceArt } from './piece-art.js';
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
+const pieceImage = mountPieceArt(document.getElementById('piece-style'));
 const capWEl = document.getElementById('cap-w');
 const capBEl = document.getElementById('cap-b');
 const turnText = document.getElementById('turn-text');
@@ -1156,6 +1159,12 @@ function draw() {
 }
 
 function drawPiece(x, y, cell, sel) {
+  const image = pieceImage(cell.player, cell.type);
+  if (image) {
+    ctx.drawImage(image, x - TILE / 2, y - TILE / 2, TILE, TILE);
+    return;
+  }
+
   ctx.save();
   ctx.translate(x, y);
   ctx.shadowColor = 'rgba(0,0,0,0.6)';
