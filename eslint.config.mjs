@@ -8,6 +8,7 @@ export default [
       'node_modules/**',
       'pokedex/**', // tiene su propia configuración de ESLint
       'games/vendor/**', // código de terceros
+      'games/cubo/lib/**', // distribución de Three.js
       'games/truco/assets/**', // cartas e imágenes (assets)
       'games/truco/data/**', // datos generados por las herramientas de truco
       'server/data/**',
@@ -52,8 +53,8 @@ export default [
     },
   },
   {
-    // Clientes de ajedrez y del chat: módulos ES
-    files: ['games/online/room-chat.js', 'games/chess/*.js'],
+    // Clientes de ajedrez, cubo y chat: módulos ES
+    files: ['games/online/room-chat.js', 'games/chess/*.js', 'games/cubo/*.js'],
     languageOptions: { sourceType: 'module' },
   },
   {
