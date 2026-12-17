@@ -77,6 +77,20 @@ dl,
 dl {
   justify-self: end;
 }
+.embedded header {
+  grid-template-columns: 1fr;
+}
+.embedded h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.embedded dl {
+  justify-self: center;
+}
 dl div + div {
   border-left: 2px solid var(--floor);
 }
@@ -220,6 +234,15 @@ button:disabled {
   }
   button {
     padding: 0.1rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 16rem) {
+  .embedded footer {
+    line-height: 1.2;
+  }
+  .embedded [role='status'] {
+    font-size: 0.875rem;
   }
 }
 

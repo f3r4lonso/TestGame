@@ -1,6 +1,8 @@
 import { createScene } from './scene.js';
 import { createSession } from './session.js';
 
+if (window.self !== window.top) document.documentElement.classList.add('embedded');
+
 const BEST_KEY = 'cubo.bestMs.v1';
 // Eje, capa y sentido de mano derecha. M sigue a L, E a D y S a F.
 const TURNS = {
