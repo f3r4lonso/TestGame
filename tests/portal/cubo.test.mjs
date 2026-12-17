@@ -91,10 +91,10 @@ test('deshacer cuenta, respeta la mezcla y reiniciar excluye el récord', () => 
   const mixed = sequence.reduce(turn, solved());
   game.play(solution[0], 100);
   assert.equal(game.canUndo, true);
-  game.undo(200);
+  assert.deepEqual(game.undo(200), inverse(solution[0]));
   assert.equal(game.moves, 2);
   assert.equal(game.canUndo, false);
-  game.undo(300);
+  assert.equal(game.undo(300), undefined);
   assert.equal(game.moves, 2);
   assert.deepEqual(game.state, mixed);
   game.play(solution[0], 400);
