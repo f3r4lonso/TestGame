@@ -101,7 +101,7 @@ if (getSession(INSIDE_KEY) === '1') {
 const cubeButton = document.getElementById('btn-cubo');
 const cube = {
   id: 'cubo',
-  title: 'El cubo del jefe',
+  title: 'El cubo del gaspacho',
   // En Pages se abre el juego de su propio repositorio, bajo el mismo origen.
   path:
     location.origin === 'https://f3r4lonso.github.io'

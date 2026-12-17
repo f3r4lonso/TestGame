@@ -726,7 +726,7 @@ async function expectDeskControls(page) {
   await expect(active).toHaveCount(2);
   await expect(active.and(page.locator('#btn-sound'))).toHaveAccessibleName('Sonido');
   await expect(active.and(page.locator('#btn-cubo'))).toHaveAccessibleName(
-    'Puzles: El cubo del jefe',
+    'Puzles: El cubo del gaspacho',
   );
   await expect(page.locator('#controls').getByRole('button')).toHaveCount(2);
 }

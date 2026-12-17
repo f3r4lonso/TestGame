@@ -195,7 +195,7 @@ for (const desk of [true, false]) {
     else await enterHall(page);
     const cube = page.locator('#btn-cubo');
     await expect(cube).toBeVisible();
-    await expect(cube).toHaveAccessibleName('Puzles: El cubo del jefe');
+    await expect(cube).toHaveAccessibleName('Puzles: El cubo del gaspacho');
     await expect(cube).toHaveAttribute('data-at-desk', '');
     if (isMobile) {
       await button(page, 'Pokédex').tap();
