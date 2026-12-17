@@ -55,8 +55,8 @@ export const games = [
     players: '1-2',
     accent: '#c9b37e',
     featured: false,
-    external: false,
-    path: 'games/chess/index.html',
+    external: true,
+    path: 'https://f3r4lonso.github.io/ajedrez/games/chess/index.html',
     tags: ['estrategia', 'ia', 'online'],
   },
   {

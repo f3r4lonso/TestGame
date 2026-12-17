@@ -29,9 +29,9 @@ test('Element TD aparece como juego Arcade para hasta cuatro personas', () => {
   assert.equal(game.external, true);
 });
 
-test('los cuatro juegos externos tienen una dirección https y los demás una ruta del portal', () => {
+test('los cinco juegos externos tienen una dirección https y los demás una ruta del portal', () => {
   const external = games.filter((game) => game.external).map((game) => game.id);
-  assert.deepEqual(external.sort(), ['element-td', 'fruitninja', 'mago', 'memory']);
+  assert.deepEqual(external.sort(), ['chess', 'element-td', 'fruitninja', 'mago', 'memory']);
   for (const game of games) {
     assert.equal(/^https:\/\//.test(game.path), !!game.external, game.id);
   }
