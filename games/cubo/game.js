@@ -72,6 +72,7 @@ function draw() {
 
 function finish({ elapsed, moves, eligible }) {
   let message = `¡Resuelto en ${formatTime(elapsed)} con ${moves} movimientos!`;
+  record = Math.min(record, readBest());
   if (eligible && elapsed < record) {
     record = elapsed;
     try {

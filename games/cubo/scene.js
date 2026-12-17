@@ -22,7 +22,7 @@ function pieceGeometry() {
     const point = new THREE.Vector3().fromBufferAttribute(position, i);
     for (const axis of ['x', 'y', 'z']) {
       const value = point[axis];
-      point[axis] = Math.sign(value) * (core + (Math.abs(value) - 0.5) * BEVEL / 2);
+      point[axis] = Math.sign(value) * (core + ((Math.abs(value) - 0.5) * BEVEL) / 2);
     }
     const center = point.clone().clampScalar(-core, core);
     const outward = point.sub(center).normalize();
@@ -47,7 +47,11 @@ function stickerGeometry() {
   shape.lineTo(-side, -corner);
   shape.quadraticCurveTo(-side, -side, -corner, -side);
   return new THREE.ExtrudeGeometry(shape, {
-    depth: 0.006, bevelSize: 0.009, bevelThickness: 0.009, bevelSegments: 2, curveSegments: 5,
+    depth: 0.006,
+    bevelSize: 0.009,
+    bevelThickness: 0.009,
+    bevelSegments: 2,
+    curveSegments: 5,
   });
 }
 
@@ -91,7 +95,11 @@ export function createScene(canvas, onMove) {
 
   const body = pieceGeometry();
   const label = stickerGeometry();
-  const plastic = new THREE.MeshPhongMaterial({ color: 0x151925, specular: 0x535867, shininess: 65 });
+  const plastic = new THREE.MeshPhongMaterial({
+    color: 0x151925,
+    specular: 0x535867,
+    shininess: 65,
+  });
   const palette = COLORS.map((color) => new THREE.MeshPhongMaterial({ color, shininess: 50 }));
   const pieces = new Map();
   for (let x = -1; x <= 1; x++) {
@@ -124,7 +132,9 @@ export function createScene(canvas, onMove) {
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     // Encuadra la esfera circunscrita incluso durante un giro y en formato vertical.
-    const halfAngle = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, camera.aspect));
+    const halfAngle = Math.atan(
+      Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, camera.aspect),
+    );
     camera.position.z = 2.68 / Math.sin(halfAngle);
     camera.updateProjectionMatrix();
     render();
@@ -154,7 +164,7 @@ export function createScene(canvas, onMove) {
     turn.last = now;
     const t = Math.min(1, turn.elapsed / TURN_MS);
     const ease = t * t * (3 - 2 * t);
-    pivot.setRotationFromAxisAngle(AXES[turn.axis], turn.dir * Math.PI / 2 * ease);
+    pivot.setRotationFromAxisAngle(AXES[turn.axis], ((turn.dir * Math.PI) / 2) * ease);
     render();
     if (t < 1) turn.frame = requestAnimationFrame(tick);
     else {
