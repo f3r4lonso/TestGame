@@ -35,7 +35,9 @@ export function createSession() {
       apply(move, now);
     },
     undo(now) {
-      if (game.canUndo) apply(history.pop(), now);
+      const inverse = history.pop();
+      if (inverse) apply(inverse, now);
+      return inverse;
     },
     reset() {
       game.state = challenge ?? solved();
