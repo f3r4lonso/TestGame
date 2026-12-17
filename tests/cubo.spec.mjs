@@ -69,6 +69,25 @@ test('página directa: gesto corto y rotación de vista no cuentan', async ({ pa
   await expect(page.locator('#moves')).toHaveText('0');
 });
 
+test('movimiento reducido: el giro R muestra una imagen intermedia', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const start = Date.UTC(2026, 0, 1);
+  await page.clock.install({ time: start });
+  await page.clock.pauseAt(start + 60_000);
+  const canvas = await openCube(page);
+  await page.clock.runFor(100);
+  const initial = await canvas.screenshot();
+  await page.keyboard.press('r');
+  await page.clock.runFor(120);
+  const middle = await canvas.screenshot();
+  await page.clock.runFor(380);
+  await expect(page.locator('#moves')).toHaveText('1');
+  const final = await canvas.screenshot();
+  expect(middle.equals(initial)).toBe(false);
+  expect(middle.equals(final)).toBe(false);
+  expect(final.equals(initial)).toBe(false);
+});
+
 test('capa central: un giro y ninguna tecla extra durante la animación', async ({
   page,
   isMobile,
