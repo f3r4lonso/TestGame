@@ -79,6 +79,11 @@ function setAtDesk(on) {
   }
 }
 
+// Quien entra con el dedo o el ratón no necesita el anillo de foco en la primera máquina.
+let lastInputPointer = false;
+document.addEventListener('pointerdown', () => (lastInputPointer = true), true);
+document.addEventListener('keydown', () => (lastInputPointer = false), true);
+
 const entrance = createEntrance(entranceRoot, {
   sound,
   onEnter() {
@@ -86,7 +91,9 @@ const entrance = createEntrance(entranceRoot, {
     entrance.hide();
     setAtDesk(false);
     // En la misma tarea que reactiva el pasillo, para que no se mueva.
-    hallway.element(hallway.spot()).focus({ preventScroll: true });
+    hallway
+      .element(hallway.spot())
+      .focus({ preventScroll: true, focusVisible: !lastInputPointer });
   },
 });
 

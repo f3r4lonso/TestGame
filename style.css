@@ -98,6 +98,19 @@ body {
   box-shadow: 0 0 0 var(--edge);
 }
 
+/* Todo lo que se hunde al tocarlo ya responde solo: sin el recuadro gris de WebKit encima. */
+.push,
+.bell,
+.boss-nose,
+.hall-boss-nose,
+.hall-boss-body,
+.cabinet,
+.about-sign,
+.bubble,
+.forbidden-button {
+  -webkit-tap-highlight-color: transparent;
+}
+
 .push-icon {
   --edge: #c9ad78;
   width: 44px;
@@ -913,7 +926,9 @@ body {
   }
 }
 
-@media (max-height: 520px) and (orientation: landscape) {
+/* Apaisado de verdad. Un móvil en vertical con el teclado abierto también queda más ancho que alto
+   (375 × 367), pero no tiene anchura para el techo de pilar ni para el mostrador en una fila. */
+@media (max-height: 520px) and (orientation: landscape) and (min-width: 600px) {
   :root {
     --sign-size: 1.5rem;
     --feet: 12px;
@@ -1030,7 +1045,7 @@ body {
 }
 
 /* Sin sitio para el rótulo, solo el icono: el nombre accesible sigue siendo "Plano". */
-@media (max-width: 600px), (max-height: 520px) and (orientation: landscape) {
+@media (max-width: 600px), (max-height: 520px) and (orientation: landscape) and (min-width: 600px) {
   .plan-button {
     width: 44px;
     padding: 0;
@@ -1170,16 +1185,40 @@ body {
   box-shadow: none;
 }
 
-.plan-filters,
 .plan-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 10px;
-  padding-bottom: 8px;
+  padding-bottom: 12px;
 }
 
-.plan-actions {
-  padding-bottom: 12px;
+/* Categorías: una sola fila que se desliza de lado, para no comerse el alto de la lista. El margen
+   negativo deja sitio dentro del desplazamiento al anillo de foco y al canto, sin mover nada. */
+.plan-filters {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  margin: -6px -6px 0;
+  padding: 6px 6px 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink) transparent;
+}
+
+/* Con el dedo se desliza sin barra: el último botón, cortado en el borde, ya dice que hay más. */
+@media (pointer: coarse) {
+  .plan-filters {
+    scrollbar-width: none;
+  }
+
+  .plan-filters::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.plan-filter {
+  flex: none;
 }
 
 .plan-count {
@@ -1301,6 +1340,76 @@ body {
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+/* Poco alto (apaisado o teclado abierto): el papel aprovecha la pantalla y la cabecera se encoge
+   para que la lista de resultados asome por debajo del buscador. */
+@media (max-height: 520px) {
+  .paper {
+    width: min(640px, 100vw - 8px);
+    max-height: calc(100dvh - 8px);
+    border-width: 4px;
+  }
+
+  .paper-head {
+    padding: 6px 12px 2px;
+  }
+
+  .paper-title {
+    font-size: 1.125rem;
+  }
+
+  .plan-search {
+    padding: 4px 12px 6px;
+  }
+
+  .paper-scroll {
+    padding: 4px 12px 12px;
+  }
+
+  .plan-count {
+    margin-bottom: 4px;
+  }
+}
+
+@media (max-height: 520px) and (min-width: 600px) {
+  .plan[open] {
+    height: calc(100dvh - 8px);
+  }
+
+  .plan .paper-title {
+    padding: 4px 0 4px 12px;
+  }
+
+  .plan .plan-search {
+    padding: 4px 12px;
+  }
+}
+
+/* «Elige por mí» y «Nosotros» van detrás de la lista: con alto para ello, quedan de pie fijo al
+   fondo del papel, como el borde de una hoja grapada. Con menos alto que eso, al final de todo. */
+@media (min-height: 300px) {
+  .plan .paper-scroll {
+    padding-bottom: 0;
+    scroll-padding-bottom: 80px; /* el foco con Tab no se esconde detrás del pie */
+  }
+
+  .plan-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 12px -16px 0;
+    padding: 10px 16px 14px;
+    border-top: 3px solid var(--ink);
+    background: var(--cream);
+  }
+}
+
+@media (min-height: 300px) and (max-height: 520px) {
+  .plan-actions {
+    margin-inline: -12px;
+    padding: 8px 12px 12px;
   }
 }
 

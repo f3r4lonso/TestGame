@@ -434,6 +434,7 @@ export function createPanel({ onKeep, onGiveBack }) {
     search.autocomplete = 'off';
     search.spellcheck = false;
     search.enterKeyHint = 'search';
+    search.placeholder = 'Buscar Pokémon'; // con muy poco alto la etiqueta se oculta
     const type = el('select', 'dex-input');
     type.add(new Option('Todos', 'all'));
     const gen = el('select', 'dex-input');

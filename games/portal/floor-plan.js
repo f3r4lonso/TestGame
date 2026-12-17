@@ -10,6 +10,8 @@ import {
 
 const FILTERS = [['all', 'Todos'], ...CATEGORY_ORDER.map((id) => [id, CATEGORY_LABELS[id]])];
 const DOUBLE_CLICK_MS = 500;
+// Alto que debe asomar bajo el recuento (el nombre del primer juego) al buscar con el teclado abierto.
+const RESULT_PEEK_PX = 90;
 const RANK = new Map(hallGames().map(({ id }, index) => [id, index]));
 
 // Todo texto entra con textContent.
@@ -140,6 +142,7 @@ export function createFloorPlan({ hallway, openGame, random = Math.random }) {
   search.autocomplete = 'off';
   search.spellcheck = false;
   search.enterKeyHint = 'search';
+  search.placeholder = 'Buscar juego'; // en apaisado la etiqueta se oculta
   const label = element('label', 'plan-search-label', 'Buscar');
   label.htmlFor = search.id;
   const field = element('div', 'plan-search');
@@ -182,7 +185,19 @@ export function createFloorPlan({ hallway, openGame, random = Math.random }) {
     element('p', '', 'No hay ningún juego con eso. Prueba con otra palabra o quita los filtros.'),
     clear,
   );
-  paper.body.append(filters, actions, count, list, empty);
+  // Las acciones van al pie: con el teclado abierto, los resultados deben quedar lo más arriba posible.
+  paper.body.append(filters, count, list, empty, actions);
+
+  // Con poco alto (teclado abierto), desplaza el papel hasta el recuento para que asome un resultado.
+  // En escritorio sobra sitio y no se mueve nada.
+  function revealResults() {
+    if (!dialog.open) return;
+    const box = paper.body.getBoundingClientRect();
+    const vv = globalThis.visualViewport;
+    const viewBottom = Math.min(box.bottom, vv ? vv.offsetTop + vv.height : innerHeight);
+    const top = count.getBoundingClientRect().top;
+    if (top + RESULT_PEEK_PX > viewBottom) paper.body.scrollTop += top - box.top;
+  }
 
   function render() {
     results = searchGames({ query, filter }).sort((a, b) => RANK.get(a.id) - RANK.get(b.id));
@@ -259,7 +274,15 @@ export function createFloorPlan({ hallway, openGame, random = Math.random }) {
   search.addEventListener('input', () => {
     query = search.value;
     render();
+    revealResults();
   });
+  search.addEventListener('focus', revealResults);
+  // El teclado virtual encoge la ventana después del foco.
+  const onResize = () => {
+    if (document.activeElement === search) revealResults();
+  };
+  addEventListener('resize', onResize);
+  visualViewport?.addEventListener('resize', onResize);
   clear.addEventListener('click', () => {
     query = '';
     filter = 'all';

@@ -42,12 +42,35 @@
     <header class="game-head"><h1>${title}</h1><p>${help}</p></header>
     <div class="game-hud"><p id="status" role="status"></p><span id="score"></span></div>
     <div id="board" class="board"></div>
-    <div id="controls" class="controls"></div>
-    <footer><button id="restart">Nueva partida</button></footer>`;
+    <div class="dock">
+      <div id="controls" class="controls"></div>
+      <footer><button id="restart">Nueva partida</button></footer>
+    </div>`;
   const $ = (id) => document.getElementById(id);
-  const board = $('board'),
+  const main = document.querySelector('main'),
+    board = $('board'),
     controls = $('controls'),
     score = $('score');
+  // Tamaño mínimo del tablero (px) al encajarlo en pantallas bajas: por debajo, mejor hacer scroll.
+  const MIN_BOARD_PX = 240;
+  // Limita el tablero al alto disponible (lo que dejan cabecera, HUD y controles) para que
+  // tablero y botones quepan sin scroll en móvil. El CSS lo usa como --fit.
+  function fit() {
+    if (game === 'solitaire') return;
+    const body = getComputedStyle(document.body);
+    const pads = parseFloat(body.paddingTop) + parseFloat(body.paddingBottom);
+    const split = getComputedStyle(main).getPropertyValue('--split').trim() === '1';
+    const others = split
+      ? 0
+      : main.getBoundingClientRect().height - board.getBoundingClientRect().height;
+    const room = Math.floor(innerHeight - pads - others);
+    document.body.style.setProperty('--fit', `${Math.max(MIN_BOARD_PX, room)}px`);
+  }
+  addEventListener('resize', fit);
+  if (window.ResizeObserver) {
+    const watch = new ResizeObserver(fit);
+    main.querySelectorAll('.game-head, .game-hud, .dock').forEach((el) => watch.observe(el));
+  }
   const say = (text) => {
     $('status').textContent = text;
   };
@@ -61,6 +84,7 @@
     board.removeAttribute('style');
     score.textContent = '';
     start(round.signal);
+    fit();
   }
   $('restart').onclick = reset;
 
@@ -138,8 +162,16 @@
       },
       { signal },
     );
-    ['↑', '→', '↓', '←'].forEach((arrow, i) => {
-      make(controls, arrow, () => move(i), 'arrow', ['Arriba', 'Derecha', 'Abajo', 'Izquierda'][i]);
+    // Cruceta: el orden del DOM (arriba, izquierda, derecha, abajo) sigue la lectura de la cruz.
+    const pad = make(controls, '', null, 'pad');
+    [0, 3, 1, 2].forEach((i) => {
+      make(
+        pad,
+        ['↑', '→', '↓', '←'][i],
+        () => move(i),
+        `arrow arrow-${['up', 'right', 'down', 'left'][i]}`,
+        ['Arriba', 'Derecha', 'Abajo', 'Izquierda'][i],
+      );
     });
   }
 
@@ -311,6 +343,18 @@
     canvas.setAttribute('aria-label', 'Tablero de la serpiente');
     board.append(canvas);
     const ctx = canvas.getContext('2d');
+    // Lienzo nítido: un número entero de píxeles físicos por casilla, según el tamaño en
+    // pantalla y devicePixelRatio. Se dibuja siempre en unidades lógicas (unit por casilla).
+    function sharpen() {
+      const css = canvas.getBoundingClientRect().width;
+      if (!css) return;
+      const px = Math.max(4, Math.round((css * (window.devicePixelRatio || 1)) / size));
+      if (canvas.width !== size * px) {
+        canvas.width = canvas.height = size * px;
+        ctx.setTransform(px / unit, 0, 0, px / unit, 0, 0);
+        draw();
+      }
+    }
     let body = [208, 207, 206],
       fruit,
       direction = 1,
@@ -403,7 +447,7 @@
       schedule();
     }
     const play = make(controls, 'Empezar', toggle);
-    steer(canvas, signal, (dir) => {
+    steer(board, signal, (dir) => {
       if (state === 'ready') toggle();
       if (state !== 'running' || queued || dir === direction || (dir + 2) % 4 === direction) return;
       next = dir;
@@ -416,9 +460,26 @@
       },
       { signal },
     );
-    signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        if (document.hidden && state === 'running') pause();
+      },
+      { signal },
+    );
+    const resized = window.ResizeObserver ? new ResizeObserver(sharpen) : null;
+    resized?.observe(canvas);
+    signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        resized?.disconnect();
+      },
+      { once: true },
+    );
     feed();
     draw();
+    sharpen();
     say('Pulsa Empezar o elige una dirección.');
   }
 

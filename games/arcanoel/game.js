@@ -12,23 +12,37 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayMsg = document.getElementById('overlay-msg');
 const btnRestart = document.getElementById('btn-restart');
+const btnPause = document.getElementById('btn-pause');
 
-const W = canvas.width,
-  H = canvas.height;
+// Pantallas táctiles: pala más visible y un campo más alto en vertical.
+const COARSE = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
+
+const W = canvas.width;
+const BASE_H = 600; // alto del campo en escritorio y en horizontal
+const MAX_FIELD_H = 1000; // alto máximo del campo en vertical (móvil)
+const FIELD_V_MARGIN = 120; // px CSS reservados al HUD y márgenes (igual que el CSS)
+const FIELD_W_RATIO = 0.96; // ancho máximo del lienzo (96vw, igual que el CSS)
+const TOUCH_ZONE = 120; // franja para el dedo bajo la pala, solo en campos altos
+let H = canvas.height;
 
 let score = 0,
   lives = 3,
   level = 1;
 let gameOver = false;
 let won = false;
+let paused = false;
+let pausedByModal = false;
+// La bola espera pegada a la pala hasta que el jugador la lanza.
+let serving = false;
 let balls = [];
 let paddle = null;
 let blocks = [];
 let particles = [];
 let shake = 0;
 
-const PADDLE_W = 120,
-  PADDLE_H = 14;
+const PADDLE_W = COARSE ? 140 : 120,
+  PADDLE_H = COARSE ? 24 : 14;
+const PADDLE_BOTTOM = 30; // distancia de la pala al borde inferior (sin franja táctil)
 const BALL_R = 7;
 const BLOCK_ROWS = 6,
   BLOCK_COLS = 10;
@@ -38,8 +52,33 @@ const BLOCK_GAP = 6;
 // Margen para centrar la rejilla dentro del lienzo (W = 700).
 const BLOCK_X0 = Math.round((700 - (BLOCK_COLS * BLOCK_W + (BLOCK_COLS - 1) * BLOCK_GAP)) / 2);
 
+function touchZone() {
+  return COARSE && H >= 800 ? TOUCH_ZONE : 0;
+}
+
+function paddleY() {
+  return H - PADDLE_BOTTOM - touchZone() - (PADDLE_H - 14);
+}
+
 function initPaddle() {
-  paddle = { x: W / 2 - PADDLE_W / 2, y: H - 30, w: PADDLE_W, h: PADDLE_H };
+  paddle = { x: W / 2 - PADDLE_W / 2, y: paddleY(), w: PADDLE_W, h: PADDLE_H };
+}
+
+// En móvil vertical el campo crece hacia abajo para aprovechar la altura sin deformarse.
+function fitField() {
+  let h = BASE_H;
+  if (COARSE && window.innerHeight > window.innerWidth) {
+    const availW = window.innerWidth * FIELD_W_RATIO;
+    const availH = window.innerHeight - FIELD_V_MARGIN;
+    h = Math.floor((W * availH) / availW);
+    h = Math.max(BASE_H, Math.min(MAX_FIELD_H, h));
+  }
+  if (h === H) return;
+  H = h;
+  canvas.height = H;
+  if (paddle) paddle.y = paddleY();
+  // Al encoger el campo (p. ej. al girar el móvil) ninguna bola debe quedar por debajo del borde.
+  for (const b of balls) if (b.y > H - b.r - 1) b.y = H - b.r - 1;
 }
 
 function initBlocks() {
@@ -61,15 +100,29 @@ function initBlocks() {
   }
 }
 
+// Coloca una bola quieta sobre la pala; sale con launchBall().
 function spawnBall() {
+  balls.push({ x: W / 2, y: H / 2, vx: 0, vy: 0, r: BALL_R });
+  serving = true;
+  stickBall();
+}
+
+function stickBall() {
+  const b = balls[0];
+  if (!b || !paddle) return;
+  b.x = paddle.x + paddle.w / 2;
+  b.y = paddle.y - b.r;
+}
+
+function launchBall() {
+  if (!serving || gameOver || won || paused) return false;
+  const b = balls[0];
+  if (!b) return false;
   const k = Math.min(1.5, 1 + 0.06 * (level - 1));
-  balls.push({
-    x: W / 2,
-    y: H / 2,
-    vx: 4 * k * (Math.random() > 0.5 ? 1 : -1),
-    vy: -5 * k,
-    r: BALL_R,
-  });
+  b.vx = 4 * k * (Math.random() > 0.5 ? 1 : -1);
+  b.vy = -5 * k;
+  serving = false;
+  return true;
 }
 
 function initGame() {
@@ -79,10 +132,12 @@ function initGame() {
   level = 1;
   gameOver = false;
   won = false;
+  setPaused(false);
   balls = [];
   blocks = [];
   particles = [];
   shake = 0;
+  fitField();
   initPaddle();
   initBlocks();
   spawnBall();
@@ -146,6 +201,11 @@ function loseLife() {
 
 function update() {
   if (gameOver || won) {
+    updateParticles();
+    return;
+  }
+  if (serving) {
+    stickBall();
     updateParticles();
     return;
   }
@@ -247,6 +307,17 @@ function draw() {
   }
   ctx.clearRect(0, 0, W, H);
 
+  // Franja táctil bajo la pala (solo campos altos en móvil)
+  const tz = touchZone();
+  if (tz) {
+    ctx.fillStyle = 'rgba(0,217,255,0.04)';
+    ctx.fillRect(0, H - tz, W, tz);
+    ctx.fillStyle = 'rgba(148,163,184,0.45)';
+    ctx.font = '24px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('◀  desliza aquí  ▶', W / 2, H - tz / 2 + 8);
+  }
+
   // Bloques
   blocks.forEach((bl) => {
     if (!bl.alive) return;
@@ -291,6 +362,22 @@ function draw() {
     ctx.font = 'bold 40px Courier New';
     ctx.textAlign = 'center';
     ctx.fillText('NIVEL SUPERADO', W / 2, H / 2);
+  } else if (paused && !gameOver) {
+    ctx.fillStyle = 'rgba(10,10,12,0.75)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#00d9ff';
+    ctx.font = 'bold 48px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('PAUSA', W / 2, H / 2);
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '26px monospace';
+    ctx.fillText(COARSE ? 'Toca para seguir' : 'Clic o P para seguir', W / 2, H / 2 + 44);
+  } else if (serving && !gameOver) {
+    ctx.fillStyle = '#f5f5f5';
+    ctx.font = 'bold 30px monospace';
+    ctx.textAlign = 'center';
+    const msg = COARSE ? 'Toca para lanzar' : 'Clic o Espacio para lanzar';
+    ctx.fillText(msg, W / 2, Math.min(H - 120, paddle.y - 80));
   }
 }
 
@@ -302,7 +389,7 @@ function loop(time) {
   time = time || performance.now();
   const dt = Math.min(time - (lastTime || time), 100);
   lastTime = time;
-  stepAcc += dt;
+  stepAcc = paused ? 0 : stepAcc + dt;
   let steps = 0;
   while (stepAcc >= STEP && steps < 6) {
     stepAcc -= STEP;
@@ -325,15 +412,82 @@ function movePaddle(e) {
 
 canvas.addEventListener('pointermove', (e) => {
   e.preventDefault();
+  if (paused) return;
   movePaddle(e);
 });
 
 canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
+  // Captura: el dedo sigue moviendo la pala aunque salga del lienzo.
+  try {
+    canvas.setPointerCapture(e.pointerId);
+  } catch (err) {}
+  if (gameOver) return;
+  if (paused) {
+    setPaused(false);
+    return;
+  }
   movePaddle(e);
-  if (gameOver || won) return;
-  if (balls.length === 0) spawnBall();
+  launchBall();
 });
+
+function setPaused(value) {
+  paused = value;
+  if (!value) pausedByModal = false;
+  if (btnPause) {
+    btnPause.textContent = value ? 'Seguir' : 'Pausa';
+    btnPause.setAttribute('aria-pressed', value ? 'true' : 'false');
+  }
+}
+
+function togglePause() {
+  if (gameOver) return;
+  setPaused(!paused);
+}
+
+if (btnPause) {
+  btnPause.addEventListener('click', () => {
+    togglePause();
+    btnPause.blur();
+  });
+}
+
+document.addEventListener('keydown', (e) => {
+  const t = e.target && e.target.closest ? e.target : null;
+  if (t && t.closest('input, textarea')) return;
+  if (document.querySelector('.sc-modal.show')) return; // el ranking gestiona sus teclas
+  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+    e.preventDefault();
+    togglePause();
+  } else if ((e.key === ' ' || e.key === 'Spacebar') && !(t && t.closest('button'))) {
+    e.preventDefault();
+    if (paused) setPaused(false);
+    else launchBall();
+  }
+});
+
+// Pausa automática si la pestaña se oculta.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && !gameOver) {
+    setPaused(true);
+    pausedByModal = false;
+  }
+});
+
+// El ranking (scores.js) pausa la partida; al cerrarlo se reanuda si la pausa fue suya.
+window.addEventListener('scores:modal', (e) => {
+  const open = !!(e.detail && e.detail.open);
+  if (open) {
+    if (!paused && !gameOver) {
+      setPaused(true);
+      pausedByModal = true;
+    }
+  } else if (pausedByModal) {
+    setPaused(false);
+  }
+});
+
+window.addEventListener('resize', fitField);
 
 btnRestart.addEventListener('click', () => {
   overlay.classList.remove('show');
@@ -343,8 +497,9 @@ btnRestart.addEventListener('click', () => {
 function endGame() {
   gameOver = true;
   overlayTitle.textContent = 'Fin del juego';
-  overlayMsg.textContent = 'Score final: ';
+  // Se conserva el <span id="final-score"> en lugar de borrarlo con textContent.
   finalScore.textContent = score;
+  overlayMsg.replaceChildren('Puntuación final: ', finalScore);
   overlay.classList.add('show');
   if (window.Scores) Scores.showResult('arcanoel', score, 'Nv' + level);
 }

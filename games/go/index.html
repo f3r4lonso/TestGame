@@ -20,6 +20,8 @@
         padding: 0;
         box-sizing: border-box;
       }
+      /* Layout en flujo: cabecera, tablero (ocupa el espacio que sobra) y acciones.
+         Nada se superpone al tablero; game.js ajusta el lienzo al hueco de .board-wrap. */
       body {
         background: #0a0a0c;
         color: #f5f5f5;
@@ -27,24 +29,22 @@
         overflow: hidden;
         display: flex;
         flex-direction: column;
-        align-items: center;
-        justify-content: center;
+        align-items: stretch;
         height: 100vh;
         height: 100dvh;
+        padding: 12px 24px;
+        gap: 10px;
       }
       .game-header {
-        position: absolute;
-        top: 12px;
-        left: 0;
-        right: 0;
+        flex: none;
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
-        padding: 0 24px;
+        align-items: flex-start;
+        gap: 8px 16px;
         z-index: 10;
-        pointer-events: none;
       }
       .hud {
-        pointer-events: auto;
         background: rgba(10, 10, 12, 0.85);
         backdrop-filter: blur(10px);
         padding: 10px 22px;
@@ -60,6 +60,7 @@
         gap: 10px;
         font-weight: 600;
         font-size: 0.95rem;
+        white-space: nowrap;
       }
       .hud .turn-indicator {
         display: flex;
@@ -73,6 +74,7 @@
         letter-spacing: 1px;
       }
       .dot {
+        flex: none;
         width: 8px;
         height: 8px;
         border-radius: 50%;
@@ -88,32 +90,50 @@
           opacity: 0.4;
         }
       }
+      .board-wrap {
+        flex: 1 1 auto;
+        min-height: 0;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
       canvas {
         background: #0f0f13;
         border: 4px solid var(--border);
         border-radius: 12px;
         box-shadow: 0 0 60px rgba(0, 217, 255, 0.1);
         cursor: crosshair;
-        max-width: 95vw;
-        max-height: 82vh;
-        max-height: 82dvh;
+        max-width: 100%;
+        max-height: 100%;
         display: block;
         touch-action: none;
         -webkit-user-select: none;
         user-select: none;
         -webkit-tap-highlight-color: transparent;
       }
+      .game-actions {
+        flex: none;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 8px;
+      }
+      /* El botón de ranking de scores.js se mueve aquí desde game.js para que no flote sobre el tablero. */
+      .game-actions .sc-fab {
+        position: static;
+        min-height: 44px;
+      }
       .controls-hint {
-        position: absolute;
-        bottom: 22px;
+        flex: none;
+        align-self: center;
         color: var(--text-muted);
         font-size: 0.85rem;
         pointer-events: none;
       }
-      .pass-btn {
-        position: absolute;
-        bottom: 72px;
-        right: 24px;
+      .action-btn {
+        min-height: 44px;
         background: rgba(255, 255, 255, 0.08);
         border: 1px solid var(--border);
         color: var(--text);
@@ -121,16 +141,18 @@
         border-radius: 8px;
         cursor: pointer;
         font-family: 'Space Mono', monospace;
-        font-size: 0.8rem;
+        font-weight: 400;
+        font-size: 0.85rem;
         transition: all 0.2s;
+        touch-action: manipulation;
       }
-      .pass-btn:hover {
+      .action-btn:hover {
         background: rgba(0, 217, 255, 0.2);
         border-color: var(--accent);
         color: var(--accent);
       }
       .overlay {
-        position: absolute;
+        position: fixed;
         inset: 0;
         background: rgba(10, 10, 12, 0.92);
         display: none;
@@ -168,12 +190,7 @@
         background: #33e5ff;
         transform: scale(1.02);
       }
-      .sc-fab {
-        left: 10px !important;
-        right: auto !important;
-      }
       .control-panel {
-        pointer-events: auto;
         display: flex;
         gap: 14px;
         align-items: flex-end;
@@ -187,20 +204,23 @@
         display: flex;
         flex-direction: column;
         gap: 4px;
+        min-width: 0;
         color: var(--text-muted);
-        font-size: 0.65rem;
+        font-size: 0.75rem;
         text-transform: uppercase;
         letter-spacing: 1px;
         font-family: 'Space Mono', monospace;
       }
       .control-panel select {
+        min-height: 36px;
+        max-width: 100%;
         background: #0f0f13;
         color: var(--text);
         border: 1px solid var(--border);
         border-radius: 6px;
         padding: 6px 8px;
         font-family: 'Space Mono', monospace;
-        font-size: 0.78rem;
+        font-size: 0.85rem;
         outline: none;
         cursor: pointer;
       }
@@ -211,70 +231,78 @@
         opacity: 0.4;
         cursor: not-allowed;
       }
+      /* Línea fija (sin saltos de layout) con el estado de la IA. */
       .ai-status {
-        position: absolute;
-        top: 72px;
-        left: 50%;
-        transform: translateX(-50%);
+        order: 3;
+        flex: 1 0 100%;
+        height: 1.4em;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        text-align: center;
         color: var(--accent);
         font-family: 'Space Mono', monospace;
-        font-size: 0.72rem;
+        font-size: 0.75rem;
         letter-spacing: 1px;
         text-transform: uppercase;
         pointer-events: none;
         white-space: nowrap;
       }
+      /* Móvil y pantallas bajas */
       @media (max-width: 640px), (max-height: 520px) {
-        .game-header {
-          top: 8px;
-          padding: 0 8px;
-          flex-direction: column;
+        body {
+          padding: 8px;
           gap: 6px;
-          align-items: center;
+        }
+        .game-header {
+          flex-direction: column;
+          flex-wrap: nowrap;
+          align-items: stretch;
+          gap: 6px;
         }
         .hud {
-          gap: 12px;
+          gap: 8px;
           padding: 7px 12px;
-          flex-wrap: wrap;
-          justify-content: center;
+          justify-content: space-between;
         }
         .hud .player {
           gap: 6px;
-          font-size: 0.8rem;
+          font-size: 0.875rem;
         }
         .hud .turn-indicator {
           gap: 6px;
-          font-size: 0.68rem;
-        }
-        .control-panel {
-          gap: 8px;
-          padding: 6px 10px;
-          flex-wrap: wrap;
-          justify-content: center;
-        }
-        .control-panel label {
-          font-size: 0.55rem;
-          gap: 3px;
-        }
-        .control-panel select {
-          font-size: 16px;
-          padding: 4px 6px;
+          font-size: 0.8rem;
+          letter-spacing: 0.5px;
+          text-align: center;
         }
         .ai-status {
-          display: none;
+          order: 0;
+          flex: none;
+          font-size: 0.75rem;
+          letter-spacing: 0.5px;
         }
-        canvas {
-          max-width: 96vw;
-          max-height: calc(100dvh - 220px);
+        .control-panel {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 6px 8px;
+          padding: 6px 8px;
+        }
+        .control-panel label {
+          font-size: 0.75rem;
+          gap: 2px;
+          letter-spacing: 0.5px;
+        }
+        .control-panel select {
+          min-height: 44px;
+          width: 100%;
+          font-size: 16px;
+          padding: 4px 6px;
         }
         .controls-hint {
           display: none;
         }
-        .pass-btn {
-          bottom: 14px;
-          right: 14px;
-          padding: 12px 20px;
-          font-size: 0.85rem;
+        .action-btn {
+          padding: 10px 12px;
+          font-size: 0.8rem;
         }
         .overlay h2 {
           font-size: 1.5rem;
@@ -288,18 +316,26 @@
           padding: 12px 28px;
         }
       }
+      /* Móvil en horizontal: controles en una columna a la izquierda, tablero a la derecha. */
       @media (max-height: 520px) and (min-width: 560px) {
+        body {
+          display: grid;
+          grid-template-columns: minmax(260px, 1fr) minmax(0, 100dvh);
+          grid-template-rows: auto minmax(0, 1fr);
+          grid-template-areas:
+            'head board'
+            'actions board';
+          column-gap: 8px;
+        }
         .game-header {
-          flex-direction: row;
-          align-items: flex-start;
-          justify-content: center;
-          gap: 10px;
+          grid-area: head;
         }
-        .hud {
-          flex-wrap: nowrap;
+        .board-wrap {
+          grid-area: board;
         }
-        canvas {
-          max-height: calc(100dvh - 120px);
+        .game-actions {
+          grid-area: actions;
+          align-self: start;
         }
       }
     </style>
@@ -315,6 +351,7 @@
         </div>
         <div class="player">Blancas <span id="score-w">0</span></div>
       </div>
+      <div class="ai-status" id="ai-status" role="status" aria-live="polite"></div>
       <div class="control-panel">
         <label
           >Modo
@@ -351,14 +388,19 @@
       </div>
     </div>
 
-    <canvas id="board" width="540" height="540"></canvas>
-    <div class="ai-status" id="ai-status"></div>
+    <div class="board-wrap" id="board-wrap">
+      <canvas id="board" width="540" height="540"></canvas>
+    </div>
+
+    <div class="game-actions" id="game-actions">
+      <button type="button" class="action-btn" id="btn-new">Nueva partida</button>
+      <button type="button" class="action-btn" id="btn-pass">Pasar turno</button>
+    </div>
 
     <div class="controls-hint">
       Clic en una intersección para colocar piedra. Rodea y captura piedras enemigas. Puntuación por
       área, komi 7. Dos pases terminan la partida.
     </div>
-    <button class="pass-btn" id="btn-pass">Pasar turno</button>
 
     <div id="overlay" class="overlay">
       <h2 id="overlay-title">Fin de la partida</h2>

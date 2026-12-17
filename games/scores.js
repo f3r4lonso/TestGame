@@ -198,7 +198,23 @@
     inner.className = 'sc-inner';
     modal.appendChild(inner);
 
+    // Avisa a los juegos al abrir/cerrar el ranking para que puedan pausarse.
+    // Evento aditivo: los juegos que no lo escuchan siguen igual.
+    function notify(isOpen) {
+      try {
+        window.dispatchEvent(
+          new CustomEvent('scores:modal', { detail: { open: isOpen, game: game } }),
+        );
+      } catch (e) {}
+    }
+    function hide() {
+      if (!modal.classList.contains('show')) return;
+      modal.classList.remove('show');
+      notify(false);
+    }
+
     function open() {
+      const wasOpen = modal.classList.contains('show');
       inner.innerHTML = '';
       const h = document.createElement('h2');
       h.textContent = 'Ranking - ' + (title || game);
@@ -208,7 +224,7 @@
       actions.className = 'sc-actions';
       const close = document.createElement('button');
       close.textContent = 'Cerrar';
-      close.addEventListener('click', () => modal.classList.remove('show'));
+      close.addEventListener('click', hide);
       const reset = document.createElement('button');
       reset.textContent = 'Borrar';
       reset.addEventListener('click', () => {
@@ -220,6 +236,7 @@
       actions.append(close, reset);
       inner.appendChild(actions);
       modal.classList.add('show');
+      if (!wasOpen) notify(true);
     }
 
     const fab = document.createElement('button');
@@ -228,7 +245,14 @@
     fab.textContent = 'Ranking';
     fab.addEventListener('click', open);
     modal.addEventListener('click', (e) => {
-      if (e.target === modal) modal.classList.remove('show');
+      if (e.target === modal) hide();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('show')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        hide();
+      }
     });
     document.body.append(fab, modal);
   }

@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Bloques | Sorry, My AI Did It Game Studio</title>
     <style>
       :root {
@@ -48,6 +48,15 @@
         box-shadow: 0 0 60px rgba(0, 217, 255, 0.1);
         display: block;
         cursor: crosshair;
+      }
+      /* Tamaño en pantalla fijo: el búfer interno se escala por devicePixelRatio. */
+      .board-wrap canvas {
+        width: 248px;
+        height: 488px;
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
       }
       .side-panel {
         display: flex;
@@ -274,20 +283,23 @@
       }
       .ab .lbl {
         position: absolute;
+        width: 66px;
+        text-align: center;
+        white-space: nowrap;
         font-family: 'Space Mono', monospace;
-        font-size: 0.6rem;
+        font-size: 0.75rem;
         font-weight: 700;
-        color: #7d8299;
+        color: #9095ad;
         pointer-events: none;
-        letter-spacing: 1px;
+        letter-spacing: 0;
       }
       .ab .lbl-b {
-        left: 24px;
+        left: 0;
         top: 88px;
       }
       .ab .lbl-a {
-        right: 24px;
-        top: 70px;
+        right: 0;
+        top: 72px;
       }
 
       /* Pausa */
@@ -298,13 +310,13 @@
         transform: translateX(-50%);
       }
       .sys button {
-        width: 74px;
-        height: 22px;
-        border-radius: 12px;
+        width: 84px;
+        height: 30px;
+        border-radius: 15px;
         transform: rotate(-22deg);
         background: #4a4d62;
-        color: #c4c8dc;
-        font-size: 0.55rem;
+        color: #dde0ee;
+        font-size: 0.75rem;
         letter-spacing: 1px;
         box-shadow: 0 2px 0 #14151d;
       }
@@ -363,12 +375,13 @@
           padding: 8px 10px;
         }
         .panel-box h3 {
-          font-size: 0.62rem;
+          font-size: 0.75rem;
+          letter-spacing: 0;
           margin-bottom: 6px;
           padding-bottom: 4px;
         }
         .stat {
-          font-size: 0.72rem;
+          font-size: 0.75rem;
           margin-bottom: 3px;
           flex-direction: column;
           align-items: flex-start;
@@ -465,8 +478,12 @@
         .panel-box {
           padding: 8px 10px;
         }
+        .panel-box h3 {
+          font-size: 0.75rem;
+          letter-spacing: 0;
+        }
         .stat {
-          font-size: 0.72rem;
+          font-size: 0.75rem;
           margin-bottom: 3px;
         }
         .next-cell {
@@ -536,7 +553,7 @@
 
     <div id="overlay" class="overlay">
       <h2 id="overlay-title">Game Over</h2>
-      <p id="overlay-msg">Score final: <span id="final-score">0</span></p>
+      <p id="overlay-msg">Puntuación final: <span id="final-score">0</span></p>
       <button id="btn-restart">Jugar de nuevo</button>
     </div>
 

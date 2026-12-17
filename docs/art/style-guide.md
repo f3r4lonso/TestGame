@@ -77,7 +77,8 @@ Las pilas son `Bungee, sans-serif` y `'Familjen Grotesk', sans-serif`. Bungee so
 
 La marquesina de cada máquina es crema `#fff1d2`, con canto tinta `#201744` y título tinta en una sola línea. `letras` es
 la longitud del título y `cqi` mide el ancho del mueble. En apaisado bajo (520 px de alto o menos), el cartel de zona mide
-`1.5rem`.
+`1.5rem`. «Apaisado» exige además 600 px de ancho: un móvil en vertical con el teclado abierto (375 × 367) es más ancho
+que alto, pero sigue usando la composición vertical.
 
 Los campos de texto usan 16 px o más, para que el móvil no amplíe la página. Líneas de 70 caracteres como máximo.
 
@@ -113,6 +114,10 @@ Un botón es una pieza de plástico: canto inferior sólido, sin difuminar, y al
 - Zona táctil mínima de 44 px. Nada depende solo de `:hover`.
 - Foco: `outline: 4px solid #fff` con `box-shadow: 0 0 0 8px #201744`, para que se vea sobre cualquier fondo. Si el
   botón ya tiene canto, añade ambas sombras en la misma regla.
+- Lo que se hunde al tocarlo lleva `-webkit-tap-highlight-color: transparent`: el canto ya responde, sin el recuadro
+  gris de WebKit encima.
+- Una fila de botones que no cabe (categorías del plano) se desliza de lado en una sola fila, sin barra en táctil: el
+  último botón cortado en el borde avisa de que hay más.
 
 Los radios dependen de la pieza: mueble 22 px, botón 14 px, papel 4 px. Un papel nunca parece un botón.
 

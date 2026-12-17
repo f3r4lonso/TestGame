@@ -23,10 +23,15 @@ const modeSel = document.getElementById('game-mode');
 const levelSel = document.getElementById('ai-level');
 const speedSel = document.getElementById('ai-speed');
 const colorSel = document.getElementById('player-color');
+const btnNew = document.getElementById('btn-new');
+const boardWrap = document.getElementById('board-wrap');
+const actionsEl = document.getElementById('game-actions');
 
 const TILE = 70;
 const ROWS = 8,
   COLS = 8;
+const BOARD_PX = TILE * COLS; // tamano logico del tablero: todo se dibuja en estas coordenadas
+const MAX_DPR = 3; // tope de densidad del bufer del lienzo
 
 // Niveles: profundidad de busqueda alpha-beta (+ quiescence) y probabilidad de jugada al azar.
 const AI_LEVELS = {
@@ -231,7 +236,12 @@ function recordScore(winner) {
     winner ? (mode === 'pve' ? 'vs IA' : 'J' + (winner === DARK ? 1 : 2)) : 'Tablas',
   );
 }
-if (window.Scores) Scores.mountButton('checkers', 'Damas');
+if (window.Scores) {
+  Scores.mountButton('checkers', 'Damas');
+  // El boton de ranking flota fijo por defecto: se mete en la fila de acciones para no tapar el tablero.
+  const fab = document.querySelector('.sc-fab');
+  if (fab && actionsEl) actionsEl.prepend(fab);
+}
 function getCss(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
@@ -396,21 +406,22 @@ canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   if (gameOver) return;
   const rect = canvas.getBoundingClientRect();
-  const sx = canvas.width / rect.width,
-    sy = canvas.height / rect.height;
-  const x = (e.clientX - rect.left) * sx,
-    y = (e.clientY - rect.top) * sy;
+  // Pasar de pixeles de pantalla (dentro del borde) a coordenadas logicas del tablero.
+  const x = ((e.clientX - rect.left - canvas.clientLeft) * BOARD_PX) / canvas.clientWidth,
+    y = ((e.clientY - rect.top - canvas.clientTop) * BOARD_PX) / canvas.clientHeight;
   const c = Math.floor(x / TILE),
     r = Math.floor(y / TILE);
   if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
   selectCell(r, c);
 });
 
-btnRestart.addEventListener('click', () => {
+function newGame() {
   overlay.classList.remove('show');
   initBoard();
   scheduleAI();
-});
+}
+btnRestart.addEventListener('click', newGame);
+btnNew.addEventListener('click', newGame);
 
 function applyControls() {
   mode = modeSel.value;
@@ -438,9 +449,29 @@ speedSel.addEventListener('change', () => {
   aiSpeed = Number(speedSel.value) || aiSpeed;
 });
 
+// ---------- Tamano del lienzo ----------
+// El lienzo ocupa el hueco cuadrado mas grande de .board-wrap (sin pasar del tamano logico) y su
+// bufer se escala por devicePixelRatio para que se vea nitido; se dibuja siempre en BOARD_PX.
+function fitBoard() {
+  const border = canvas.offsetWidth - canvas.clientWidth || 8;
+  const avail = Math.min(boardWrap.clientWidth, boardWrap.clientHeight);
+  const css = Math.max(120, Math.floor(Math.min(avail, BOARD_PX + border)));
+  canvas.style.width = css + 'px';
+  canvas.style.height = css + 'px';
+  const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+  const buf = Math.round((css - border) * dpr);
+  if (canvas.width !== buf) {
+    canvas.width = buf;
+    canvas.height = buf;
+  }
+  ctx.setTransform(buf / BOARD_PX, 0, 0, buf / BOARD_PX, 0, 0);
+}
+if (window.ResizeObserver) new ResizeObserver(fitBoard).observe(boardWrap);
+window.addEventListener('resize', fitBoard);
+
 // ---------- Dibujo ----------
 function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0, 0, BOARD_PX, BOARD_PX);
   const dests = selected === null ? [] : curMoves.filter((m) => m.origin === selected);
 
   for (let r = 0; r < ROWS; r++) {
@@ -483,8 +514,10 @@ function drawPiece(x, y, p) {
   ctx.save();
   ctx.translate(x, y);
   ctx.shadowColor = 'rgba(0,0,0,0.6)';
-  ctx.shadowBlur = 10;
-  ctx.shadowOffsetY = 4;
+  // Las sombras no siguen la transformacion del contexto: escalarlas a mano con el bufer.
+  const k = canvas.width / BOARD_PX;
+  ctx.shadowBlur = 10 * k;
+  ctx.shadowOffsetY = 4 * k;
   const isP1 = p.player === DARK;
   const color = isP1 ? '#00d9ff' : '#ff4757';
   const grad = ctx.createRadialGradient(-8, -8, 2, 0, 0, 24);
@@ -526,6 +559,7 @@ function loop() {
 aiLevel = levelSel.value in AI_LEVELS ? levelSel.value : aiLevel;
 aiSpeed = Number(speedSel.value) || aiSpeed;
 applyControls();
+fitBoard();
 initBoard();
 scheduleAI();
 loop();

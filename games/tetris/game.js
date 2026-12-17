@@ -16,8 +16,29 @@ const btnRestart = document.getElementById('btn-restart');
 const COLS = 10,
   ROWS = 20,
   BLOCK = 24;
-canvas.width = COLS * BLOCK;
-canvas.height = ROWS * BLOCK;
+// Tamaño lógico del tablero: toda la lógica y el dibujo usan estas medidas.
+const W = COLS * BLOCK,
+  H = ROWS * BLOCK;
+const MAX_CANVAS_SCALE = 4;
+
+// El búfer se ajusta al tamaño en pantalla por devicePixelRatio para que no se vea borroso.
+let canvasScale = 1;
+function fitCanvas() {
+  const cssW = canvas.clientWidth || W;
+  const dpr = window.devicePixelRatio || 1;
+  const scale = Math.max(1, Math.min(MAX_CANVAS_SCALE, (cssW / W) * dpr));
+  const bw = Math.round(W * scale),
+    bh = Math.round(H * scale);
+  if (canvas.width !== bw || canvas.height !== bh) {
+    canvas.width = bw;
+    canvas.height = bh;
+  }
+  canvasScale = bw / W;
+  ctx.setTransform(canvasScale, 0, 0, canvasScale, 0, 0);
+}
+fitCanvas();
+window.addEventListener('resize', fitCanvas);
+window.addEventListener('orientationchange', fitCanvas);
 
 const COLORS = {
   I: '#00d9ff',
@@ -224,7 +245,7 @@ function updateParticles() {
 }
 
 function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0, 0, W, H);
   for (let r = 0; r < ROWS; r++) {
     for (let c = 0; c < COLS; c++) {
       if (grid[r][c]) {
@@ -276,14 +297,14 @@ function draw() {
 
   if (paused && !gameOver) {
     ctx.fillStyle = 'rgba(10,10,12,0.75)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#00d9ff';
     ctx.font = 'bold 26px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('PAUSA', canvas.width / 2, canvas.height / 2);
+    ctx.fillText('PAUSA', W / 2, H / 2);
     ctx.font = '12px monospace';
     ctx.fillStyle = '#94a3b8';
-    ctx.fillText('toca PAUSA o P', canvas.width / 2, canvas.height / 2 + 24);
+    ctx.fillText('toca PAUSA o P', W / 2, H / 2 + 24);
   }
 
   ctx.strokeStyle = 'rgba(255,255,255,0.04)';
@@ -291,13 +312,13 @@ function draw() {
   for (let i = 0; i <= COLS; i++) {
     ctx.beginPath();
     ctx.moveTo(i * BLOCK, 0);
-    ctx.lineTo(i * BLOCK, canvas.height);
+    ctx.lineTo(i * BLOCK, H);
     ctx.stroke();
   }
   for (let i = 0; i <= ROWS; i++) {
     ctx.beginPath();
     ctx.moveTo(0, i * BLOCK);
-    ctx.lineTo(canvas.width, i * BLOCK);
+    ctx.lineTo(W, i * BLOCK);
     ctx.stroke();
   }
 }
@@ -355,8 +376,9 @@ function updateHUD() {
 
 function endGame() {
   overlayTitle.textContent = 'Game Over';
-  overlayMsg.textContent = 'Score final: ';
+  // Se conserva el <span id="final-score"> en lugar de borrarlo con textContent.
   finalScore.textContent = score;
+  overlayMsg.replaceChildren('Puntuación final: ', finalScore);
   overlay.classList.add('show');
   if (window.Scores) Scores.showResult('tetris', score, 'Nv' + level);
 }
@@ -371,6 +393,7 @@ function reset() {
   next = null;
   gameOver = false;
   paused = false;
+  pausedByModal = false;
   dropInterval = 800;
   spawnPiece();
   updateHUD();
@@ -378,11 +401,28 @@ function reset() {
 }
 
 let paused = false;
+// true si la pausa la puso el ranking: al cerrarlo se reanuda solo en ese caso.
+let pausedByModal = false;
 function togglePause() {
   if (gameOver) return;
   paused = !paused;
+  pausedByModal = false;
   dropCounter = 0;
 }
+
+window.addEventListener('scores:modal', (e) => {
+  const open = !!(e.detail && e.detail.open);
+  if (open) {
+    if (!paused && !gameOver) {
+      paused = true;
+      pausedByModal = true;
+    }
+  } else if (pausedByModal) {
+    pausedByModal = false;
+    if (!gameOver) paused = false;
+    dropCounter = 0;
+  }
+});
 
 const KEY_ACTIONS = {
   ArrowLeft: () => playerMove(-1),
@@ -395,6 +435,7 @@ const KEY_ACTIONS = {
 };
 
 document.addEventListener('keydown', (e) => {
+  if (document.querySelector('.sc-modal.show')) return; // el ranking gestiona sus teclas
   if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
     e.preventDefault();
     togglePause();
@@ -408,8 +449,63 @@ document.addEventListener('keydown', (e) => {
 
 // Pausa automatica si la pestana pierde el foco o se oculta.
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && !gameOver) paused = true;
+  if (document.hidden && !gameOver) {
+    paused = true;
+    pausedByModal = false;
+  }
 });
+
+// Gestos tactiles sobre el tablero: toque = girar, deslizar en horizontal = mover
+// (una columna por cada ancho de celda recorrido), deslizar hacia abajo = caida rapida.
+const TAP_MAX_MOVE = 10; // px CSS
+const TAP_MAX_MS = 300;
+const SWIPE_DOWN_MIN = 48; // px CSS
+let gesture = null;
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse') return;
+  e.preventDefault();
+  try {
+    canvas.setPointerCapture(e.pointerId);
+  } catch (err) {}
+  gesture = {
+    id: e.pointerId,
+    x0: e.clientX,
+    y0: e.clientY,
+    anchorX: e.clientX,
+    t0: performance.now(),
+    moved: false,
+  };
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!gesture || e.pointerId !== gesture.id) return;
+  e.preventDefault();
+  if (gameOver || paused) return;
+  const cell = canvas.getBoundingClientRect().width / COLS || BLOCK;
+  let dx = e.clientX - gesture.anchorX;
+  while (Math.abs(dx) >= cell) {
+    const dir = dx > 0 ? 1 : -1;
+    playerMove(dir);
+    gesture.anchorX += dir * cell;
+    gesture.moved = true;
+    dx = e.clientX - gesture.anchorX;
+  }
+});
+function endGesture(e, cancelled) {
+  if (!gesture || e.pointerId !== gesture.id) return;
+  const g = gesture;
+  gesture = null;
+  if (cancelled || gameOver || paused) return;
+  const dx = e.clientX - g.x0,
+    dy = e.clientY - g.y0;
+  const dist = Math.hypot(dx, dy);
+  if (!g.moved && dist <= TAP_MAX_MOVE && performance.now() - g.t0 <= TAP_MAX_MS) {
+    playerRotate();
+  } else if (dy >= SWIPE_DOWN_MIN && dy > Math.abs(dx) * 1.2) {
+    playerHardDrop();
+  }
+}
+canvas.addEventListener('pointerup', (e) => endGesture(e, false));
+canvas.addEventListener('pointercancel', (e) => endGesture(e, true));
 
 // Controles tactiles: tocar o mantener pulsado.
 const touchControls = document.getElementById('touch-controls');

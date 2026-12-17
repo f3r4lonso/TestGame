@@ -711,3 +711,42 @@ button.dex-evo-item:active {
     grid-column: auto;
   }
 }
+
+/* Apaisado con el teclado abierto: sin créditos ni adornos, para que asome al menos una fila. */
+@media (max-height: 300px) {
+  .dex-shell {
+    gap: 6px;
+    padding: 4px 8px 8px;
+  }
+
+  .dex-top {
+    padding-bottom: 4px;
+  }
+
+  .dex-lens,
+  .dex-foot {
+    display: none;
+  }
+
+  .dex-title {
+    padding: 4px 10px;
+  }
+
+  .dex-tools {
+    padding: 6px 8px;
+  }
+
+  .dex-count {
+    padding-bottom: 12px;
+  }
+
+  /* Las etiquetas siguen dando nombre a los campos, solo dejan de ocupar sitio. */
+  .dex-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

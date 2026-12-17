@@ -14,6 +14,9 @@ const overlayTitle = document.getElementById('overlay-title');
 const overlayMsg = document.getElementById('overlay-msg');
 const btnRestart = document.getElementById('btn-restart');
 const btnPass = document.getElementById('btn-pass');
+const btnNew = document.getElementById('btn-new');
+const boardWrap = document.getElementById('board-wrap');
+const actionsEl = document.getElementById('game-actions');
 const modeSel = document.getElementById('game-mode');
 const levelSel = document.getElementById('ai-level');
 const speedSel = document.getElementById('ai-speed');
@@ -21,8 +24,10 @@ const colorSel = document.getElementById('player-color');
 
 const SIZE = 9;
 const KOMI = 7;
+const BOARD_PX = 540; // tamano logico del tablero: todo se dibuja en estas coordenadas
 const MARGIN = 42;
-const TILE = (canvas.width - MARGIN * 2) / (SIZE - 1);
+const TILE = (BOARD_PX - MARGIN * 2) / (SIZE - 1);
+const MAX_DPR = 3; // tope de densidad del bufer del lienzo
 const AI_LABELS = {
   novice: 'Novato',
   intermediate: 'Intermedio',
@@ -47,6 +52,7 @@ let aiTimer = null;
 let aiThinking = false;
 let aiToken = 0;
 let aiNote = ''; // texto informativo (porcentaje de victoria de la IA)
+let gameId = 0; // cambia en cada partida nueva: descarta recuentos de una partida anterior
 
 let history = []; // posiciones planas (despues de cada jugada o pase) para ko y para el motor
 
@@ -63,6 +69,7 @@ function flatBoard() {
 
 function initBoard() {
   stopAI();
+  gameId++;
   board = [];
   for (let r = 0; r < SIZE; r++) {
     board[r] = [];
@@ -271,7 +278,9 @@ async function endGame() {
   stopAI();
   turnText.textContent = 'Contando puntos...';
   updateAIStatus();
-  const token = aiToken; // si se reinicia la partida mientras se cuenta, se descarta el resultado
+  // Si se reinicia la partida mientras se cuenta, se descarta el resultado. Se usa gameId (no
+  // aiToken) porque stopAI() tambien se llama sin reiniciar, por ejemplo tras pasar en 1 vs 1.
+  const id = gameId;
 
   let dead = [];
   try {
@@ -279,7 +288,7 @@ async function endGame() {
   } catch (err) {
     console.warn('No se pudo estimar piedras muertas:', err);
   }
-  if (token !== aiToken) return;
+  if (id !== gameId) return;
   deadStones = dead.map((i) => ({ r: Math.floor(i / SIZE), c: i % SIZE }));
 
   const cleaned = board.map((row) => row.slice());
@@ -315,7 +324,12 @@ function recordScore(winner, margin) {
     : Math.max(finalScores.b, finalScores.w);
   Scores.showResult('go', pts, winner ? '+' + margin : 'Empate');
 }
-if (window.Scores) Scores.mountButton('go', 'Go');
+if (window.Scores) {
+  Scores.mountButton('go', 'Go');
+  // El boton de ranking flota fijo por defecto: se mete en la fila de acciones para no tapar el tablero.
+  const fab = document.querySelector('.sc-fab');
+  if (fab && actionsEl) actionsEl.prepend(fab);
+}
 
 function getCss(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -478,20 +492,40 @@ function scheduleAI() {
   }, aiSpeed);
 }
 
+// ---------- Tamano del lienzo ----------
+// El lienzo ocupa el hueco cuadrado mas grande de .board-wrap (sin pasar del tamano logico) y su
+// bufer se escala por devicePixelRatio para que se vea nitido; se dibuja siempre en BOARD_PX.
+function fitBoard() {
+  const border = canvas.offsetWidth - canvas.clientWidth || 8;
+  const avail = Math.min(boardWrap.clientWidth, boardWrap.clientHeight);
+  const css = Math.max(120, Math.floor(Math.min(avail, BOARD_PX + border)));
+  canvas.style.width = css + 'px';
+  canvas.style.height = css + 'px';
+  const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+  const buf = Math.round((css - border) * dpr);
+  if (canvas.width !== buf) {
+    canvas.width = buf;
+    canvas.height = buf;
+  }
+  ctx.setTransform(buf / BOARD_PX, 0, 0, buf / BOARD_PX, 0, 0);
+}
+if (window.ResizeObserver) new ResizeObserver(fitBoard).observe(boardWrap);
+window.addEventListener('resize', fitBoard);
+
 // ---------- Dibujo ----------
 function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.clearRect(0, 0, BOARD_PX, BOARD_PX);
   ctx.strokeStyle = 'rgba(0,217,255,0.12)';
   ctx.lineWidth = 1;
   for (let i = 0; i < SIZE; i++) {
     const pos = MARGIN + i * TILE;
     ctx.beginPath();
     ctx.moveTo(MARGIN, pos);
-    ctx.lineTo(canvas.width - MARGIN, pos);
+    ctx.lineTo(BOARD_PX - MARGIN, pos);
     ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(pos, MARGIN);
-    ctx.lineTo(pos, canvas.height - MARGIN);
+    ctx.lineTo(pos, BOARD_PX - MARGIN);
     ctx.stroke();
   }
 
@@ -562,11 +596,9 @@ canvas.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   if (gameOver || isAITurn()) return;
   const rect = canvas.getBoundingClientRect();
-  // El lienzo se escala en pantallas pequenas: pasar a coordenadas internas.
-  const sx = canvas.width / rect.width,
-    sy = canvas.height / rect.height;
-  const x = (e.clientX - rect.left) * sx,
-    y = (e.clientY - rect.top) * sy;
+  // Pasar de pixeles de pantalla (dentro del borde) a coordenadas logicas del tablero.
+  const x = ((e.clientX - rect.left - canvas.clientLeft) * BOARD_PX) / canvas.clientWidth,
+    y = ((e.clientY - rect.top - canvas.clientTop) * BOARD_PX) / canvas.clientHeight;
   let bestR = 0,
     bestC = 0,
     bestDist = Infinity;
@@ -584,15 +616,18 @@ canvas.addEventListener('pointerdown', (e) => {
   if (bestDist < TILE / 2 + 8 && tryPlace(bestR, bestC)) scheduleAI();
 });
 
-btnRestart.addEventListener('click', () => {
+function newGame() {
   overlay.classList.remove('show');
   initBoard();
   scheduleAI();
-});
+}
+btnRestart.addEventListener('click', newGame);
+btnNew.addEventListener('click', newGame);
 btnPass.addEventListener('click', () => {
   if (gameOver || isAITurn()) return;
   passTurn();
-  scheduleAI();
+  // Si el pase termino la partida, endGame() ya esta contando: no tocar la IA.
+  if (!gameOver) scheduleAI();
 });
 
 function applyControls() {
@@ -630,6 +665,7 @@ function loop() {
 aiLevel = levelSel.value in AI_LABELS ? levelSel.value : aiLevel;
 aiSpeed = Number(speedSel.value) || aiSpeed;
 applyControls();
+fitBoard();
 initBoard();
 scheduleAI();
 loop();
