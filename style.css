@@ -115,6 +115,13 @@ body {
   stroke-linejoin: round;
 }
 
+#btn-cubo svg {
+  width: 30px;
+  height: 30px;
+  stroke: none;
+  fill: none;
+}
+
 #btn-sound[aria-pressed='true'] .when-off,
 #btn-sound[aria-pressed='false'] .when-on {
   display: none;
@@ -149,7 +156,8 @@ body {
   pointer-events: none;
 }
 
-.at-desk #btn-sound {
+.at-desk #btn-sound,
+.at-desk #btn-cubo {
   pointer-events: auto;
 }
 
@@ -840,6 +848,33 @@ body {
   }
 }
 
+/* Seis botones de 44 px y cinco huecos de 6 px: 294 px, también con el teclado abierto. */
+@media (max-width: 403px) {
+  .ceiling {
+    justify-content: flex-end;
+    padding-inline: 8px;
+  }
+
+  .brand {
+    position: absolute;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  #controls {
+    gap: 6px;
+  }
+
+  /* En la entrada quedan a la derecha el cubo, la Pokédex y el sonido. */
+  .door-sign {
+    padding: 8px;
+    font-size: min(1.25rem, 5vw);
+  }
+}
+
 /* Móvil: barra fina y juego a todo el ancho */
 
 @media (max-width: 600px), (max-height: 520px) {
@@ -964,6 +999,12 @@ body {
     align-self: flex-start;
     margin-right: 20px;
     padding: 8px 12px;
+  }
+}
+
+@media (max-height: 340px) and (orientation: landscape) {
+  #controls {
+    gap: 6px;
   }
 }
 

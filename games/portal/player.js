@@ -167,7 +167,7 @@ export function createPlayer({ onClose }) {
   }
 
   function show(game) {
-    overlay.style.setProperty('--enamel', cabinetColors[game.id]);
+    overlay.style.setProperty('--enamel', game.enamel ?? cabinetColors[game.id]);
     overlay.classList.add('open');
     overlay.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
@@ -227,7 +227,11 @@ export function createPlayer({ onClose }) {
   back.addEventListener('click', close);
   document.addEventListener('keydown', (event) => {
     // Mantener Enter abriría y cerraría el juego sin parar.
-    if (event.key === 'Enter' && event.repeat && event.target.closest('.cabinet, #btn-back')) {
+    if (
+      event.key === 'Enter' &&
+      event.repeat &&
+      event.target.closest('.cabinet, #btn-cubo, #btn-back')
+    ) {
       event.preventDefault();
     }
     if (event.key === 'Escape' && current) {

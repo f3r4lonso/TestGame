@@ -18,18 +18,21 @@ const INSIDE_KEY = 'sma_portal_inside'; // '1' tras pasar por la entrada
 const SPOT_KEY = 'sma_portal_spot'; // máquina más centrada
 
 const controls = document.getElementById('controls');
+const entranceRoot = document.getElementById('entrance');
 const soundButton = document.getElementById('btn-sound');
 const sound = createSound();
 
 function setHallActive(on) {
-  hallway.setActive(on);
+  const atDesk = document.body.classList.contains('at-desk');
+  hallway.setActive(on && !atDesk);
+  if (atDesk) entranceRoot.inert = !on;
   controls.inert = !on;
 }
 
 const player = createPlayer({
   onClose(game) {
     setHallActive(true);
-    refreshRecord(hallway.element(game.id), game.id);
+    if (game.id !== 'cubo') refreshRecord(hallway.element(game.id), game.id);
   },
 });
 
@@ -76,7 +79,7 @@ function setAtDesk(on) {
   }
 }
 
-const entrance = createEntrance(document.getElementById('entrance'), {
+const entrance = createEntrance(entranceRoot, {
   sound,
   onEnter() {
     setSession(INSIDE_KEY, '1');
@@ -94,6 +97,15 @@ if (getSession(INSIDE_KEY) === '1') {
   setAtDesk(true);
   entrance.show();
 }
+
+const cubeButton = document.getElementById('btn-cubo');
+const cube = {
+  id: 'cubo',
+  title: 'El cubo del jefe',
+  path: 'games/cubo/index.html',
+  enamel: '#2279c9',
+};
+cubeButton.addEventListener('click', () => openGame(cube, cubeButton));
 
 const planButton = document.getElementById('btn-plan');
 planButton.addEventListener('click', () => {
