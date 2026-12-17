@@ -102,7 +102,11 @@ const cubeButton = document.getElementById('btn-cubo');
 const cube = {
   id: 'cubo',
   title: 'El cubo del jefe',
-  path: 'games/cubo/index.html',
+  // En Pages se abre el juego de su propio repositorio, bajo el mismo origen.
+  path:
+    location.origin === 'https://f3r4lonso.github.io'
+      ? 'https://f3r4lonso.github.io/cubo-del-jefe/'
+      : 'games/cubo/index.html',
   enamel: '#2279c9',
 };
 cubeButton.addEventListener('click', () => openGame(cube, cubeButton));
