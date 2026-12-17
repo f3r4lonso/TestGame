@@ -68,7 +68,7 @@ test('el pasillo muestra las 16 máquinas en orden', async ({ page }) => {
   await expect(page.locator('.cabinet')).toHaveCount(16);
   await expect(page.locator('.zone-sign')).toHaveText(['Arcade', 'Puzzle', 'Mesa', 'Cartas']);
   await expect(page.locator('.cabinet .star')).toHaveCount(3);
-  await expect(page.locator('.cabinet').getByText('Web externa')).toHaveCount(4);
+  await expect(page.locator('.cabinet').getByText('Web externa')).toHaveCount(5);
   await expect(page.locator('.record')).toHaveCount(7);
   const order = await page.locator('.cabinet').evaluateAll((all) => all.map((c) => c.dataset.game));
   expect(order).toEqual(hallGames().map((game) => game.id));
@@ -563,7 +563,7 @@ test('los juegos externos van con sandbox sin navegar la pestaña y los locales 
     }
     await closeGame(page);
   }
-  expect(externals).toBe(4);
+  expect(externals).toBe(5);
 });
 
 test('el enlace de pestaña nueva no da acceso al salón y la pantalla completa sigue funcionando', async ({
@@ -721,12 +721,22 @@ async function expectInHall(page) {
   await expect(backToDesk(page)).toBeVisible();
 }
 
+async function expectDeskControls(page) {
+  const active = page.locator('#controls > :not([inert])');
+  await expect(active).toHaveCount(2);
+  await expect(active.and(page.locator('#btn-sound'))).toHaveAccessibleName('Sonido');
+  await expect(active.and(page.locator('#btn-cubo'))).toHaveAccessibleName(
+    'Puzles: El cubo del jefe',
+  );
+  await expect(page.locator('#controls').getByRole('button')).toHaveCount(2);
+}
+
 test('primera visita', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/');
   await expect(page.locator('#hallway')).toHaveAttribute('inert', '');
   await expect(page.locator('[inert] #boss-says, [inert] .boss')).toHaveCount(0);
-  await expect(page.locator('#controls > :not([inert])')).toHaveAttribute('id', 'btn-sound');
+  await expectDeskControls(page);
   await expect(soundButton(page)).toBeVisible();
   await bell(page).click();
   await expect(nameField(page)).toBeHidden();
@@ -1077,26 +1087,28 @@ for (const size of [...SIZES, { width: 360, height: 400 }, { width: 740, height:
   });
 }
 
-test('en 360 px caben cinco controles junto al nombre del salón', async ({ page }) => {
+test('en 360 px caben seis controles sin solaparse con la marca', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
+  await page.addInitScript(() => sessionStorage.setItem('sma_portal_pokedex', 'taken'));
   await enterHall(page);
+  await expect(page.locator('#controls').getByRole('button')).toHaveCount(6);
   await page.evaluate(() => document.fonts.ready);
   const fits = await page.locator('#controls').evaluate((controls) => {
-    while (controls.querySelectorAll(':scope > :not([hidden])').length < 5) {
-      controls.append(controls.lastElementChild.cloneNode(true));
-    }
     const brand = document.querySelector('.brand');
     const boxes = [...controls.children]
       .filter((button) => !button.hidden)
-      .map((button) => button.getBoundingClientRect());
+      .map((button) => button.getBoundingClientRect())
+      .sort((a, b) => a.left - b.left);
     return {
       size: Math.min(...boxes.flatMap((box) => [box.width, box.height])),
+      gap: Math.min(...boxes.slice(1).map((box, i) => box.left - boxes[i].right)),
       right: Math.max(...boxes.map((box) => box.right)),
-      overlap: brand.getBoundingClientRect().left + brand.scrollWidth - boxes[0].left,
+      overlap: brand.getBoundingClientRect().right - boxes[0].left,
       brandBottom: brand.getBoundingClientRect().bottom,
     };
   });
   expect(fits.size).toBeGreaterThanOrEqual(44);
+  expect(fits.gap).toBeGreaterThanOrEqual(0);
   expect(fits.right).toBeLessThanOrEqual(360);
   expect(fits.overlap).toBeLessThanOrEqual(0);
   expect(fits.brandBottom).toBeLessThanOrEqual(58);
@@ -1277,7 +1289,7 @@ test('el plano no se abre en la entrada', async ({ page }) => {
   await page.goto('/');
   await expect(planButton(page)).toBeHidden();
   await expect(plan(page)).toBeHidden();
-  await expect(page.locator('#controls > :not([inert])')).toHaveAttribute('id', 'btn-sound');
+  await expectDeskControls(page);
 });
 
 test('el plano no se abre con un juego delante', async ({ page }) => {
@@ -1323,7 +1335,7 @@ test('los juegos externos lo dicen también en el plano', async ({ page }) => {
   await enterHall(page);
   await openPlan(page);
   const external = games.filter((game) => game.external).map((game) => game.id);
-  expect(external).toHaveLength(4);
+  expect(external).toHaveLength(5);
   for (const { id } of games) {
     const row = page.locator(`.plan-game[data-game="${id}"]`);
     await expect(row.getByText('Web externa')).toHaveCount(external.includes(id) ? 1 : 0);
@@ -1545,7 +1557,7 @@ test('"Nosotros" agrupa cada juego por sus jugadores y nombra los externos', asy
     }
   }
   const external = games.filter((game) => game.external);
-  expect(external).toHaveLength(4);
+  expect(external).toHaveLength(5);
   const line = items.find((item) => /externas/.test(item));
   for (const game of games) expect(line.includes(game.title), game.title).toBe(!!game.external);
 });
@@ -3380,9 +3392,7 @@ test.describe('Pokédex del jefe', () => {
     await expect(dexPocketHall(page)).toBeFocused();
   });
 
-  test('con la Pokédex en los controles caben cinco botones de 44 px a 360 px', async ({
-    page,
-  }) => {
+  test('con la Pokédex en los controles caben seis botones de 44 px a 360 px', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await mockSprites(page);
     await enterHall(page);
@@ -3391,7 +3401,7 @@ test.describe('Pokédex del jefe', () => {
     const boxes = await page
       .locator('#controls > button:visible')
       .evaluateAll((all) => all.map((b) => b.getBoundingClientRect().toJSON()));
-    expect(boxes).toHaveLength(5);
+    expect(boxes).toHaveLength(6);
     for (const box of boxes) {
       expect(box.width).toBeGreaterThanOrEqual(43.5);
       expect(box.height).toBeGreaterThanOrEqual(43.5);
