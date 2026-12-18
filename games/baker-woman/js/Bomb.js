@@ -42,19 +42,22 @@ Bomb = Entity.extend({
     init: function(position, strength) {
         this.strength = strength;
 
+        // Adaptacion: la hoja puede venir a mayor resolucion; se dibuja a 28 px igualmente.
+        var density = gGameEngine.bombImg.height / this.size.h;
         var spriteSheet = new createjs.SpriteSheet({
             images: [gGameEngine.bombImg],
             frames: {
-                width: this.size.w,
-                height: this.size.h,
-                regX: 5,
-                regY: 5
+                width: this.size.w * density,
+                height: this.size.h * density,
+                regX: 5 * density,
+                regY: 5 * density
             },
             animations: {
                 idle: [0, 4, "idle", 0.2]
             }
         });
         this.bmp = new createjs.Sprite(spriteSheet);
+        this.bmp.scaleX = this.bmp.scaleY = 1 / density;
         this.bmp.gotoAndPlay('idle');
 
         this.position = position;

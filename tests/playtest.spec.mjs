@@ -62,6 +62,10 @@ for (const game of localGames) {
     page,
   }, testInfo) => {
     const errors = collectErrors(page);
+    // Baker Woman en móvil solo se juega en horizontal (en vertical pide girar el móvil).
+    if (game === 'baker-woman' && testInfo.project.name === 'mobile') {
+      await page.setViewportSize({ width: 844, height: 390 });
+    }
     await gotoGame(page, game);
     await expect(page).toHaveTitle(/.+/);
     await expectNoHorizontalOverflow(page);

@@ -45,20 +45,6 @@ body {
   color: var(--danger);
 }
 
-.bg-back {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.bg-back:hover {
-  color: var(--accent);
-}
-
 .bg-stage {
   position: relative;
   width: 100%;
@@ -125,6 +111,99 @@ button:hover {
 .bg-overlay h2 {
   margin: 0;
   color: var(--accent);
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.bw-shop {
+  display: inline-block;
+  margin: 4px 0 8px;
+  padding: 8px 14px;
+  min-height: 40px;
+  box-sizing: border-box;
+  color: var(--accent);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Foto de Nadine en el panel de victoria y de derrota */
+.bw-photo {
+  flex-shrink: 0;
+  height: clamp(110px, 40dvh, 190px);
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+  image-rendering: pixelated;
+}
+
+.bw-defeat {
+  height: clamp(100px, 34dvh, 170px);
+}
+
+/* START: Nadine y su cartel. Aparece en el menú, encima del tablero. */
+#bw-start {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.bw-menu:not(.bw-result-pending) #bw-start {
+  display: flex;
+}
+
+.bg-overlay.show ~ #bw-start {
+  display: none;
+}
+
+.bw-start-nadine {
+  width: clamp(96px, 34dvh, 168px);
+  aspect-ratio: 1;
+  background: url('img/betty.png') 0 0 / 400% 500% no-repeat;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 0 rgb(0 0 0 / 40%));
+}
+
+.bw-start-sign {
+  padding: 8px 26px 6px;
+  color: #fff3d6;
+  font: 800 clamp(1.4rem, 6dvh, 2.2rem) / 1 Helvetica, Arial, sans-serif;
+  letter-spacing: 0.12em;
+  background: #a85d2a;
+  border: 4px solid #4a2410;
+  border-radius: 6px;
+  box-shadow: 0 5px 0 #4a2410;
+  text-shadow: 2px 2px 0 #4a2410;
+}
+
+#bw-start:hover .bw-start-sign,
+#bw-start:focus-visible .bw-start-sign {
+  background: #c27234;
+}
+
+#bw-start:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -6px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bw-start-nadine {
+    animation: bw-bob 900ms steps(2) infinite alternate;
+  }
+}
+
+@keyframes bw-bob {
+  to { transform: translateY(-6px); }
 }
 
 .bg-overlay p {
@@ -140,10 +219,6 @@ button:hover {
 /* Consola Game Boy (../gameboy.css, ../gameboy.js): visible en pantallas táctiles o pequeñas.
    --bg-chrome es el alto que ocupan cabecera, barra de botones, huecos y rellenos en vertical;
    el lienzo se escala con lo que queda encima de la consola (--gb-h) sin deformarse. */
-.touch-note {
-  display: none;
-}
-
 @media (hover: none), (max-width: 700px), (max-height: 520px) {
   .bg-page {
     --bg-chrome: 136px;
@@ -154,14 +229,8 @@ button:hover {
     width: min(100%, 545px, calc((100dvh - var(--gb-h) - var(--bg-chrome)) * 545 / 416));
   }
 
-  .bg-toolbar button,
-  .bg-back {
+  .bg-toolbar button {
     min-height: 44px;
-  }
-
-  .bg-back {
-    display: inline-flex;
-    align-items: center;
   }
 
   /* Botón Ranking (../scores.js) arriba a la derecha, junto a la cabecera y con la página:
@@ -171,15 +240,6 @@ button:hover {
     top: 10px;
     bottom: auto !important;
     min-height: 44px;
-  }
-
-  .touch-note {
-    display: block;
-    margin: 0;
-    max-width: 545px;
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    text-align: center;
   }
 }
 
@@ -216,11 +276,6 @@ button:hover {
     font-size: 1.2rem;
   }
 
-  .bg-back {
-    position: static;
-    transform: none;
-  }
-
   .bg-stage {
     grid-column: 2;
     grid-row: 1;
@@ -237,12 +292,233 @@ button:hover {
     align-items: stretch;
     padding-left: 12px;
   }
+}
 
-  .touch-note,
-  .bg-help,
-  .bg-credits {
-    grid-column: 2;
-    justify-self: center;
+.bw-controls,
+.bw-rotate {
+  display: none;
+}
+
+/* Ordenador: la cocina crece hasta llenar la ventana (cabecera y botones aparte). */
+@media (hover: hover) and (min-width: 701px) and (min-height: 521px) {
+  .bg-page {
+    max-width: none;
+    padding-bottom: 16px;
+  }
+
+  .bg-stage {
+    max-width: 1090px;
+    width: min(100%, calc((100dvh - 150px) * 545 / 416));
+  }
+
+  .bg-header {
+    max-width: 1090px;
+  }
+}
+
+/* Móvil y tableta: en vertical solo se pide girar la pantalla. */
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+  body {
+    overflow: hidden;
+    min-height: 100dvh;
+  }
+
+  .bg-page,
+  .gb-console,
+  .sc-fab {
+    display: none !important;
+  }
+
+  .bw-rotate {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 18px;
+    padding: 24px;
+    text-align: center;
+  }
+
+  .bw-rotate h1 {
+    margin: 0;
+    font-size: 1.8rem;
+  }
+
+  .bw-rotate h1 strong {
+    color: var(--danger);
+  }
+
+  .bw-rotate p {
+    margin: 0;
+    max-width: 18em;
+    color: var(--text-muted);
+    font-size: 1.05rem;
+  }
+
+  .bw-rotate-phone {
+    width: 64px;
+    height: 104px;
+    border: 4px solid var(--text);
+    border-radius: 12px;
+    background: url('img/betty.png') 0 0 / 400% 500% no-repeat;
+    background-color: #23777b;
+  }
+
+}
+
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+  .bw-rotate-phone {
+    animation: bw-turn 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes bw-turn {
+  0%, 30% { rotate: 0deg; }
+  55%, 100% { rotate: -90deg; }
+}
+
+/* Móvil y tableta en horizontal: la cocina ocupa todo el alto, también en el menú. */
+@media (hover: none) and (pointer: coarse) and (orientation: landscape) {
+  body {
+    overflow: hidden;
+    min-height: 100dvh;
+  }
+
+  .bg-page {
+    position: fixed;
+    inset: 0;
+    max-width: none;
+    display: grid;
+    grid-template: 1fr / 1fr;
+    place-items: center;
+    padding: 0;
+    touch-action: none;
+  }
+
+  .bg-header {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    width: auto;
+    padding: 0;
+    z-index: 2;
+  }
+
+  .bg-header h1,
+  .gb-console,
+  .bg-toolbar {
+    display: none;
+  }
+
+    /* El enlace y el ranking solo se ven en el menú o en pausa: jugando, todo es cocina. */
+  .bw-playing:not(.bw-paused) :is(.bg-header, .sc-fab) {
+    display: none !important;
+  }
+
+  .sc-fab {
+    position: fixed !important;
+    top: max(6px, env(safe-area-inset-top)) !important;
+    right: max(8px, env(safe-area-inset-right)) !important;
+    bottom: auto !important;
+    min-height: 44px;
+  }
+
+  /* En pausa, la esquina es de «Seguir»: el ranking se aparta a su izquierda. */
+  .bw-playing .sc-fab {
+    right: calc(max(8px, env(safe-area-inset-right)) + 96px) !important;
+  }
+
+  .bg-stage {
+    grid-area: 1 / 1;
+    max-width: none;
+    width: min(96vw, calc((100dvh - 8px) * 545 / 416));
+  }
+
+  .bw-paused .bg-toolbar {
+    display: flex;
+    position: fixed;
+    top: 62%;
+    left: 0;
+    width: 100%;
+    flex-flow: row wrap;
+    padding: 0;
+    z-index: 2;
+  }
+
+  .bw-controls {
+    display: block;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  #bw-pause {
+    position: fixed;
+    top: max(8px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    min-width: 44px;
+    min-height: 44px;
+    background: rgb(10 10 12 / 65%);
+    z-index: 1;
+  }
+
+  /* En el menú la pausa no aplica (el ranking ocupa esa esquina). */
+  body:not(.bw-playing) #bw-pause,
+  .bw-paused :is(#bw-cake, #bw-stick) {
+    display: none;
+  }
+
+  #bw-cake,
+  #bw-stick {
+    position: absolute;
+    top: 74%;
+    translate: 0 -50%;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 3px solid;
+    box-shadow: 0 0 0 2px #10252a99, inset 0 0 0 2px #10252a66;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  #bw-cake {
+    left: max(-3%, calc((100% - 100vw) / 2 + env(safe-area-inset-left) + 6px));
+    width: clamp(60px, 22dvh, 100px);
+    padding: 0;
+    border-color: #ff6868;
+    background: rgb(202 20 40 / 48%);
+  }
+
+  #bw-cake::before {
+    content: '';
+    width: 68%;
+    aspect-ratio: 1;
+    background: url('img/bomb.png') left center / 500% 100% no-repeat;
+    image-rendering: pixelated;
+  }
+
+  #bw-cake:active {
+    background: var(--danger);
+  }
+
+  #bw-stick {
+    right: max(-6%, calc((100% - 100vw) / 2 + env(safe-area-inset-right) + 6px));
+    width: clamp(90px, 36dvh, 164px);
+    color: #63ef95;
+    background: rgb(6 78 46 / 30%);
+  }
+
+  #bw-stick span {
+    width: 40%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 3px solid;
+    background: rgb(51 213 114 / 60%);
+    box-shadow: 0 2px 6px #10252aaa;
+    pointer-events: none;
   }
 }
 
@@ -262,59 +538,8 @@ button:hover {
   pointer-events: none;
 }
 
-/* Ayuda y créditos */
-.bg-help,
-.bg-credits {
-  width: 100%;
-  max-width: 545px;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  color: var(--text-muted);
-}
-
-.bg-help h2 {
-  margin: 8px 0 4px;
-  font-size: 1.1rem;
-  color: var(--text);
-}
-
-.bg-help h3 {
-  margin: 8px 0 2px;
-  font-size: 0.9rem;
-  color: var(--accent);
-}
-
-.bg-help ul {
-  margin: 0;
-  padding-left: 18px;
-}
-
-.bg-cols {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 0 12px;
-}
-
-.bg-credits {
-  border-top: 1px solid var(--border);
-  padding-top: 8px;
-  font-size: 0.75rem;
-}
-
-.bg-credits p {
-  margin: 4px 0;
-}
-
-.bg-credits a,
-.bg-help a {
-  color: var(--accent);
-}
-
 @media (max-width: 700px) {
   .bg-header h1 {
     font-size: 1.4rem;
-  }
-  .bg-back {
-    font-size: 0.7rem;
   }
 }

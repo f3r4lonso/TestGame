@@ -6,7 +6,11 @@
 // desarrollo) y lo exporta con toDataURL. Mismos nombres, tamaños y rejillas que los originales de
 // html5-bombergirl, porque el código del juego los recorta con esas medidas:
 //
-//   betty.png, betty2.png, george.png  192 x 240, fotogramas de 48 x 48 (regX 10, regY 12).
+//   betty.png y victory.png son hojas externas de la protagonista; no se regeneran aquí.
+//   Tampoco pastelito, explosión, premios ni casillas: en el juego van las hojas a 4x hechas
+//   con Nano Banana (ver games/baker-woman/CREDITS.md). Lo de abajo es el arte anterior, que
+//   este script solo escribe si se le pasa otra carpeta de salida.
+//   betty2.png, george.png  192 x 240, fotogramas de 48 x 48 (regX 10, regY 12).
 //     Fila 0 abajo, 1 izquierda, 2 arriba, 3 derecha (4 pasos cada una); fila 4, columna 0: derrota.
 //   bomb.png      140 x 28, 5 fotogramas de 28 x 28 (regX 5, regY 5, colocada a +7 px de la casilla).
 //   fire.png      766 x 38, fotogramas de 38 x 38; el juego usa los 6 primeros (colocado a -3, -3).
@@ -21,7 +25,17 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const outDir = resolve(process.argv[2] ?? resolve(here, '../../../games/baker-woman/img'));
+const gameImg = resolve(here, '../../../games/baker-woman/img');
+const outDir = resolve(process.argv[2] ?? gameImg);
+// Arte de Nano Banana ya integrado en el juego (hojas a 4x): no se sobrescribe allí.
+const EXTERNAL = new Set([
+  'bomb.png',
+  'fire.png',
+  'bonuses.png',
+  'tile_grass.png',
+  'tile_wall.png',
+  'tile_wood.png',
+]);
 const preview = process.argv[3] ? resolve(process.argv[3]) : null;
 
 // Se ejecuta dentro del navegador: no puede usar nada de fuera de la función.
@@ -543,7 +557,6 @@ function drawAll(withPreview) {
   ];
 
   const out = {
-    'betty.png': characterSheet((d, s) => girl(P1, d, s), girlDead(P1)),
     'betty2.png': characterSheet((d, s) => girl(P2, d, s), girlDead(P2)),
     'george.png': characterSheet(cookie, cookieDead()),
     'bomb.png': sheet(140, 28, [0, 1, 2, 3, 4].map(cupcake), 28, 28),
@@ -582,9 +595,8 @@ function drawAll(withPreview) {
         out[name].width * scale,
         out[name].height * scale,
       );
-    place('betty.png', 0, 0);
-    place('betty2.png', 200, 0);
-    place('george.png', 400, 0);
+    place('betty2.png', 0, 0);
+    place('george.png', 200, 0);
     place('bomb.png', 600, 0);
     place('bonuses.png', 600, 40);
     place('tile_grass.png', 600, 80);
@@ -604,6 +616,7 @@ try {
   for (const [name, url] of Object.entries(images)) {
     const data = Buffer.from(url.split(',')[1], 'base64');
     if (name === 'preview') writeFileSync(preview, data);
+    else if (outDir === gameImg && EXTERNAL.has(name)) continue;
     else writeFileSync(resolve(outDir, name), data);
     console.log(name === 'preview' ? preview : name, data.length, 'bytes');
   }
