@@ -36,11 +36,6 @@
   </head>
   <body>
     <main class="bg-page">
-      <header class="bg-header">
-        <a class="bg-back" href="../../index.html">← Volver al salón</a>
-        <h1>Baker <strong>Woman</strong></h1>
-      </header>
-
       <div class="bg-stage">
         <canvas
           id="canvas"
@@ -48,12 +43,23 @@
           height="416"
           aria-label="Cocina de Baker Woman (tablero de juego)"
         ></canvas>
+        <div class="bw-controls">
+          <button id="bw-pause" type="button" aria-label="Pausar">Ⅱ</button>
+          <button id="bw-cake" type="button" aria-label="Dejar pastelito explosivo"></button>
+          <div id="bw-stick" role="group" aria-label="Mover a la pastelera">
+            <span></span>
+          </div>
+        </div>
         <div
           id="overlay"
           class="bg-overlay"
           role="dialog"
           aria-label="Resultado de la partida"
         ></div>
+        <button id="bw-start" type="button" aria-label="START: empezar la partida">
+          <span class="bw-start-nadine" aria-hidden="true"></span>
+          <span class="bw-start-sign" aria-hidden="true">START</span>
+        </button>
       </div>
 
       <div class="bg-toolbar">
@@ -61,103 +67,11 @@
         <button id="btn-restart" type="button">Reiniciar</button>
         <button id="btn-menu" type="button">Menú</button>
       </div>
-
-      <p class="touch-note">
-        Consola: cruceta para moverte, A deja un pastelito explosivo (en el menú, empieza), B vuelve
-        al menú. En el móvil se juega en modo 1 jugador contra bots; el de 2 jugadores es solo para
-        teclado.
-      </p>
-
-      <section class="bg-help">
-        <h2>Cómo se juega</h2>
-        <p>
-          Eres una niña pastelera. Deja pastelitos explosivos para abrirte paso por la cocina,
-          esquiva las explosiones y elimina a los bots. Los bonus de las cajas dan velocidad, más
-          pastelitos o más alcance.
-        </p>
-        <div class="bg-cols">
-          <div>
-            <h3>Jugador 1</h3>
-            <ul>
-              <li><strong>Flechas</strong>: moverse</li>
-              <li><strong>Espacio / Alt</strong>: dejar pastelito</li>
-            </ul>
-          </div>
-          <div>
-            <h3>Jugador 2 (solo teclado)</h3>
-            <ul>
-              <li><strong>W, A, S, D</strong>: moverse</li>
-              <li><strong>Shift</strong>: dejar pastelito</li>
-            </ul>
-          </div>
-          <div>
-            <h3>General</h3>
-            <ul>
-              <li><strong>M</strong>: silenciar / activar sonido</li>
-              <li><strong>Enter</strong>: reiniciar</li>
-              <li><strong>Esc</strong>: menú</li>
-            </ul>
-          </div>
-        </div>
-        <p class="bg-score-note">
-          Al ganar en modo 1 jugador se guarda una puntuación según el tiempo: cuanto más rápido,
-          más puntos.
-        </p>
-      </section>
-
-      <footer class="bg-credits">
-        <p>
-          Juego original:
-          <a
-            href="https://github.com/MattSkala/html5-bombergirl"
-            target="_blank"
-            rel="noopener noreferrer"
-            >HTML5 Bombergirl</a
-          >
-          de
-          <a href="https://matousskala.cz" target="_blank" rel="noopener noreferrer">Matt Skala</a>
-          (© Matous Skala, licencia MIT). Baker Woman es una adaptación con nombre y temática
-          nuevos, en español, con consola táctil, audio perezoso y puntuaciones.
-        </p>
-        <p>Arte: sprites y casillas propios del proyecto (sustituyen al arte original).</p>
-        <p>
-          Sonido:
-          <a
-            href="http://www.flashkit.com/soundfx/Cartoon/Explosions/Explosio-Adrian_G-7936"
-            target="_blank"
-            rel="noopener noreferrer"
-            >efecto de explosión, de Adrian Gallant</a
-          >. Banda sonora del juego, compuesta por
-          <a href="https://matousskala.cz" target="_blank" rel="noopener noreferrer"
-            >Matouš Skála</a
-          >
-          (<a
-            href="https://github.com/MattSkala/html5-bombergirl"
-            target="_blank"
-            rel="noopener noreferrer"
-            >html5-bombergirl</a
-          >), bajo licencia
-          <a
-            href="https://creativecommons.org/licenses/by-sa/4.0/deed.es"
-            target="_blank"
-            rel="noopener noreferrer"
-            >CC BY-SA 4.0</a
-          >.
-        </p>
-        <p>
-          Bibliotecas:
-          <a href="https://createjs.com" target="_blank" rel="noopener noreferrer">CreateJS</a>
-          (EaselJS, PreloadJS y SoundJS, licencia MIT). Licencia dudosa de parte del sonido, por
-          revisar (detalles en
-          <a
-            href="https://github.com/f3r4lonso/TestGame/blob/main/games/baker-woman/CREDITS.md"
-            target="_blank"
-            rel="noopener noreferrer"
-            >CREDITS.md</a
-          >): el pie
-          original mostraba un distintivo CC BY-NC-SA 3.0 de 2013 que contradice su README.
-        </p>
-      </footer>
     </main>
+    <div class="bw-rotate" role="dialog" aria-label="Gira el móvil">
+      <div class="bw-rotate-phone" aria-hidden="true"></div>
+      <h1>Baker <strong>Woman</strong></h1>
+      <p>Gira el móvil en horizontal para jugar.</p>
+    </div>
   </body>
 </html>

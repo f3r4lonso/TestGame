@@ -72,9 +72,12 @@ Player = Entity.extend({
             }
         }
 
+        // Cuatro columnas por hoja. Solo cambia la resolución, no la caja de colisión.
+        var density = img.width / (4 * this.size.w);
         var spriteSheet = new createjs.SpriteSheet({
             images: [img],
-            frames: { width: this.size.w, height: this.size.h, regX: 10, regY: 12 },
+            frames: { width: this.size.w * density, height: this.size.h * density,
+                regX: 10 * density, regY: 12 * density },
             animations: {
                 idle: [0, 0, 'idle'],
                 down: [0, 3, 'down', 0.1],
@@ -85,6 +88,7 @@ Player = Entity.extend({
             }
         });
         this.bmp = new createjs.Sprite(spriteSheet);
+        this.bmp.scaleX = this.bmp.scaleY = 1 / density;
 
         this.position = position;
         var pixels = Utils.convertToBitmapPosition(position);

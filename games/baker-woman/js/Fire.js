@@ -26,14 +26,17 @@ Fire = Entity.extend({
     init: function(position, bomb) {
         this.bomb = bomb;
 
+        // Adaptacion: la hoja puede venir a mayor resolucion; se dibuja a 38 px igualmente.
+        var density = gGameEngine.fireImg.height / this.size.h;
         var spriteSheet = new createjs.SpriteSheet({
             images: [gGameEngine.fireImg],
-            frames: { width: this.size.w, height: this.size.h, regX: 0, regY: 0 },
+            frames: { width: this.size.w * density, height: this.size.h * density, regX: 0, regY: 0 },
             animations: {
                 idle: [0, 5, null, 0.4],
             }
         });
         this.bmp = new createjs.Sprite(spriteSheet);
+        this.bmp.scaleX = this.bmp.scaleY = 1 / density;
         this.bmp.gotoAndPlay('idle');
         var that = this;
         this.bmp.addEventListener('animationend', function() {

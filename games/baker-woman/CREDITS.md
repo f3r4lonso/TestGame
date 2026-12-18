@@ -26,9 +26,16 @@ motor. Los sprites originales ya **no se usan**: ni las casillas de _Tile Art Ba
 ni los personajes LPC (_Alternate LPC Character Sprites_ de George y _One More LPC Alternate
 Character_ de Radomir Dopieralski) que traía HTML5 Bombergirl.
 
-Todo el arte de `img/` es original del portal TestGame: la niña pastelera (jugadoras 1 y 2), las
-galletas de jengibre rivales, el cupcake con vela, la explosión de nata, los premios y las casillas
-de cocina. Se genera de forma reproducible con `docs/art/tools/baker-woman-sprites.mjs`. Al no
+Las hojas de la protagonista (`betty.png`; las imágenes de victoria y derrota, `victory-photo.jpg` y `defeat.png`, son de la misma serie) se prepararon con los fotogramas de
+Nano Banana aportados por el autor del juego, eliminando el fondo verde y alineando las vistas
+en celdas de 192 × 192. La marcha a la derecha refleja la izquierda.
+También salen de Nano Banana, aportados por el autor del juego, el cupcake explosivo
+(`bomb.png`), la explosión de nata (`fire.png`), los premios (`bonuses.png`) y las casillas de
+la panadería: suelo de madera (`tile_grass.png`, textura continua de 4 × 4 casillas), hornos
+(`tile_wall.png`) y panes (`tile_wood.png`), estos dos con 4 variantes. Se quitó el fondo verde y
+se recortaron a 4 veces el tamaño de juego.
+El resto del arte de `img/` (la segunda pastelera y las galletas de jengibre rivales) es propio
+del portal TestGame y se genera con `docs/art/tools/baker-woman-sprites.mjs`. Al no
 incluirse ya el arte del original, la duda de licencia de abajo solo afecta al sonido.
 
 ## Sonido (en `sound/`)

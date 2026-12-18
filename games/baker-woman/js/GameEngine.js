@@ -41,6 +41,12 @@ GameEngine = Class.extend({
     load: function() {
         // Init canvas
         this.stage = new createjs.Stage("canvas");
+        // Doble resolución: la cocina se amplía a pantalla completa (móvil horizontal y
+        // ordenador) y así no se ve borrosa. Las coordenadas del juego no cambian.
+        var density = 2;
+        this.stage.canvas.width = 545 * density;
+        this.stage.canvas.height = 416 * density;
+        this.stage.scaleX = this.stage.scaleY = density;
         this.stage.enableMouseOver();
 
         // Load assets
