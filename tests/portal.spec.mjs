@@ -62,14 +62,14 @@ const overhang = (locator) =>
   });
 const expectInView = (locator) => expect.poll(() => overhang(locator)).toBeLessThanOrEqual(1);
 
-test('el pasillo muestra las 16 máquinas en orden', async ({ page }) => {
+test('el pasillo muestra las 19 máquinas en orden', async ({ page }) => {
   const errors = collectErrors(page);
   await enterHall(page);
-  await expect(page.locator('.cabinet')).toHaveCount(16);
+  await expect(page.locator('.cabinet')).toHaveCount(19);
   await expect(page.locator('.zone-sign')).toHaveText(['Arcade', 'Puzzle', 'Mesa', 'Cartas']);
   await expect(page.locator('.cabinet .star')).toHaveCount(3);
   await expect(page.locator('.cabinet').getByText('Web externa')).toHaveCount(5);
-  await expect(page.locator('.record')).toHaveCount(7);
+  await expect(page.locator('.record')).toHaveCount(9);
   const order = await page.locator('.cabinet').evaluateAll((all) => all.map((c) => c.dataset.game));
   expect(order).toEqual(hallGames().map((game) => game.id));
   await expect(page.getByRole('button', { name: /^Jugar a Ajedrez/ })).toHaveCount(1);
@@ -187,7 +187,7 @@ test.describe('con pantalla táctil y menos movimiento', () => {
 test('tabular trae la máquina a la vista', async ({ page }) => {
   await enterHall(page);
   const last = page.locator('.cabinet').last();
-  await cabinet(page, 'battleship').focus();
+  await cabinet(page, 'truco').focus();
   await page.keyboard.press('Tab');
   await expect(last).toBeFocused();
   await expectInView(last);
@@ -508,7 +508,7 @@ test('Element TD se abre dentro del portal', async ({ page }) => {
   await expect(page.locator('#overlay-title')).toHaveText('Element TD');
 });
 
-test('los 16 juegos se abren', async ({ page }) => {
+test('los 19 juegos se abren', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await mockExternal(page);
   const errors = collectErrors(page);
@@ -524,6 +524,22 @@ test('los 16 juegos se abren', async ({ page }) => {
       await expect(page.locator('#btn-open-tab')).toHaveAttribute('href', url);
     }
     await expect(page.locator('.overlay-loading')).toHaveCount(0); // ya ha cargado
+    if (game.id === 'baker-woman') {
+      // Sus imágenes se precargan tras `load`: hasta que sale el menú, cerrar aborta peticiones.
+      await expect
+        .poll(() =>
+          gameFrames(page)
+            .first()
+            .evaluate((frame) => frame.contentWindow.gGameEngine?.menu?.visible === true),
+        )
+        .toBe(true);
+      await page.frame({ url: /\/games\/baker-woman\/index\.html$/ }).waitForLoadState('networkidle');
+    }
+    if (game.id === 'truco') {
+      await expect(
+        page.frameLocator('#game-container iframe').getByRole('button', { name: /15 puntos/ }),
+      ).toBeEnabled();
+    }
     await closeGame(page);
   }
   expect(errors).toEqual([]);
@@ -604,10 +620,10 @@ test('pasillo inerte con juego abierto', async ({ page }) => {
 test.describe('sin JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('sin JavaScript hay 16 enlaces', async ({ page }) => {
+  test('sin JavaScript hay 19 enlaces', async ({ page }) => {
     await page.goto('/');
     const links = page.locator('noscript a');
-    await expect(links).toHaveCount(16);
+    await expect(links).toHaveCount(19);
     await expect(links.first()).toBeVisible();
     await expect(page.locator('#entrance')).toBeHidden();
     await links.last().click({ trial: true }); // nada lo tapa
@@ -1132,12 +1148,12 @@ async function openPlan(page) {
   await expect(plan(page)).toBeVisible();
 }
 
-test('el plano lista los 16 juegos y busca como el portal de antes', async ({ page }) => {
+test('el plano lista los 19 juegos y busca como el portal de antes', async ({ page }) => {
   const errors = collectErrors(page);
   await enterHall(page);
   await openPlan(page);
-  await expect(planRows(page)).toHaveCount(16);
-  expect(games).toHaveLength(16);
+  await expect(planRows(page)).toHaveCount(19);
+  expect(games).toHaveLength(19);
   const rowIds = await planRows(page).evaluateAll((rows) => rows.map((row) => row.dataset.game));
   expect(rowIds).toEqual(hallGames().map((game) => game.id));
 
@@ -1147,7 +1163,7 @@ test('el plano lista los 16 juegos y busca como el portal de antes', async ({ pa
     ['AJEDREZ ', 1],
     ['logica', 1],
     ['lógica', 1],
-    ['2 jugadores', 6],
+    ['2 jugadores', 7], // incluye Baker Woman (1-2)
     ['estrategia', 3],
   ];
   for (const [query, count] of searches) {
@@ -1160,11 +1176,11 @@ test('el plano lista los 16 juegos y busca como el portal de antes', async ({ pa
 
   await planSearch(page).fill('');
   const filters = [
-    ['Arcade', 5],
+    ['Arcade', 7],
     ['Puzzle', 4],
     ['Mesa', 6],
-    ['Cartas', 1],
-    ['Todos', 16],
+    ['Cartas', 2],
+    ['Todos', 19],
   ];
   for (const [name, count] of filters) {
     await planFilter(page, name).click();
@@ -1177,7 +1193,7 @@ test('el plano lista los 16 juegos y busca como el portal de antes', async ({ pa
   expect(errors).toEqual([]);
 });
 
-test('sin resultados lo dice y quitar filtros devuelve los 16', async ({ page }) => {
+test('sin resultados lo dice y quitar filtros devuelve los 19', async ({ page }) => {
   await enterHall(page);
   await openPlan(page);
   await planFilter(page, 'Cartas').click();
@@ -1186,7 +1202,7 @@ test('sin resultados lo dice y quitar filtros devuelve los 16', async ({ page })
   await expect(plan(page)).toContainText('No hay ningún juego');
   await expect(surprise(page)).toBeDisabled();
   await plan(page).getByRole('button', { name: 'Quitar filtros' }).click();
-  await expect(planRows(page)).toHaveCount(16);
+  await expect(planRows(page)).toHaveCount(19);
   await expect(planSearch(page)).toHaveValue('');
   await expect(planFilter(page, 'Todos')).toHaveAttribute('aria-pressed', 'true');
   await expect(surprise(page)).toBeEnabled();
@@ -1230,6 +1246,9 @@ test('"Jugar" abre el juego desde el plano y al salir vuelve a su máquina', asy
 });
 
 test('"Elige por mí" va a la máquina, la señala y no la abre', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.99; // elige el ultimo de Cartas: Solitario
+  });
   await enterHall(page);
   await openPlan(page);
   await planFilter(page, 'Cartas').click();
@@ -1249,7 +1268,7 @@ test('"Elige por mí" escoge entre los resultados visibles', async ({ page }) =>
   await openPlan(page);
   await planFilter(page, 'Arcade').click();
   const last = await planRows(page).last().getAttribute('data-game');
-  expect(last).toBe('snake');
+  expect(last).toBe('baker-woman');
   await surprise(page).click();
   await expect(page.locator('.cabinet.picked')).toHaveCount(1);
   await expect(cabinet(page, last)).toHaveClass(/picked/);
@@ -1519,6 +1538,9 @@ test('un doble clic en "Elegir" no abre lo que queda debajo', async ({ page }) =
 });
 
 test('mantener Enter en "Elige por mí" no quita la señal de golpe', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.99; // elige el ultimo de Cartas: Solitario
+  });
   await enterHall(page);
   await openPlan(page);
   await planFilter(page, 'Cartas').click();
@@ -1570,6 +1592,8 @@ const LOOPS = {
   fruitninja: ['half-a', 'half-b', 'juice', 'spark', 'slash'],
   arcanoel: ['brick', 'ball', 'paddle'],
   snake: ['snake', 'apple'],
+  pacman: ['pacman', 'ghost'],
+  'baker-woman': ['cakebox', 'splash', 'candle', 'baker'],
   tetris: ['piece'],
   2048: ['tile', 'merge'],
   minesweeper: ['mine', 'flagged'],
@@ -1580,6 +1604,7 @@ const LOOPS = {
   connect4: ['disc'],
   tictactoe: ['mark', 'line'],
   battleship: ['wave-back', 'ship', 'wave-front', 'target'],
+  truco: ['truco-espada'],
   solitaire: ['ace'],
 };
 
@@ -1737,7 +1762,7 @@ test('con movimiento reducido el desplazamiento no marca el pasillo ni cambia na
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enterHall(page);
-  await expect(page.locator('.cabinet')).toHaveCount(16);
+  await expect(page.locator('.cabinet')).toHaveCount(19);
   await page.evaluate(
     () =>
       new Promise((resolve) => {
@@ -1857,7 +1882,7 @@ test('sin pasar por la entrada las pantallas están apagadas', async ({ page }) 
 test('con movimiento reducido las pantallas no se encienden nunca', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enterHall(page);
-  await expect(page.locator('.cabinet')).toHaveCount(16);
+  await expect(page.locator('.cabinet')).toHaveCount(19);
   await expectDark(page);
   await page.locator('#hallway').evaluate((hall) => {
     hall.scrollLeft = hall.scrollWidth;
@@ -1876,7 +1901,7 @@ test('cada pieza de cada dibujo tiene su bucle: transform u opacity, de 2 a 5 s'
   page,
 }) => {
   await enterHall(page);
-  await expect(page.locator('.cabinet')).toHaveCount(16);
+  await expect(page.locator('.cabinet')).toHaveCount(19);
   const report = await page.evaluate(() => {
     // Enciende todas a la vez solo para revisar la hoja de estilos.
     const cabinets = [...document.querySelectorAll('.cabinet')];
@@ -1969,8 +1994,8 @@ test('Acorazado: las olas cubren la pantalla aunque se desplacen un periodo ente
 
 test('cada máquina marca su pantalla y su ranura para la ficha y la cámara', async ({ page }) => {
   await enterHall(page);
-  await expect(page.locator('.cabinet .screen')).toHaveCount(16);
-  await expect(page.locator('.cabinet .slot')).toHaveCount(16);
+  await expect(page.locator('.cabinet .screen')).toHaveCount(19);
+  await expect(page.locator('.cabinet .slot')).toHaveCount(19);
   // La pantalla mide lo que el cristal, también con dibujos que asoman (olas, líneas).
   const ratios = await page.locator('.cabinet').evaluateAll((all) =>
     all.map((element) => {
@@ -2120,7 +2145,7 @@ test('los juguetes y el jefe están en su sitio del pasillo y no cuentan como m�
       .map((el) => el.dataset.game ?? el.dataset.toy),
   );
   expect(order).toEqual(stations.filter(({ type }) => type !== 'about').map(({ id }) => id));
-  await expect(page.locator('.cabinet')).toHaveCount(16);
+  await expect(page.locator('.cabinet')).toHaveCount(19);
   await expect(page.locator('.toy')).toHaveCount(3);
   await expect(page.locator('.toy.screen-on, .hall-boss.screen-on')).toHaveCount(0);
   await expect(liveRegion(page)).toHaveCount(1);
@@ -2604,7 +2629,7 @@ test('con menos movimiento todo se resuelve al instante y nada se anima', async 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enterHall(page);
   await centerOn(hallBoss(page));
-  await expect(page.locator('.cabinet')).toHaveCount(16);
+  await expect(page.locator('.cabinet')).toHaveCount(19);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   await bossBody(page).click();
   await expect(hallBoss(page)).toHaveClass(/awake/);
@@ -3526,7 +3551,7 @@ test.describe('Pokédex del jefe', () => {
       }),
     );
     await enterHall(page);
-    await expect(page.locator('.cabinet')).toHaveCount(16);
+    await expect(page.locator('.cabinet')).toHaveCount(19);
     await page.waitForLoadState('networkidle');
     await afterFrames(page, 150); // más que el plazo de la carga diferida (1 s)
     await centerOn(hallBoss(page));

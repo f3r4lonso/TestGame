@@ -27,7 +27,12 @@ const types = {
   '.mp3': 'audio/mpeg',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
+  '.ogg': 'audio/ogg',
+  '.ttf': 'font/ttf',
 };
+// Archivos de texto sin extensión que se sirven por nombre exacto (solo bajo /games/).
+const plainNames = new Set(['LICENSE', 'COPYING', 'NOTICE']);
 
 function reply(res, status, data) {
   res.writeHead(status, {
@@ -229,7 +234,10 @@ export async function makeChessServer({ dbPath = resolve(root, 'server/data/ches
       if (!['GET', 'HEAD'].includes(req.method))
         throw new RequestError(405, 'Método no permitido.');
       if (path.endsWith('/')) path += 'index.html';
-      const type = types[extname(path)];
+      const ext = extname(path);
+      const type =
+        types[ext] ??
+        (!ext && plainNames.has(path.split('/').pop()) ? 'text/plain; charset=utf-8' : undefined);
       const file = resolve(root, `.${path}`);
       const allowedRoot = ['/index.html', '/style.css', '/main.js', '/dota2_chess_pieces.json'];
       const gameRoot = resolve(root, 'games') + sep;

@@ -11,6 +11,7 @@ export default [
       'games/cubo/lib/**', // distribución de Three.js
       'games/truco/assets/**', // cartas e imágenes (assets)
       'games/truco/data/**', // datos generados por las herramientas de truco
+      'games/truco/truquito/**', // distribución de terceros: motor y bot de Truquito
       'server/data/**',
       'ajedrez/**', // repositorio independiente con su propia copia del juego
       'copy-standalone.*', // scripts sueltos de extracción de juegos
@@ -54,7 +55,7 @@ export default [
   },
   {
     // Clientes de ajedrez, cubo y chat: módulos ES
-    files: ['games/online/room-chat.js', 'games/chess/*.js', 'games/cubo/*.js'],
+    files: ['games/online/room-chat.js', 'games/chess/*.js', 'games/cubo/*.js', 'games/truco/*.js'],
     languageOptions: { sourceType: 'module' },
   },
   {

@@ -11,3 +11,11 @@ export const ENTER_MS = 900;
 
 // Tiempo mínimo entre bocadillos del jefe.
 export const BUBBLE_GAP_MS = 4000;
+
+// Redes sociales del salón. Pon aquí la dirección completa (https://...) de cada cuenta:
+// las que estén vacías no se muestran en el papel «Nosotros».
+export const SOCIAL_LINKS = [
+  { id: 'instagram', label: 'Instagram', url: '' },
+  { id: 'facebook', label: 'Facebook', url: '' },
+  { id: 'tiktok', label: 'TikTok', url: '' },
+];

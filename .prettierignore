@@ -3,6 +3,11 @@ node_modules
 games/vendor
 games/cubo/lib
 games/truco/assets
+games/pacman/game.js
+games/pacman/index.js
+games/pacman/font.js
+games/baker-woman/js
+games/baker-woman/lib
 games/truco/data
 games/portal/pokedex/data
 server/data

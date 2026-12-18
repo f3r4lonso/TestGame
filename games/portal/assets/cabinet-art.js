@@ -30,6 +30,9 @@ export const cabinetColors = {
   tictactoe: '#e0648f',
   battleship: '#8fb3c9',
   solitaire: '#8c1f4f',
+  truco: '#a4523b',
+  pacman: '#e3dc3b',
+  'baker-woman': '#ff8a3d',
 };
 
 const rect = (x, y, w, h, fill, rx = 0) =>
@@ -474,6 +477,22 @@ function battleship() {
   );
 }
 
+function truco() {
+  const card = (x, y) => rect(x, y, 42, 63, INK, 4) + rect(x + 2, y + 2, 38, 59, CREAM, 3);
+  return (
+    backdrop('#185b4e') +
+    rect(6, 8, 128, 94, '#246d5d', 8) +
+    at('rotate(-13 53 58)', card(32, 27) + `<circle cx="53" cy="58" r="11" fill="${MUSTARD}"/>`) +
+    loop(
+      'truco-espada',
+      at(
+        'rotate(13 87 55)',
+        card(66, 23) + shape('M87 31l5 8-4 23h6v4h-5v7h-4v-7h-5v-4h6l-4-23z', INK),
+      ),
+    )
+  );
+}
+
 function solitaire() {
   const suits = {
     spade: ['M0-13q13 11 13 18 0 6-6 6-4 0-5-3 0 5 4 7H-6q4-2 4-7-1 3-5 3-6 0-6-6 0-7 13-18z', INK],
@@ -525,6 +544,142 @@ function elementTd() {
   );
 }
 
+function pacman() {
+  const wall = (x, y, w, h) =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#141a5c" stroke="#3f7bea" stroke-width="3"/>`;
+  const dots = [56, 94].map((x) => dot(x, 55, 2, CREAM)).join('');
+  const column = [22, 32, 78, 88].map((y) => dot(70, y, 2, CREAM)).join('');
+  return (
+    backdrop('#0a0d33') +
+    `<rect x="5" y="5" width="130" height="100" rx="8" fill="none" stroke="#3f7bea" stroke-width="3"/>` +
+    wall(14, 14, 40, 24) +
+    wall(86, 14, 40, 24) +
+    wall(14, 72, 40, 24) +
+    wall(86, 72, 40, 24) +
+    dots +
+    column +
+    dot(75, 55, 4.5, MUSTARD) +
+    at(
+      'translate(34 55)',
+      loop(
+        'pacman',
+        // Comecocos propio: boca ancha, hoja en la coronilla y mejilla.
+        shape('M2 0L14 -5A14 14 0 1 0 14 5z', MUSTARD) +
+          line('M-2-13q1-6 7-7', '#4ea534', 3) +
+          dot(-3, -5, 2.2, INK) +
+          dot(-7, 4, 2.5, '#d99a1f'),
+      ),
+    ) +
+    at(
+      'translate(112 55)',
+      loop(
+        'ghost',
+        // Bicho de un solo ojo, con cuernos y base en dientes de sierra.
+        shape('M-12 13V0q0-13 12-13T12 0v13l-6-5-6 5-6-5z', LILAC) +
+          shape('M-9-8l-3-8 7 4zM9-8l3-8-7 4z', LILAC) +
+          dot(0, -2, 6, '#ffffff') +
+          dot(-2, -2, 3, INK),
+      ),
+    )
+  );
+}
+
+function bakerWoman() {
+  const x = (col) => col * 20 + 10;
+  const y = (row) => row * 20 + 15;
+  // Las mismas piezas que el juego: baldosas de cocina, hornos fijos y cajas de pasteles.
+  const floor = grid(7, 5, (c, r) => rect(c * 20, r * 20 + 5, 20, 20, (c + r) % 2 ? '#2b8a8e' : '#23777b'));
+  const oven = (c, r) =>
+    rect(c * 20 + 1, r * 20 + 6, 18, 18, '#3b4558', 2) +
+    rect(c * 20 + 1, r * 20 + 6, 18, 16, '#66788f', 2) +
+    rect(c * 20 + 1, r * 20 + 6, 18, 4, '#a9b8cc', 2) +
+    rect(c * 20 + 4, r * 20 + 12, 12, 8, INK, 1.5) +
+    rect(c * 20 + 6, r * 20 + 14, 8, 4, '#e0793a', 1);
+  const box = (c, r) =>
+    rect(c * 20 + 2, r * 20 + 7, 16, 16, '#8f3550', 2) +
+    rect(c * 20 + 2, r * 20 + 7, 16, 14, '#f4a7b9', 2) +
+    rect(c * 20 + 2, r * 20 + 7, 16, 4, '#ffc4d1', 2) +
+    rect(x(c) - 1.5, r * 20 + 7, 3, 16, TOMATO) +
+    rect(c * 20 + 2, r * 20 + 14, 16, 3, TOMATO);
+  const ovens = plan(['.......', '.#.#.#.', '.......', '.#.#.#.', '.......'], (_, c, r) => oven(c, r));
+  const boxes = [
+    [0, 1],
+    [6, 1],
+    [4, 0],
+    [0, 3],
+    [4, 4],
+    [6, 3],
+    [2, 4],
+  ]
+    .map(([c, r]) => box(c, r))
+    .join('');
+  // Nata montada en cruz: el alcance del pastelito.
+  const splash =
+    rect(x(1) - 8, y(2) - 8, 56, 16, '#ff9fb4', 8) +
+    rect(x(2) - 8, y(1) - 8, 16, 56, '#ff9fb4', 8) +
+    rect(x(1) - 4, y(2) - 4, 48, 8, CREAM, 4) +
+    rect(x(2) - 4, y(1) - 4, 8, 48, CREAM, 4);
+  const cx = x(2);
+  const cy = y(2);
+  const cupcake =
+    rect(cx - 1.5, cy - 15, 3, 8, CREAM, 1) +
+    rect(cx - 1.5, cy - 12, 3, 1.5, TOMATO) +
+    `<ellipse cx="${cx}" cy="${cy}" rx="10" ry="6" fill="#ff9fb4"/>` +
+    dot(cx, cy - 4, 6, '#ff9fb4') +
+    dot(cx - 3, cy - 5, 2, '#ffd6e0') +
+    rect(cx - 6, cy - 1, 2, 1.5, MINT) +
+    rect(cx + 3, cy - 3, 2, 1.5, MUSTARD) +
+    rect(cx + 5, cy + 1, 2, 1.5, LILAC) +
+    shape(`M${cx - 9} ${cy + 3}h18l-3 10h-12z`, TOMATO) +
+    line(`M${cx - 4} ${cy + 4}l1 8M${cx} ${cy + 4}v8M${cx + 4} ${cy + 4}l-1 8`, '#a92a17', 1.5) +
+    loop('candle', shape(`M${cx} ${cy - 24}q5 5 0 9q-5-4 0-9z`, MUSTARD) + dot(cx, cy - 17.5, 1.6, '#fff8ea'));
+  // La niña pastelera, con gorro de chef, delantal y las varillas en alto.
+  const gx = x(5);
+  const gy = y(2);
+  const skin = '#f6c29a';
+  const hair = '#9a4a22';
+  const hat = '#fff8ea';
+  const girl =
+    rect(gx - 5, gy + 16, 3, 5, skin) +
+    rect(gx + 2, gy + 16, 3, 5, skin) +
+    rect(gx - 6, gy + 20, 5, 3, '#5a2a1a', 1.5) +
+    rect(gx + 1, gy + 20, 5, 3, '#5a2a1a', 1.5) +
+    shape(`M${gx - 10} ${gy + 17}l4-12h12l4 12z`, TOMATO) +
+    rect(gx - 4, gy + 6, 8, 10, CREAM, 2) +
+    dot(gx - 10, gy + 9, 2.5, skin) +
+    line(`M${gx + 11} ${gy + 10}v-7`, MUSTARD, 3) +
+    `<ellipse cx="${gx + 11}" cy="${gy - 4}" rx="3.5" ry="6" fill="none" stroke="#dbe4ee" stroke-width="1.5"/>` +
+    line(`M${gx + 11} ${gy - 10}v11`, '#dbe4ee', 1.5) +
+    dot(gx + 11, gy + 8, 2.5, skin) +
+    dot(gx - 10, gy - 2, 3.5, hair) +
+    dot(gx + 10, gy - 2, 3.5, hair) +
+    dot(gx - 9, gy - 6, 2, MUSTARD) +
+    dot(gx + 9, gy - 6, 2, MUSTARD) +
+    dot(gx, gy - 4, 9, hair) +
+    dot(gx, gy - 2, 7.5, skin) +
+    shape(`M${gx - 8} ${gy - 5}q8-7 16 0v-3h-16z`, hair) +
+    dot(gx - 3, gy - 2, 1.4, INK) +
+    dot(gx + 3, gy - 2, 1.4, INK) +
+    dot(gx - 5.5, gy + 1.5, 1.3, '#ff8f7a') +
+    dot(gx + 5.5, gy + 1.5, 1.3, '#ff8f7a') +
+    line(`M${gx - 1.5} ${gy + 2}q1.5 1.5 3 0`, INK, 1.2) +
+    dot(gx - 5, gy - 16, 4.5, hat) +
+    dot(gx + 5, gy - 16, 4.5, hat) +
+    dot(gx, gy - 19, 5.5, hat) +
+    rect(gx - 7, gy - 15, 14, 5, hat, 1.5) +
+    rect(gx - 7, gy - 11, 14, 1.5, '#dcc59c');
+  return (
+    backdrop('#1f6a6e') +
+    floor +
+    ovens +
+    boxes +
+    loop('cakebox', box(4, 2)) +
+    loop('splash', splash) +
+    cupcake +
+    loop('baker', girl)
+  );
+}
+
 const drawings = {
   mago,
   'element-td': elementTd,
@@ -541,7 +696,10 @@ const drawings = {
   connect4,
   tictactoe,
   battleship,
+  truco,
   solitaire,
+  pacman,
+  'baker-woman': bakerWoman,
 };
 
 export function cabinetArt(gameId) {

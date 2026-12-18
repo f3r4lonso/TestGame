@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Truco contra el jefe</title>
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="game.js"></script>
+  </head>
+  <body>
+    <main>
+      <header class="marquee">
+        <h1>Truco contra el jefe</h1>
+      </header>
+
+      <section id="format" class="format" aria-labelledby="format-title">
+        <div id="boss-art" class="boss-art" aria-hidden="true"></div>
+        <div>
+          <h2 id="format-title" tabindex="-1">¿A cuántos puntos?</h2>
+          <p>«Reparte tú, que estoy descansando.»</p>
+          <div class="format-actions">
+            <button type="button" data-target="15" disabled>
+              <strong>15 puntos</strong><span>Solo malas</span>
+            </button>
+            <button type="button" data-target="30" disabled>
+              <strong>30 puntos</strong><span>15 malas y 15 buenas</span>
+            </button>
+          </div>
+          <p id="load-status" role="status">Preparando la baraja…</p>
+          <noscript>Activa JavaScript para jugar.</noscript>
+        </div>
+      </section>
+
+      <section id="mesa" class="table" aria-label="Mesa de Truco" hidden>
+        <header class="scoreboard" role="group" aria-label="Marcador">
+          <div>
+            <strong>El jefe</strong>
+            <span id="boss-score"></span>
+          </div>
+          <p id="round-label"></p>
+          <div>
+            <strong>Tú</strong>
+            <span id="player-score"></span>
+          </div>
+        </header>
+        <div id="boss-hand" class="hand"></div>
+
+        <ol id="tricks" class="tricks" aria-label="Bazas"></ol>
+        <p id="notice" class="notice" role="status" aria-atomic="true" tabindex="-1"></p>
+        <div id="player-hand" class="hand" role="group" aria-label="Tus cartas"></div>
+        <div id="actions" class="actions" role="group" aria-label="Acciones"></div>
+      </section>
+
+      <footer>
+        Truco argentino sin flor · <a href="assets/CREDITS.md">Créditos de la baraja</a>
+      </footer>
+    </main>
+  </body>
+</html>

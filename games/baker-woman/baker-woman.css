@@ -1,0 +1,316 @@
+:root {
+  --bg: #0a0a0c;
+  --bg-card: #14141a;
+  --text: #f5f5f5;
+  --text-muted: #94a3b8;
+  --accent: #00d9ff;
+  --danger: #ff4444;
+  --border: #2a2a35;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Outfit', system-ui, sans-serif;
+}
+
+.bg-page {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 12px 12px calc(70px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.bg-header {
+  width: 100%;
+  text-align: center;
+  position: relative;
+}
+
+.bg-header h1 {
+  margin: 0;
+  font-size: 1.8rem;
+}
+
+.bg-header h1 strong {
+  color: var(--danger);
+}
+
+.bg-back {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.bg-back:hover {
+  color: var(--accent);
+}
+
+.bg-stage {
+  position: relative;
+  width: 100%;
+  max-width: 545px;
+}
+
+#canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 545 / 416;
+  background: #000;
+  border: 3px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 0 60px rgba(0, 217, 255, 0.1);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bg-toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+button {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  min-height: 40px;
+}
+
+button:hover {
+  border-color: var(--accent);
+}
+
+/* Panel de resultado sobre el tablero */
+.bg-overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 4px;
+  padding: 12px;
+  overflow-y: auto;
+  border-radius: 10px;
+  background: rgb(7 10 16 / 94%);
+  text-align: center;
+}
+
+.bg-overlay.show {
+  display: flex;
+}
+
+.bg-overlay h2 {
+  margin: 0;
+  color: var(--accent);
+}
+
+.bg-overlay p {
+  margin: 0 0 6px;
+  color: var(--text-muted);
+}
+
+.bg-overlay > button {
+  min-width: 170px;
+  margin-top: 6px;
+}
+
+/* Consola Game Boy (../gameboy.css, ../gameboy.js): visible en pantallas táctiles o pequeñas.
+   --bg-chrome es el alto que ocupan cabecera, barra de botones, huecos y rellenos en vertical;
+   el lienzo se escala con lo que queda encima de la consola (--gb-h) sin deformarse. */
+.touch-note {
+  display: none;
+}
+
+@media (hover: none), (max-width: 700px), (max-height: 520px) {
+  .bg-page {
+    --bg-chrome: 136px;
+    padding-bottom: calc(var(--gb-h) + 12px);
+  }
+
+  .bg-stage {
+    width: min(100%, 545px, calc((100dvh - var(--gb-h) - var(--bg-chrome)) * 545 / 416));
+  }
+
+  .bg-toolbar button,
+  .bg-back {
+    min-height: 44px;
+  }
+
+  .bg-back {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Botón Ranking (../scores.js) encima de la consola, no sobre sus mandos. */
+  .sc-fab {
+    bottom: calc(var(--gb-h) + 10px) !important;
+    min-height: 44px;
+  }
+
+  .touch-note {
+    display: block;
+    margin: 0;
+    max-width: 545px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-align: center;
+  }
+}
+
+/* Apaisado: cabecera sobre la cruceta, lienzo al centro y botones sobre A/B. */
+@media (max-height: 520px) and (min-width: 560px) {
+  .bg-page {
+    max-width: none;
+    display: grid;
+    grid-template-columns:
+      calc(var(--gb-side) - 12px) minmax(0, 1fr)
+      calc(var(--gb-side) - 12px);
+    grid-template-rows: calc(100dvh - 16px);
+    align-items: start;
+    gap: 12px 0;
+    padding: 8px 12px 16px;
+  }
+
+  .bg-header {
+    grid-column: 1;
+    grid-row: 1;
+    padding-top: 72px;
+    text-align: left;
+  }
+
+  /* Ranking bajo los botones de la columna derecha, lejos de A/B. */
+  .sc-fab {
+    top: 168px !important;
+    right: 14px !important;
+    bottom: auto !important;
+  }
+
+  .bg-header h1 {
+    font-size: 1.2rem;
+  }
+
+  .bg-back {
+    position: static;
+    transform: none;
+  }
+
+  .bg-stage {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    justify-self: center;
+    width: min(100%, 545px, calc((100dvh - 16px) * 545 / 416));
+  }
+
+  .bg-toolbar {
+    grid-column: 3;
+    grid-row: 1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    padding-left: 12px;
+  }
+
+  .touch-note,
+  .bg-help,
+  .bg-credits {
+    grid-column: 2;
+    justify-self: center;
+  }
+}
+
+/* Pausa pedida con el botón de sistema de la consola */
+.bg-stage.is-paused::after {
+  content: 'Pausa';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: rgb(7 10 16 / 60%);
+  color: var(--accent);
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  pointer-events: none;
+}
+
+/* Ayuda y créditos */
+.bg-help,
+.bg-credits {
+  width: 100%;
+  max-width: 545px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.bg-help h2 {
+  margin: 8px 0 4px;
+  font-size: 1.1rem;
+  color: var(--text);
+}
+
+.bg-help h3 {
+  margin: 8px 0 2px;
+  font-size: 0.9rem;
+  color: var(--accent);
+}
+
+.bg-help ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.bg-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0 12px;
+}
+
+.bg-credits {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+  font-size: 0.75rem;
+}
+
+.bg-credits p {
+  margin: 4px 0;
+}
+
+.bg-credits a,
+.bg-help a {
+  color: var(--accent);
+}
+
+@media (max-width: 700px) {
+  .bg-header h1 {
+    font-size: 1.4rem;
+  }
+  .bg-back {
+    font-size: 0.7rem;
+  }
+}

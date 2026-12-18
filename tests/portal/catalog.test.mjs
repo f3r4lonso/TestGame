@@ -12,9 +12,16 @@ import {
 
 const ids = (list) => list.map((game) => game.id);
 
-test('el catálogo tiene 16 juegos únicos, sin icono y con categoría conocida', () => {
-  assert.equal(games.length, 16);
-  assert.equal(new Set(ids(games)).size, 16);
+test('el catálogo tiene 19 juegos únicos, sin icono y con categoría conocida', () => {
+  assert.equal(games.length, 19);
+  assert.equal(new Set(ids(games)).size, 19);
+  const local = (id) => games.find((game) => game.id === id);
+  assert.equal(local('pacman')?.path, 'games/pacman/index.html');
+  assert.equal(local('baker-woman')?.path, 'games/baker-woman/index.html');
+  assert.equal(local('pacman').category, 'arcade');
+  assert.equal(local('baker-woman').category, 'arcade');
+  assert.equal(local('truco').path, 'games/truco/index.html');
+  assert.equal(local('truco').category, 'cartas');
   for (const game of games) {
     assert.equal('icon' in game, false, game.id);
     assert.ok(CATEGORY_LABELS[game.category], game.id);
@@ -70,10 +77,10 @@ test('busca en título, descripción, categoría y jugadores', () => {
 });
 
 test('filtra por categoría y combina filtro con búsqueda', () => {
-  assert.equal(searchGames({ filter: 'arcade' }).length, 5);
+  assert.equal(searchGames({ filter: 'arcade' }).length, 7);
   assert.equal(searchGames({ filter: 'arcade', query: 'logica' }).length, 0);
-  assert.equal(searchGames({}).length, 16);
-  assert.equal(searchGames().length, 16);
+  assert.equal(searchGames({}).length, 19);
+  assert.equal(searchGames().length, 19);
 });
 
 test('etiqueta de jugadores en singular y plural', () => {

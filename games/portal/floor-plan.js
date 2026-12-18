@@ -7,6 +7,7 @@ import {
   playersLabel,
   searchGames,
 } from './catalog.js';
+import { createSupport } from './support.js';
 
 const FILTERS = [['all', 'Todos'], ...CATEGORY_ORDER.map((id) => [id, CATEGORY_LABELS[id]])];
 const DOUBLE_CLICK_MS = 500;
@@ -97,6 +98,7 @@ function createAbout() {
     ),
     element('h3', 'paper-subtitle', 'Cómo jugar'),
     list,
+    createSupport(),
   );
   return paper;
 }

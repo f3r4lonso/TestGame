@@ -12,6 +12,7 @@ async function open(dbPath = ':memory:') {
   await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
   return {
+    base,
     close: () => new Promise((resolve) => server.close(resolve)),
     async send(path, data, token) {
       const headers = token ? { Authorization: `Bearer ${token}` } : {};
@@ -163,5 +164,39 @@ test('el chat se comparte entre los miembros de una sola sala y persiste al rein
   } finally {
     await server.close();
     await rm(folder, { recursive: true, force: true });
+  }
+});
+
+test('estáticos: .ogg, .md y LICENSE con su tipo; fuera de /games sigue en 404', async () => {
+  const app = await open();
+  try {
+    const get = async (path) => fetch(app.base + path);
+    const cases = [
+      ['/games/baker-woman/sound/game.ogg', 'audio/ogg'],
+      ['/games/pacman/CREDITS.md', 'text/markdown; charset=utf-8'],
+      ['/games/pacman/LICENSE', 'text/plain; charset=utf-8'],
+    ];
+    for (const [path, type] of cases) {
+      const response = await get(path);
+      assert.equal(response.status, 200, path);
+      assert.equal(response.headers.get('content-type'), type, path);
+      await response.arrayBuffer();
+    }
+    for (const path of [
+      '/LICENSE',
+      '/README.md',
+      '/package.json',
+      '/server/chess.mjs',
+      '/server/data/chess.sqlite',
+      '/games/%2e%2e/README.md',
+      '/games/..%2fLICENSE',
+      '/games/pacman/NOPE',
+    ]) {
+      const response = await get(path);
+      assert.equal(response.status, 404, path);
+      await response.arrayBuffer();
+    }
+  } finally {
+    await app.close();
   }
 });

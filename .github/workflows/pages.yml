@@ -31,11 +31,11 @@ jobs:
           cp index.html main.js style.css dota2_chess_pieces.json dist/
           cp -R games dist/games
           find dist/games -type f \( \
-            -name '*.md' -o -name '*.py' -o -name 'preview.html' \
+            \( -name '*.md' ! -name 'CREDITS.md' \) -o -name '*.py' -o -name 'preview.html' \
           \) -delete
           find dist/games -type d -name tools -prune -exec rm -rf {} +
           # Fail closed if operational or research content enters the artifact.
-          if find dist -type f \( -path '*/server/*' -o -name '*.sqlite' -o -name '*.md' \) | grep -q .; then
+          if find dist -type f \( -path '*/server/*' -o -name '*.sqlite' -o \( -name '*.md' ! -name 'CREDITS.md' \) \) | grep -q .; then
             echo "Unexpected non-public file in dist" >&2
             exit 1
           fi

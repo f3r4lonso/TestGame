@@ -103,8 +103,16 @@ test('bestScore distingue entre no guardar récord y no tenerlo', () => {
   assert.equal(bestScore('snake'), 120);
 });
 
-test('bestScore pide a Scores justo los cinco juegos que comparten tabla', () => {
-  const shared = { tetris: 10, arcanoel: 20, chess: 40, go: 50, checkers: 60 };
+test('bestScore pide a Scores justo los siete juegos que comparten tabla', () => {
+  const shared = {
+    tetris: 10,
+    arcanoel: 20,
+    chess: 40,
+    go: 50,
+    checkers: 60,
+    pacman: 70,
+    'baker-woman': 80,
+  };
   const extra = { 2048: 2048, snake: 120 };
   assert.equal(bestScore('tetris'), null); // scores.js no ha cargado
   globalThis.Scores = { best: (id) => shared[id] ?? 999 };
@@ -115,7 +123,8 @@ test('bestScore pide a Scores justo los cinco juegos que comparten tabla', () =>
   assert.equal(bestScore('fruitninja'), undefined); // su récord vive en otro origen
   for (const { id } of games) assert.equal(bestScore(id), expected[id], id);
   assert.equal(bestScore('element-td'), undefined);
-  assert.equal(games.filter(({ id }) => bestScore(id) === undefined).length, 9);
+  assert.equal(bestScore('truco'), undefined);
+  assert.equal(games.filter(({ id }) => bestScore(id) === undefined).length, 10);
   globalThis.Scores = { best: () => 0 };
   assert.equal(bestScore('tetris'), null);
 });

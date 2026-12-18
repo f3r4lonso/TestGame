@@ -155,8 +155,31 @@ piezas no llevan atributo `transform`, porque una transformación CSS lo sustitu
 | `tictactoe`   | `loop-mark`, `loop-line`                                               |
 | `battleship`  | `loop-wave-back`, `loop-ship`, `loop-wave-front`, `loop-target`        |
 | `solitaire`   | `loop-ace`                                                             |
+| `baker-woman` | `loop-splash`, `loop-cakebox`, `loop-candle`, `loop-baker`             |
 
 Ningún dibujo usa personajes ajenos. Los de Monstruomemo son monstruos propios.
+
+## Baker Woman
+
+Pixel art propio a 1 px, con contorno tinta `#201744` de 1 px por fuera de cada figura. Lo genera
+`docs/art/tools/baker-woman-sprites.mjs`, que conserva los nombres, tamaños y rejillas que espera el código del
+juego. Para cambiar un sprite, edita el script y vuelve a ejecutarlo: no retoques los PNG a mano.
+
+| Pieza                  | Colores                                                                      |
+| ---------------------- | ---------------------------------------------------------------------------- |
+| Suelo (baldosas)       | `#23777b` y `#2b8a8e`, junta `#1b5f63`                                       |
+| Horno (indestructible) | Acero `#66788f`, encimera `#a9b8cc`, ventana tinta con brasa `#e0793a`       |
+| Caja de pasteles       | Rosa `#f4a7b9`, tapa `#ffc4d1`, cinta tomate `#e9472f`                       |
+| Pastelera 1            | Gorro `#fff8ea`, delantal crema `#fff1d2`, vestido `#e9472f`, lazo `#f7c23c` |
+| Pastelera 2            | Vestido menta `#2fa596`, pelo `#3b2a4a`, lazo `#ff9fb4`                      |
+| Galletas (bots)        | Galleta `#c27433`, sombra `#8f4f1e`, glasa `#fff8ea`                         |
+| Cupcake-bomba          | Glaseado `#ff9fb4`, cápsula `#e9472f`, llama `#f7c23c`                       |
+| Explosión de nata      | Nata `#fff1d2` con borde `#ff9fb4`, virutas menta, mostaza y lila            |
+
+- Los premios se distinguen por la forma, no solo por el fondo: varillas sobre lila (velocidad), cupcake con «+» sobre
+  mostaza (más bombas) y manga pastelera sobre menta (más alcance).
+- La explosión se centra en la casilla y llega a su borde, para que varias seguidas formen un brazo continuo.
+- La máquina del salón repite las mismas piezas y colores.
 
 ## El jefe
 

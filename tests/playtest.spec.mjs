@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { games } from '../games/portal/catalog.js';
 import {
   attachScreenshot,
   clickCanvas,
@@ -19,6 +20,8 @@ const localGames = [
   'fruitninja',
   'go',
   'minesweeper',
+  'pacman',
+  'baker-woman',
   'snake',
   'solitaire',
   'tetris',
@@ -29,18 +32,20 @@ test('playtest del portal: abrir y cerrar un juego', async ({ page }) => {
   const errors = collectErrors(page);
   await enterHall(page);
   await expect(page).toHaveTitle(/.+/);
-  await expect(page.locator('.cabinet')).toHaveCount(16);
+  await expect(page.locator('.cabinet')).toHaveCount(games.length);
 
   // Búsqueda y filtros, ahora en el plano.
   await page.getByRole('button', { name: 'Plano', exact: true }).click();
-  await expect(page.locator('.plan-game')).toHaveCount(16);
+  await expect(page.locator('.plan-game')).toHaveCount(games.length);
   await page.locator('.search-input').fill('ajedrez');
   await expect(page.locator('.plan-game')).toHaveCount(1);
   await page.locator('.search-input').fill('');
   await page.getByRole('button', { name: 'Arcade', exact: true }).click();
-  await expect(page.locator('.plan-game')).toHaveCount(5);
+  await expect(page.locator('.plan-game')).toHaveCount(
+    games.filter((game) => game.category === 'arcade').length,
+  );
   await page.getByRole('button', { name: 'Todos', exact: true }).click();
-  await expect(page.locator('.plan-game')).toHaveCount(16);
+  await expect(page.locator('.plan-game')).toHaveCount(games.length);
   await page.keyboard.press('Escape');
   await expect(page.locator('#floor-plan')).toBeHidden();
 

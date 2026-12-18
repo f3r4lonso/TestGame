@@ -1126,6 +1126,47 @@ body {
   padding-left: 1.5em;
 }
 
+/* Apoyo a los creadores: filas de «nombre + botón de estrella» y redes sociales. */
+.support-heading {
+  margin-top: 16px;
+  font-weight: 700;
+}
+
+.support-list {
+  display: grid;
+  gap: 10px;
+  max-width: 70ch;
+  margin-top: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.support-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.support-name {
+  flex: 1 1 14em;
+  min-width: 0;
+}
+
+.support-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.support-link {
+  --depth: 5px;
+  min-height: 44px;
+  text-decoration: none;
+}
+
 /* Sobre el papel el anillo blanco no se vería: el de tinta va por dentro. */
 .paper .push:focus-visible {
   outline-color: var(--ink);
@@ -2043,6 +2084,16 @@ body:not(:has(dialog[open])) #hallway:not([inert]) .hall-boss.in-view:not(.awake
 .screen-on .loop-ace {
   animation: loop-ace var(--loop-ace-time) ease-in-out infinite;
 }
+
+.screen-on .loop-truco-espada {
+  animation: loop-truco-espada 3.2s ease-in-out infinite;
+}
+
+@keyframes loop-truco-espada {
+  45%, 60% {
+    transform: translateY(-5px);
+  }
+}
 .screen-on .loop-element-spark {
   animation: loop-element var(--loop-element-time) ease-in-out infinite;
 }
@@ -2328,6 +2379,90 @@ body:not(:has(dialog[open])) #hallway:not([inert]) .hall-boss.in-view:not(.awake
   50% {
     opacity: 0.7;
     transform: translateY(-3px) scale(1.5);
+  }
+}
+
+/* Pac-Man y Baker Woman */
+.cabinet {
+  --loop-pacman-time: 2.4s;
+  --loop-pacman-run: 14px;
+  --loop-ghost-time: 2.4s;
+  --loop-splash-time: 2.6s;
+  --loop-cakebox-time: 2.6s;
+  --loop-candle-time: 2s;
+  --loop-baker-time: 2.4s;
+}
+.screen-on .loop-pacman {
+  animation: loop-pacman var(--loop-pacman-time) ease-in-out infinite;
+}
+.screen-on .loop-ghost {
+  animation: loop-ghost var(--loop-ghost-time) ease-in-out infinite;
+}
+.screen-on .loop-splash {
+  animation: loop-splash var(--loop-splash-time) ease-in-out infinite;
+}
+.screen-on .loop-cakebox {
+  animation: loop-cakebox var(--loop-cakebox-time) ease-in-out infinite;
+}
+.screen-on .loop-candle {
+  transform-origin: 50% 100%;
+  animation: loop-candle var(--loop-candle-time) ease-in-out infinite;
+}
+.screen-on .loop-baker {
+  transform-origin: 50% 100%;
+  animation: loop-baker var(--loop-baker-time) ease-in-out infinite;
+}
+
+@keyframes loop-pacman {
+  50% {
+    transform: translateX(var(--loop-pacman-run));
+  }
+}
+
+@keyframes loop-ghost {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* La cruz de nata se encoge y se esponja; en reposo se ve entera. */
+@keyframes loop-splash {
+  50% {
+    opacity: 0.8;
+    transform: scale(0.88);
+  }
+}
+
+/* La caja de pasteles salta por los aires y vuelve a aparecer. */
+@keyframes loop-cakebox {
+  60% {
+    opacity: 1;
+    transform: none;
+  }
+  85% {
+    opacity: 0;
+    transform: scale(0.8) rotate(10deg);
+  }
+  86% {
+    opacity: 0;
+    transform: none;
+  }
+}
+
+/* La llama de la vela tiembla como una mecha. */
+@keyframes loop-candle {
+  50% {
+    transform: scale(0.75, 1.2) rotate(-6deg);
+  }
+}
+
+/* La pastelera da saltitos de alegría. */
+@keyframes loop-baker {
+  30% {
+    transform: translateY(-3px) rotate(-3deg);
+  }
+  60% {
+    transform: translateY(-3px) rotate(3deg);
   }
 }
 
