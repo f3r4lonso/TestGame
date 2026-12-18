@@ -9,7 +9,7 @@
 //   betty.png, betty2.png, george.png  192 x 240, fotogramas de 48 x 48 (regX 10, regY 12).
 //     Fila 0 abajo, 1 izquierda, 2 arriba, 3 derecha (4 pasos cada una); fila 4, columna 0: derrota.
 //   bomb.png      140 x 28, 5 fotogramas de 28 x 28 (regX 5, regY 5, colocada a +7 px de la casilla).
-//   fire.png      766 x 38, fotogramas de 38 x 38; el juego usa los 6 primeros (colocado a +2, -5).
+//   fire.png      766 x 38, fotogramas de 38 x 38; el juego usa los 6 primeros (colocado a -3, -3).
 //   bonuses.png   96 x 32: velocidad, más bombas y más alcance (orden de Bonus.types).
 //   tile_*.png    32 x 32.
 //
@@ -385,60 +385,78 @@ function drawAll(withPreview) {
   }
 
   // ---------- Explosión de nata ----------
-  // El juego coloca cada fotograma a +2, -5 de su casilla: el centro de la casilla es (14, 21).
+  // El juego (js/Fire.js) usa UNA sola celda para centro, brazos y puntas, y la coloca a
+  // (FIRE_OX, FIRE_OY) de la esquina de su casilla de 32 px. Para que varias casillas seguidas
+  // formen una franja continua en horizontal y en vertical, todo se dibuja en coordenadas de
+  // casilla (tx, ty) y con texturas de periodo 32: donde dos celdas vecinas se solapan pintan
+  // exactamente los mismos colores, así que no hay costuras. La silueta llena la casilla y
+  // asoma por los cuatro lados como mucho 2 px (festón), lo justo para solaparse con la vecina.
+  // La celda está centrada en la casilla (cubre tx, ty de -3 a 35), así que es simétrica:
+  //   izquierda/arriba  borde entre -2 y 0  (la vecina anterior llega hasta 32..34 suyo = 0..2)
+  //   derecha/abajo     borde entre 32 y 34 (la vecina siguiente empieza en 30..32)
+  // Ninguna punta de brazo se queda corta y ninguna sobresale más de 2 px de su casilla.
+  // Si Fire.js cambia el desplazamiento, hay que cambiar estas constantes y revisar los bordes.
+  const FIRE_OX = -3;
+  const FIRE_OY = -3;
+  const EDGE_LO = 0; // borde izquierdo/superior sin festón; el festón lo adelanta 2 px
+  const EDGE_HI = 32; // borde derecho/inferior sin festón; el festón lo alarga 2 px
   function cream(i) {
     const f = frame(38, 38);
     if (i > 5) return f;
-    const k = [1, 0.88, 0.72, 0.55, 0.38, 0.22][i];
-    const cx = 15;
-    const cy = 21;
-    // Nube de nata montada: lóbulos que llegan al borde de la casilla y se funden con la vecina,
-    // así varias casillas seguidas forman un brazo continuo.
-    const lobes = [
-      [0, 0, 11],
-      [9, 0, 9],
-      [-9, 0, 9],
-      [0, 9, 9],
-      [0, -9, 9],
-      [8, 8, 6],
-      [-8, 8, 6],
-      [8, -8, 6],
-      [-8, -8, 6],
+    const mod = (n) => ((n % 32) + 32) % 32;
+    // Festón de nata: 0 en los múltiplos de 8, 1 entre medias (se repite igual en cada casilla).
+    const bump = (t) => Math.abs(Math.sin((Math.PI * t) / 8));
+    // Fotogramas 3-5: la nata se recoge en una cruz (sigue continua en ambos sentidos) y se deshace.
+    const h = i < 3 ? 99 : 11;
+    const keep = (u, v) =>
+      i < 4 || (i === 4 ? (u + v) % 2 === 0 : (u + v) % 4 === 0 && v % 2 === 0);
+    const bits = [
+      [6, 7, MINT],
+      [21, 5, MUSTARD],
+      [26, 18, LILAC],
+      [9, 24, MUSTARD],
+      [4, 15, LILAC],
+      [17, 27, MINT],
     ];
-    for (const [dx, dy, r] of lobes) f.e(cx + dx * k, cy + dy * k, r * k + 0.5, r * k + 0.5, PINK);
-    for (const [dx, dy, r] of lobes)
-      if (r * k > 3) f.e(cx + dx * k, cy + dy * k, r * k - 2, r * k - 2, CREAM);
-    for (const [dx, dy, r] of lobes)
-      if (r * k > 5)
-        f.e(cx + (dx - r / 3) * k, cy + (dy - r / 3) * k, r * k * 0.35, r * k * 0.3, '#ffffff');
-    // Remolino rosa y virutas de colores dentro de la nata
-    if (i < 4) {
-      f.ring(cx, cy, 6 * k + 1, 6 * k + 1, 1.2, PINK);
-      // Virutas de colores
-      const bits = [
-        [-5, -4, MINT],
-        [4, -6, MUSTARD],
-        [6, 3, LILAC],
-        [-3, 6, MUSTARD],
-        [-8, 2, LILAC],
-        [1, 8, MINT],
-      ];
-      for (const [dx, dy, c] of bits)
-        f.r(Math.round(cx + dx * k), Math.round(cy + dy * k), 2, 1, c);
-    }
-    // Salpicaduras sueltas que se alejan
-    const drops = [
-      [-1, -1],
-      [1, -1],
-      [1, 1],
-      [-1, 1],
-    ];
-    if (i >= 1)
-      for (const [dx, dy] of drops) {
-        const d = 10 + i * 2.2;
-        f.e(cx + dx * d, cy + dy * d, 2.6 - i * 0.25, 2.6 - i * 0.25, i % 2 ? PINK : CREAM);
+    for (let sy = 0; sy < 38; sy++)
+      for (let sx = 0; sx < 38; sx++) {
+        const tx = sx + FIRE_OX;
+        const ty = sy + FIRE_OY;
+        const inside =
+          tx >= EDGE_LO - 2 * bump(ty) &&
+          tx < EDGE_HI + 2 * bump(ty) &&
+          ty >= EDGE_LO - 2 * bump(tx) &&
+          ty < EDGE_HI + 2 * bump(tx);
+        if (!inside) continue;
+        if (Math.abs(ty - 16) >= h + bump(tx) && Math.abs(tx - 16) >= h + bump(ty)) continue;
+        const u = mod(tx);
+        const v = mod(ty);
+        if (!keep(u, v)) continue;
+        // Distancia al centro de la casilla y a los picos de nata de cada cuarto de casilla.
+        const d = Math.hypot(u + 0.5 - 16, v + 0.5 - 16);
+        const peak = Math.hypot(mod(u - 4) % 16 - 8 + 0.5, mod(v - 4) % 16 - 8 + 0.5);
+        let c;
+        // Sin aros ni bordes por casilla: el brazo se lee como una sola franja de nata.
+        if (i === 0) c = peak < 2.5 ? CREAM : WHITE;
+        else if (i === 1) c = peak < 2.5 ? WHITE : CREAM;
+        else if (i === 2) c = peak < 2 ? WHITE : d < 3 ? '#ffd6e0' : CREAM;
+        else if (i === 3) c = peak < 2.5 ? WHITE : CREAM;
+        else c = (u >> 1) % 2 ? CREAM : WHITE;
+        f.p(sx, sy, c);
       }
-    if (i >= 2) f.outline('#c43d62');
+    // Virutas de colores (en coordenadas de casilla, también periódicas)
+    if (i < 3)
+      for (const [u, v, c] of bits)
+        for (const [dx, dy] of [
+          [0, 0],
+          [1, 0],
+        ])
+          for (const k of [-32, 0, 32])
+            for (const l of [-32, 0, 32]) {
+              const sx = u + dx + k - FIRE_OX;
+              const sy = v + dy + l - FIRE_OY;
+              if (sx >= 0 && sy >= 0 && sx < 38 && sy < 38 && f.g[sy][sx]) f.p(sx, sy, c);
+            }
     return f;
   }
 

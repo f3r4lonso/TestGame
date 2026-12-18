@@ -43,8 +43,9 @@ Fire = Entity.extend({
         this.position = position;
 
         var pixels = Utils.convertToBitmapPosition(position);
-        this.bmp.x = pixels.x + 2;
-        this.bmp.y = pixels.y - 5;
+        // Celda de 38 px centrada en la casilla de 32 px (Baker Woman: ver FIRE_OX/FIRE_OY del generador).
+        this.bmp.x = pixels.x - 3;
+        this.bmp.y = pixels.y - 3;
 
         gGameEngine.stage.addChild(this.bmp);
     },

@@ -70,8 +70,22 @@ InputEngine = Class.extend({
         return !!(t && (t.tagName == 'INPUT' || t.tagName == 'TEXTAREA' || t.isContentEditable));
     },
 
+    /**
+     * Adaptacion: teclas que el juego no debe capturar, para que la pagina las use
+     * (Espacio/Enter activan el boton enfocado, Escape cierra paneles...).
+     */
+    activeOnControls: { 27: true, 77: true }, // con un boton enfocado, Escape (menu) y M (sonido) siguen activas
+    shouldIgnore: function(event) {
+        if (this.isTyping(event)) { return true; }
+        // Panel de resultado o ranking (../scores.js) abiertos: el teclado es de la pagina.
+        if (document.querySelector('.bg-overlay.show, .sc-modal.show')) { return true; }
+        var t = event.target;
+        var onControl = !!(t && t.closest && t.closest('button, a[href], select, [role="button"]'));
+        return onControl && !this.activeOnControls[event.keyCode];
+    },
+
     onKeyDown: function(event) {
-        if (gInputEngine.isTyping(event)) {
+        if (gInputEngine.shouldIgnore(event)) {
             gInputEngine.typingKeys[event.keyCode] = true;
             return;
         }

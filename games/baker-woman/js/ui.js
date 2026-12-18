@@ -204,6 +204,22 @@
       applyPause();
     });
     window.addEventListener('blur', releaseAllControls);
+    // Escape cierra el panel de resultado (como su boton «Cerrar»), salvo que el ranking
+    // este abierto encima: entonces solo se cierra el ranking (lo hace ../scores.js).
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !overlay || !overlay.classList.contains('show')) return;
+      if (document.querySelector('.sc-modal.show')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      hideOverlay();
+    });
+    // Un boton pulsado con el raton o el dedo no se queda con el foco: si no, Espacio,
+    // flechas y WASD irian al boton (ver InputEngine.shouldIgnore) y no al juego.
+    document.addEventListener('click', function (e) {
+      if (e.detail === 0) return; // teclado: el foco se queda donde esta
+      var btn = e.target.closest && e.target.closest('button');
+      if (btn && !btn.closest('#overlay, .sc-modal')) btn.blur();
+    });
     window.addEventListener('scores:modal', function (e) {
       pauseReasons.ranking = !!(e.detail && e.detail.open);
       applyPause();

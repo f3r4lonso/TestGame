@@ -164,9 +164,12 @@ button:hover {
     align-items: center;
   }
 
-  /* Botón Ranking (../scores.js) encima de la consola, no sobre sus mandos. */
+  /* Botón Ranking (../scores.js) arriba a la derecha, junto a la cabecera y con la página:
+     flotando sobre la consola tapaba la nota de ayuda (no hay hueco libre a 375x667). */
   .sc-fab {
-    bottom: calc(var(--gb-h) + 10px) !important;
+    position: absolute !important;
+    top: 10px;
+    bottom: auto !important;
     min-height: 44px;
   }
 
@@ -203,6 +206,7 @@ button:hover {
 
   /* Ranking bajo los botones de la columna derecha, lejos de A/B. */
   .sc-fab {
+    position: fixed !important;
     top: 168px !important;
     right: 14px !important;
     bottom: auto !important;

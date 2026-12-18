@@ -285,11 +285,9 @@ test.describe('Baker Woman', () => {
     expect(errors).toEqual([]);
   });
 
-  // BUG (gameplay-dev): InputEngine hace preventDefault del keydown de Espacio (acción «bomb»),
-  // así que el botón enfocado no se activa con Espacio. Al arreglarlo, quitar `test.fail`.
+  // Regresión: InputEngine no debe capturar Espacio con el panel de resultado abierto.
   test('Espacio activa el botón enfocado «Jugar de nuevo»', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name === 'mobile', 'teclado: proyecto de escritorio');
-    test.fail();
     await startSingle(page);
     await winNow(page);
     const again = page.locator('#overlay').getByRole('button', { name: 'Jugar de nuevo' });
