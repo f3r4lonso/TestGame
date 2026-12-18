@@ -1,4 +1,11 @@
-# Truco — baraja española pixel art
+# Truco contra el jefe
+
+La mesa en `index.html` usa las 40 cartas de `assets/cards/cartas-espanolas/`
+del proyecto `cartas-espanolas`. Conserva los valores de `data/deck.json`
+y el dorso anterior. `preview.html` muestra la baraja pixel art de referencia.
+El [motor y el bot](truquito/README.md) proceden de Truquito.
+
+## Baraja de referencia
 
 Assets de la baraja para el **Truco** argentino (40 cartas: 1–7 y 10–12 de
 oros, copas, espadas y bastos).

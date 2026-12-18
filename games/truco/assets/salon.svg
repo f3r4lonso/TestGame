@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1200" height="850" viewBox="0 0 1200 850">
+  <defs>
+    <pattern id="brick" width="184" height="68" patternUnits="userSpaceOnUse">
+      <path fill="none" stroke="#113847" stroke-width="3" d="M0 1h184M0 35h184M46 1v34m92 0V1M1 35v33m91 0v33"/>
+      <path fill="#66d1bb" opacity=".09" d="M49 4h85v4H49zM5 38h84v3H5zM96 38h85v28H96z"/>
+    </pattern>
+    <pattern id="rug" width="156" height="92" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke-width="3" stroke-linejoin="round">
+        <path stroke="#de75ac" d="m18 18 26 4-21 8zM93 70l8-6 10 5 9-7"/>
+        <path stroke="#57c3be" d="m24 72 8-7m72-45 16 6m14 21 9-2"/>
+        <ellipse stroke="#f7c23c" cx="70" cy="44" rx="8" ry="4"/>
+      </g>
+    </pattern>
+    <g id="bulb">
+      <circle cy="17" r="31" fill="#ffb632" opacity=".07"/>
+      <circle cy="17" r="17" fill="#ffb632" opacity=".16"/>
+      <rect x="-6" y="-2" width="12" height="15" rx="3" fill="#161632"/>
+      <ellipse cy="17" rx="8" ry="10" fill="#ffd465" stroke="#e68a38" stroke-width="2"/>
+      <ellipse cx="-2" cy="15" rx="4" ry="6" fill="#fff6cd"/>
+    </g>
+    <g id="wire">
+      <path d="M0 3Q150 87 300 3" fill="none" stroke="#141933" stroke-width="5"/>
+      <use xlink:href="#bulb" x="30" y="18"/>
+      <use xlink:href="#bulb" x="90" y="38"/>
+      <use xlink:href="#bulb" x="150" y="45"/>
+      <use xlink:href="#bulb" x="210" y="38"/>
+      <use xlink:href="#bulb" x="270" y="18"/>
+    </g>
+    <g id="cab" stroke="#14112e" stroke-width="5" stroke-linejoin="round" fill="currentColor">
+      <ellipse cx="92" cy="341" rx="129" ry="21" stroke="none" fill="#171035" opacity=".65"/>
+      <path d="M0 0h150l29 18v39l-12 15 3 97 14 26v28l-9 13v106H30L3 325V205l6-33V59L0 44Z"/>
+      <path d="M0 0l29 18v40l-11 13 6 98 12 26v28l-7 12v106L3 325V205l6-33V59L0 44Z" fill="#201744" fill-opacity=".52"/>
+      <path d="M29 18h150M29 58h150M36 223h148M29 235h146M30 328h145" fill="none"/>
+      <path d="M39 26h130v24H39Z" fill="#fff1d2" stroke-width="3"/>
+      <path d="M43 32h122v5H43zm0 9h122v4H43Z" stroke="none"/>
+      <path d="m104 19 8 12 17 6-16 5-9 14-9-14-17-5 17-6Z" fill="#f7c23c" stroke-width="3"/>
+      <path d="m18 71 149 1 3 97H24Z" fill="#201744"/>
+      <rect x="34" y="78" width="121" height="84" rx="14" fill="#10142f"/>
+      <rect x="41" y="84" width="107" height="71" rx="11" stroke="none" opacity=".28"/>
+      <path d="M45 145l22-22 14 9 23-26 40 39Z" stroke="none"/>
+      <path d="m93 119 11-13 13 13-9-4-5 5-4-5Z" fill="#fff1d2" stroke="none"/>
+      <circle cx="71" cy="107" r="11" fill="#f7c23c" stroke="none"/>
+      <path d="m46 112 22-24h19l-41 43zm68-14h7m9 10h6" fill="#fff" fill-opacity=".15" stroke="#fff1d2" stroke-width="2" stroke-opacity=".3"/>
+      <path d="M24 169h146l14 26H36Z" fill="#373055"/>
+      <path d="M62 184v-21" stroke-width="7"/>
+      <circle cx="62" cy="162" r="9" fill="#e9472f" stroke-width="3"/>
+      <circle cx="59" cy="159" r="3" fill="#fff1d2" stroke="none"/>
+      <g stroke-width="3">
+        <ellipse cx="111" cy="184" rx="8" ry="5" fill="#53d4be"/>
+        <ellipse cx="130" cy="180" rx="8" ry="5" fill="#f7c23c"/>
+        <ellipse cx="149" cy="184" rx="8" ry="5" fill="#e9472f"/>
+      </g>
+      <path d="M41 202h138" stroke="#fff1d2" stroke-opacity=".4" stroke-width="3"/>
+      <path d="M32 239h141v87H32Z" fill="#201744" opacity=".38" stroke="none"/>
+      <path d="m33 283 35 26h70l35-26m-140 15 30 22h80l30-22" fill="none" stroke="currentColor" stroke-width="6"/>
+      <rect x="77" y="245" width="51" height="51" rx="5" fill="#332950" stroke-width="4"/>
+      <path d="M91 253v18m22-18v18" stroke="#f7c23c" stroke-width="10"/>
+      <path d="M91 255v10m22-10v10M89 283h27" stroke-width="4"/>
+    </g>
+  </defs>
+  <path fill="#14535c" d="M0 0h1200v340H0z"/>
+  <path fill="url(#brick)" opacity=".65" d="M0 0h1200v314H0z"/>
+  <path fill="#151835" d="M0 307h1200v37H0z"/>
+  <path stroke="#1b8487" stroke-width="6" d="M0 315h1200"/>
+  <path fill="#33246b" d="M0 342h1200v508H0z"/>
+  <path fill="url(#rug)" opacity=".26" d="M0 342h1200v508H0z"/>
+  <path fill="#19133d" opacity=".42" d="M0 342h1200v55H0z"/>
+  <use xlink:href="#wire"/>
+  <use xlink:href="#wire" x="300"/>
+  <use xlink:href="#wire" x="600"/>
+  <use xlink:href="#wire" x="900"/>
+  <use xlink:href="#cab" color="#248e9c" transform="translate(239 96) scale(.85)"/>
+  <use xlink:href="#cab" color="#cb4569" transform="translate(961 96) scale(-.85 .85)"/>
+  <use xlink:href="#cab" color="#d84c32" transform="translate(85 74) scale(1.09)"/>
+  <use xlink:href="#cab" color="#287ac1" transform="translate(1115 74) scale(-1.09 1.09)"/>
+  <use xlink:href="#cab" color="#7559b8" transform="translate(-116 42) scale(1.34)"/>
+  <use xlink:href="#cab" color="#e69329" transform="translate(1316 42) scale(-1.34 1.34)"/>
+</svg>

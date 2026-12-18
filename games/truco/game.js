@@ -1,4 +1,5 @@
 import { bossArt } from '../portal/assets/boss-art.js';
+import { mountChat } from './chat.js';
 import { cardIndex, scoreLabel } from './cards.js';
 import { mediumBot } from './truquito/bots/medium.js';
 import { sameCard } from './truquito/engine/cards.js';
@@ -31,6 +32,7 @@ const notice = find('notice');
 const playerHand = find('player-hand');
 const bossHand = find('boss-hand');
 const tricks = find('tricks');
+const chat = mountChat(find('chat'), find('chat-toggle'));
 const formatButtons = [...format.querySelectorAll('button[data-target]')];
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -52,10 +54,11 @@ function button(label, onClick) {
 function image(card, alt) {
   const element = document.createElement('img');
   element.className = 'card';
-  element.src = `assets/${card ? localCard(card).image : deck.back}`;
+  element.src = card
+    ? `assets/cards/cartas-espanolas/${localCard(card).id.replace('_', '-')}.png`
+    : `assets/${deck.back}`;
   element.alt = card ? localCard(card).label : alt;
-  element.width = deck.cardSize[0];
-  element.height = deck.cardSize[1];
+  [element.width, element.height] = card ? [638, 928] : deck.cardSize;
   return element;
 }
 
@@ -66,6 +69,8 @@ function start(target) {
   events = [];
   format.hidden = true;
   table.hidden = false;
+  chat.reset();
+  chat.post('Mesa', `Mano 1 · A ${target} puntos`);
   render();
   notice.focus({ preventScroll: true });
 }
@@ -83,8 +88,29 @@ function act(seat, action) {
     actions.contains(document.activeElement) || playerHand.contains(document.activeElement);
   const result = applyAction(game, seat, action);
   if (!result.ok) return;
+  const before = [...game.scores];
   game = result.state;
   events = result.events;
+  for (const event of events) {
+    const who = event.seat === BOSS ? 'Jefe' : 'Tú';
+    if (event.type === 'call') chat.post(who, `¡${calls[event.call]}!`);
+    if (Object.hasOwn(responses, event.type))
+      chat.post(who, event.type === 'mazo' ? 'Me voy al mazo.' : responses[event.type]);
+    if (event.type === 'points') chat.post(who, `${event.points} de envido.`);
+    if (event.type === 'sonBuenas') chat.post(who, 'Son buenas.');
+    if (event.type === 'score') {
+      const points = Math.min(event.points, game.config.target - before[event.seat]);
+      before[event.seat] += points;
+      chat.post('Mesa', `${who} +${points} · ${event.reason === 'envido' ? 'Envido' : 'Mano'}`);
+    }
+    if (event.type === 'gameEnd')
+      chat.post(
+        'Jefe',
+        event.winner === BOSS
+          ? 'Gané. Hoy sí me he ganado la siesta.'
+          : 'Bien jugado. La próxima me despierto antes.',
+      );
+  }
   betweenHands = game.winner === null && events.some((event) => event.type === 'roundEnd');
   render();
   if (focusWasInControls) {
@@ -96,6 +122,7 @@ function act(seat, action) {
 function continueHand() {
   betweenHands = false;
   events = [];
+  chat.post('Mesa', `Mano ${game.roundNumber}`);
   render();
   notice.focus({ preventScroll: true });
 }
@@ -108,37 +135,22 @@ function bossMove() {
 
 function drawTricks(round) {
   tricks.replaceChildren();
-  for (let index = 0; index < 3; index++) {
-    const trick = round.tricks[index];
-    const slot = document.createElement('li');
-    const label = document.createElement('span');
-    const winner = trick?.winner;
-    label.textContent =
-      winner === BOSS
-        ? 'El jefe'
-        : winner === PLAYER
-          ? 'Tú'
-          : winner === 'parda'
-            ? 'Parda'
-            : `Baza ${index + 1}`;
-    slot.append(label);
+  for (const [index, trick] of round.tricks.entries()) {
     for (const [seat, name] of [
       [BOSS, 'El jefe'],
       [PLAYER, 'Tú'],
     ]) {
-      const card = trick?.cards[seat];
+      const card = trick.cards[seat];
       if (card) {
         const face = image(card);
         face.alt = `${name}: ${face.alt}`;
-        slot.append(face);
-      } else {
-        const empty = document.createElement('span');
-        empty.className = 'empty-card';
-        empty.setAttribute('aria-hidden', 'true');
-        slot.append(empty);
+        face.dataset.seat = seat;
+        face.style.gridColumn = index + 1;
+        if (events.some((e) => e.type === 'play' && sameCard(e.card, card)))
+          face.classList.add('played');
+        tricks.append(face);
       }
     }
-    tricks.append(slot);
   }
 }
 
@@ -217,8 +229,7 @@ function actionSummary() {
         messages.push(`${name}: Son buenas.`);
         break;
       case 'trick':
-        if (event.winner === 'parda') messages.push('Baza parda.');
-        else messages.push(event.winner === BOSS ? 'El jefe ganó la baza.' : 'Ganaste la baza.');
+        if (event.winner === 'parda') messages.push('Parda.');
         break;
       case 'score':
         if (event.reason === 'envido')
@@ -258,7 +269,16 @@ function render() {
   else if (round.truco.pending)
     stateMessage = `Responde: ${raises[round.truco.pending.level - 1]}.`;
   else stateMessage = 'Tu turno.';
-  notice.textContent = [actionSummary(), stateMessage].filter(Boolean).join(' ');
+  const summary = document.createElement('span');
+  summary.className = 'sr-only';
+  summary.textContent = `${actionSummary()} `;
+  notice.replaceChildren(summary, stateMessage);
+  find('rival').classList.toggle('thinking', actor === BOSS);
+  find('rival').dataset.speech = events
+    .filter((e) => e.seat === BOSS)
+    .map((e) => (e.type === 'call' ? `¡${calls[e.call]}!` : responses[e.type]))
+    .filter(Boolean)
+    .join(' ');
   if (actor === BOSS) botTimer = setTimeout(bossMove, reduceMotion.matches ? 0 : 620);
 }
 
@@ -279,9 +299,11 @@ async function loadTable() {
       control.addEventListener('click', () => start(Number(control.dataset.target)));
     }
   } catch {
-    loadStatus.textContent = 'No se pudo cargar la baraja. Recarga la página para volver a intentar.';
+    loadStatus.textContent =
+      'No se pudo cargar la baraja. Recarga la página para volver a intentar.';
   }
 }
 
 find('boss-art').innerHTML = bossArt({ body: 'chair' });
+find('rival').innerHTML = bossArt({ body: 'counter' });
 await loadTable();

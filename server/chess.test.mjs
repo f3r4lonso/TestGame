@@ -28,6 +28,14 @@ async function open(dbPath = ':memory:') {
 }
 const rooms = '/api/chess/rooms';
 
+test('descarga de la baraja de Truco', async (t) => {
+  const server = await open();
+  t.after(server.close);
+  const res = await fetch(`${server.base}/games/truco/assets/baraja-espanola.zip`, { method: 'HEAD' });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'application/zip');
+});
+
 test('dos asientos, validación de jugadas, mate y resultado tras reiniciar', async () => {
   const folder = await mkdtemp(join(tmpdir(), 'sma-chess-'));
   const db = join(folder, 'chess.sqlite');

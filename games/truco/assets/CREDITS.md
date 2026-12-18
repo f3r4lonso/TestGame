@@ -1,7 +1,13 @@
 # Créditos y licencias — Truco
 
-Este proyecto usa **dos barajas españolas pixel art**. Cada una tiene su
-licencia; respétalas por separado.
+La mesa usa los **40 frentes del proyecto `cartas-espanolas`**, copiados de
+`salida/cartas/` a `cards/cartas-espanolas/`, excepto el 3 de copas, sustituido
+por la imagen aportada con tres copas en vertical y ajustado a 638 × 928.
+Los 40 frentes llevan un marco exterior continuo con esquinas transparentes.
+El marco interior tiene pintas arriba y abajo: oros sin cortes, copas con uno,
+espadas con dos y bastos con tres. El dorso procede
+de `pixel-wikimedia`. Las licencias de los otros paquetes que se describen
+a continuación no se aplican a los 40 frentes.
 
 ---
 

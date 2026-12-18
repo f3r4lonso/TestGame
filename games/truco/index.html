@@ -9,15 +9,20 @@
   </head>
   <body>
     <main>
-      <header class="marquee">
-        <h1>Truco contra el jefe</h1>
-      </header>
-
       <section id="format" class="format" aria-labelledby="format-title">
-        <div id="boss-art" class="boss-art" aria-hidden="true"></div>
-        <div>
+        <h1>Truco contra el jefe</h1>
+        <div class="scene">
+          <div id="boss-art" class="opponent" aria-hidden="true"></div>
+          <div class="wood">
+            <div class="sample" aria-hidden="true">
+              <img src="assets/cards/cartas-espanolas/oros-07.png" alt="" />
+              <img src="assets/cards/cartas-espanolas/espadas-01.png" alt="" />
+              <img src="assets/cards/cartas-espanolas/bastos-01.png" alt="" />
+            </div>
+          </div>
+        </div>
+        <div class="selection">
           <h2 id="format-title" tabindex="-1">¿A cuántos puntos?</h2>
-          <p>«Reparte tú, que estoy descansando.»</p>
           <div class="format-actions">
             <button type="button" data-target="15" disabled>
               <strong>15 puntos</strong><span>Solo malas</span>
@@ -28,32 +33,65 @@
           </div>
           <p id="load-status" role="status">Preparando la baraja…</p>
           <noscript>Activa JavaScript para jugar.</noscript>
+          <footer>
+            Sin flor · <a href="assets/baraja-espanola.zip" download>Descargar baraja</a> ·
+            <a href="assets/CREDITS.md" target="_blank" rel="noopener">Créditos</a>
+          </footer>
         </div>
       </section>
 
       <section id="mesa" class="table" aria-label="Mesa de Truco" hidden>
-        <header class="scoreboard" role="group" aria-label="Marcador">
-          <div>
-            <strong>El jefe</strong>
-            <span id="boss-score"></span>
+        <div class="play">
+          <header class="scoreboard" role="group" aria-label="Marcador">
+            <div>
+              <strong>El jefe</strong>
+              <span id="boss-score"></span>
+            </div>
+            <p id="round-label"></p>
+            <div>
+              <strong>Tú</strong>
+              <span id="player-score"></span>
+            </div>
+            <button type="button" id="chat-toggle" aria-controls="chat" aria-expanded="false">
+              Chat
+            </button>
+          </header>
+          <div class="scene">
+            <div class="opponent" role="img" aria-label="El jefe, sentado frente a ti">
+              <div id="rival"></div>
+              <div id="boss-hand" class="hand"></div>
+            </div>
+            <div class="wood">
+              <div id="tricks" aria-label="Cartas jugadas" role="group"></div>
+            </div>
+            <div id="player-hand" class="hand" role="group" aria-label="Tus cartas"></div>
           </div>
-          <p id="round-label"></p>
-          <div>
-            <strong>Tú</strong>
-            <span id="player-score"></span>
-          </div>
-        </header>
-        <div id="boss-hand" class="hand"></div>
-
-        <ol id="tricks" class="tricks" aria-label="Bazas"></ol>
-        <p id="notice" class="notice" role="status" aria-atomic="true" tabindex="-1"></p>
-        <div id="player-hand" class="hand" role="group" aria-label="Tus cartas"></div>
-        <div id="actions" class="actions" role="group" aria-label="Acciones"></div>
+          <p id="notice" class="notice" role="status" aria-atomic="true" tabindex="-1"></p>
+          <div id="actions" class="actions" role="group" aria-label="Acciones"></div>
+        </div>
+        <aside id="chat" aria-labelledby="chat-title">
+          <header>
+            <h2 id="chat-title">Chat de mesa</h2>
+            <button type="button" id="close-chat" aria-label="Cerrar chat">×</button>
+          </header>
+          <ol id="messages" role="log" aria-label="Mensajes de la mesa" tabindex="0"></ol>
+          <form id="send">
+            <input
+              id="message"
+              aria-label="Mensaje a la mesa"
+              placeholder="Mensaje a la mesa"
+              maxlength="240"
+              autocomplete="off"
+              required
+            />
+            <button type="submit" aria-label="Enviar mensaje">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                <path fill="currentColor" d="M2 3l20 9-20 9 2-8 11-1-11-1z" />
+              </svg>
+            </button>
+          </form>
+        </aside>
       </section>
-
-      <footer>
-        Truco argentino sin flor · <a href="assets/CREDITS.md">Créditos de la baraja</a>
-      </footer>
     </main>
   </body>
 </html>

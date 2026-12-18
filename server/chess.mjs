@@ -236,6 +236,7 @@ export async function makeChessServer({ dbPath = resolve(root, 'server/data/ches
       if (path.endsWith('/')) path += 'index.html';
       const ext = extname(path);
       const type =
+        (path === '/games/truco/assets/baraja-espanola.zip' ? 'application/zip' : undefined) ??
         types[ext] ??
         (!ext && plainNames.has(path.split('/').pop()) ? 'text/plain; charset=utf-8' : undefined);
       const file = resolve(root, `.${path}`);
