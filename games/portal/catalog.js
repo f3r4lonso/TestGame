@@ -177,6 +177,7 @@ export const games = [
     featured: false,
     external: false,
     path: 'games/baker-woman/index.html',
+    immersive: true, // en móvil: pantalla completa y sin barra superior
     tags: ['reposteria', 'laberinto', 'explosiones'],
   },
   {

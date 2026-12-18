@@ -170,6 +170,9 @@ export function createPlayer({ onClose }) {
     overlay.style.setProperty('--enamel', game.enamel ?? cabinetColors[game.id]);
     overlay.classList.add('open');
     overlay.setAttribute('aria-hidden', 'false');
+    if (game.immersive && matchMedia('(hover: none) and (pointer: coarse)').matches) {
+      enterImmersive();
+    }
     document.body.style.overflow = 'hidden';
     title.textContent = game.title;
     openTab.href = game.path;
@@ -197,8 +200,20 @@ export function createPlayer({ onClose }) {
     back.focus({ preventScroll: true });
   }
 
+  // Móvil: el juego ocupa toda la pantalla, sin la barra superior (queda un «Volver» pequeño),
+  // y se pide pantalla completa y apaisado. Ambas peticiones pueden rechazarse sin problema.
+  function enterImmersive() {
+    overlay.classList.add('immersive');
+    overlay.requestFullscreen?.()?.then(
+      () => screen.orientation?.lock?.('landscape')?.catch(() => {}),
+      () => {},
+    );
+  }
+
   function close() {
     if (!current) return;
+    overlay.classList.remove('immersive');
+    screen.orientation?.unlock?.();
     const game = current;
     current = null;
     cancelEntrance?.();

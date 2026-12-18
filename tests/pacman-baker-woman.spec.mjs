@@ -347,7 +347,7 @@ test.describe('Baker Woman', () => {
     await waitMenuReady(page);
     const board = await page.locator('#canvas').boundingBox();
     expect(board.height).toBeGreaterThanOrEqual(390 * 0.94);
-    await expect(page.locator('.gb-console')).toBeHidden();
+    await expect(page.locator('.gb-console')).toHaveCount(0);
     await expect(page.locator('.bg-toolbar')).toBeHidden();
     await expect(page.locator('#bw-pause')).toBeHidden();
     await expect(page.locator('#bw-stick')).toBeVisible();
@@ -372,7 +372,7 @@ test.describe('Baker Woman', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(page.getByRole('dialog', { name: 'Gira el móvil' })).toBeVisible();
     await expect(page.locator('#canvas')).toBeHidden();
-    await expect(page.locator('.gb-console')).toBeHidden();
+    await expect(page.locator('.gb-console')).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => globalThis.gGameEngine.paused)).toBe(true);
     // Al volver a horizontal sigue en pausa hasta que se pulse «Seguir».
     await page.setViewportSize({ width: 844, height: 390 });
@@ -549,6 +549,37 @@ test.describe('licencias en disco y servidas', () => {
       }
     });
   }
+});
+
+test.describe('Baker Woman en móvil apaisado', () => {
+  test('modo inmersivo: sin barra y controles en los márgenes, fuera del tablero', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'solo táctil');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await enterHall(page);
+    await page.locator('.cabinet[data-game="baker-woman"]').focus();
+    await page.keyboard.press('Enter');
+    const overlay = page.locator('#game-overlay');
+    await expect(overlay).toHaveClass(/immersive/);
+    await expect(page.locator('#overlay-title')).toBeHidden();
+    await expect(page.locator('#btn-open-tab')).toBeHidden();
+    await expect(page.locator('#btn-back')).toBeVisible();
+    const game = page.frameLocator('#game-container iframe');
+    await game.locator('#bw-start').click();
+    await game.locator('#bw-cake').waitFor();
+    const canvas = await game.locator('#canvas').boundingBox();
+    const cake = await game.locator('#bw-cake').boundingBox();
+    const stick = await game.locator('#bw-stick').boundingBox();
+    expect(cake.x + cake.width).toBeLessThanOrEqual(canvas.x + 2);
+    expect(stick.x).toBeGreaterThanOrEqual(canvas.x + canvas.width - 2);
+    if (process.env.BW_SHOT) await page.screenshot({ path: process.env.BW_SHOT });
+    // «Volver» sigue ahí para salir sin la barra.
+    await page.locator('#btn-back').click();
+    await expect(overlay).not.toHaveClass(/open/);
+    await expect(overlay).not.toHaveClass(/immersive/);
+  });
 });
 
 test.describe('el salón', () => {
