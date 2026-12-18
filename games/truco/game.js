@@ -14,6 +14,7 @@ import {
 
 const PLAYER = 0;
 const BOSS = 1;
+const BOSS_DELAY = 1500;
 const calls = {
   envido: 'Envido',
   realEnvido: 'Real envido',
@@ -279,7 +280,7 @@ function render() {
     .map((e) => (e.type === 'call' ? `¡${calls[e.call]}!` : responses[e.type]))
     .filter(Boolean)
     .join(' ');
-  if (actor === BOSS) botTimer = setTimeout(bossMove, reduceMotion.matches ? 0 : 620);
+  if (actor === BOSS) botTimer = setTimeout(bossMove, reduceMotion.matches ? 0 : BOSS_DELAY);
 }
 
 async function loadTable() {

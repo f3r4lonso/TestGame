@@ -424,7 +424,7 @@ a {
     }
   }
   #rival.thinking svg {
-    animation: ponder 0.6s ease-in-out;
+    animation: ponder 1.5s ease-in-out infinite;
   }
   @keyframes ponder {
     50% {
