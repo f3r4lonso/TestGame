@@ -16,7 +16,7 @@ Autoría de diseño de juego. Las frases salen tal cual en `games/portal/boss-li
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Hueco entre bocadillos                                              | 4000 ms (`BUBBLE_GAP_MS`). Los juguetes que lo molestan dentro del hueco, nada                  |
 | Tocarlo a él (`poke`)                                               | Siempre contesta, sin esperar el hueco                                                          |
-| Sacar o guardar la Pokédex en la caja (`pokedex`, `pokedexBack`)    | Siempre contestan, como `poke`. Dormido murmura y sigue dormido; despierto protesta             |
+| Sacar o guardar la Pokédex en la caja (`pokedex`, `pokedexBack`)    | Siempre contestan, como `poke`. Salen en el bocadillo de la caja                                |
 | Abrir la caja o sacar un objeto (`lost-open`, `lost-*`)             | Siempre contestan, como `poke`                                                                  |
 | Repetición                                                          | Nunca la misma frase dos veces seguidas para la misma fuente                                    |
 | Bocadillo                                                           | Visible unos 3 s y se va solo                                                                   |
@@ -58,9 +58,10 @@ Autoría de diseño de juego. Las frases salen tal cual en `games/portal/boss-li
 
 ### `pokedex`: sacan de la caja de objetos perdidos el aparato de Pablo
 
-El aparato es de Pablo, que se lo dejó; el jefe lo custodia en la caja. Valen para el jefe dormido (murmura) y para el
-despierto (protesta), así que ninguna dice en qué estado está. No nombran el aparato por su marca. Ni estas ni las de
-`pokedexBack` deletrean onomatopeyas (`zzz`, `mmm`, `ejem`…): lo comprueba `tests/portal/boss-brain.test.mjs`.
+El aparato es de Pablo, que se lo dejó; el jefe lo custodia en la caja. Salen en el bocadillo de la caja y no cambian el
+sueño del jefe de la butaca; aun así, ninguna dice si está dormido o despierto. No nombran el aparato por su marca. Ni
+estas ni las de `pokedexBack` deletrean onomatopeyas (`zzz`, `mmm`, `ejem`…): lo comprueba
+`tests/portal/boss-brain.test.mjs`.
 
 1. Eso es de Pablo. Se lo dejó en la butaca de al lado.
 2. Los bichos de Pablo. Mira, pero no los cambies de sitio.
