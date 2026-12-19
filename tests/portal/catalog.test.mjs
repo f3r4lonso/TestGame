@@ -62,13 +62,30 @@ test('los seis juegos externos tienen una dirección https y los demás una ruta
 test('el pasillo agrupa por zona, conserva el orden interno y no altera el catálogo', () => {
   const before = ids(games);
   const hall = hallGames();
+  const inHall = games.filter((g) => g.place !== 'lost');
   assert.deepEqual(CATEGORY_ORDER, ['arcade', 'puzzle', 'mesa', 'cartas']);
-  assert.deepEqual([...new Set(hall.map((g) => g.category))], CATEGORY_ORDER);
+  // Las zonas sin máquinas (Cartas, desde que sus juegos están en la caja) no aparecen.
+  assert.deepEqual(
+    [...new Set(hall.map((g) => g.category))],
+    CATEGORY_ORDER.filter((category) => inHall.some((g) => g.category === category)),
+  );
   assert.deepEqual(
     ids(hall),
-    CATEGORY_ORDER.flatMap((category) => ids(games.filter((g) => g.category === category))),
+    CATEGORY_ORDER.flatMap((category) => ids(inHall.filter((g) => g.category === category))),
   );
   assert.deepEqual(ids(games), before);
+});
+
+test('Truco y Solitario viven en la caja de objetos perdidos, no en el pasillo', () => {
+  const hall = ids(hallGames());
+  for (const id of ['truco', 'solitaire']) {
+    assert.ok(!hall.includes(id), `${id} sigue en el pasillo`);
+    const game = games.find((g) => g.id === id);
+    assert.ok(game, `${id} desapareció del catálogo`);
+    assert.equal(game.place, 'lost', id);
+  }
+  assert.deepEqual(ids(games.filter((g) => g.place === 'lost')).sort(), ['solitaire', 'truco']);
+  assert.equal(hall.length, games.length - 2);
 });
 
 test('busca sin distinguir tildes ni mayúsculas y exige todos los términos', () => {

@@ -29,6 +29,13 @@ test('el jefe separa Puzzle y Mesa, y Nosotros cierra el pasillo', () => {
   assert.deepEqual(stations.at(-1), { type: 'about', id: 'about' });
 });
 
+test('Truco y Solitario no tienen máquina: Nosotros va detrás de Batalla naval', () => {
+  for (const id of ['truco', 'solitaire']) assert.ok(!ids.includes(id), `${id} sigue en el pasillo`);
+  assert.deepEqual(stations.at(-1), { type: 'about', id: 'about' });
+  assert.deepEqual(stations.at(-2), { type: 'cabinet', id: 'battleship' });
+  assert.equal(ids.filter((id) => id === 'about').length, 1);
+});
+
 test('cada juguete está entre dos máquinas de su zona', () => {
   for (const [toy, zone] of [
     ['bubbles', 'arcade'],

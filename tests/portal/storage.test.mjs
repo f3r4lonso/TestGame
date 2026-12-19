@@ -11,6 +11,8 @@ import {
   setSession,
   setSound,
 } from '../../games/portal/storage.js';
+// Con el espacio de nombres, si faltan las funciones del laberinto solo fallan sus tests.
+import * as storage from '../../games/portal/storage.js';
 
 function memoryStorage() {
   const data = new Map();
@@ -128,6 +130,23 @@ test('bestScore pide a Scores justo los siete juegos que comparten tabla', () =>
   assert.equal(games.filter(({ id }) => bestScore(id) === undefined).length, 11);
   globalThis.Scores = { best: () => 0 };
   assert.equal(bestScore('tetris'), null);
+});
+
+test('el mejor tiempo del laberinto se guarda en su clave y se recupera', () => {
+  assert.equal(typeof storage.getMazeBest, 'function', 'falta getMazeBest');
+  assert.equal(typeof storage.setMazeBest, 'function', 'falta setMazeBest');
+  assert.equal(storage.getMazeBest(), null);
+  storage.setMazeBest(12345);
+  assert.equal(storage.getMazeBest(), 12345);
+  assert.equal(localStorage.getItem('sma_portal_maze_best'), '12345');
+});
+
+test('un mejor tiempo dañado del laberinto se lee como null', () => {
+  assert.equal(typeof storage.getMazeBest, 'function', 'falta getMazeBest');
+  for (const damaged of ['roto', '', '0', '-5', 'Infinity', 'NaN']) {
+    localStorage.setItem('sma_portal_maze_best', damaged);
+    assert.equal(storage.getMazeBest(), null, damaged);
+  }
 });
 
 test('si el almacenamiento falla, todo vale durante la visita', () => {

@@ -7,19 +7,33 @@ const NAMES = ['bell', 'pop', 'squish', 'can', 'coin', 'enter', 'grumble'];
 let built; // contextos creados
 let started; // osciladores que han sonado
 let gestures; // quien espera el primer gesto
+let instances; // los contextos creados, en orden
 
 class FakeContext {
   currentTime = 0;
   state = 'running';
   destination = {};
+  played = 0; // osciladores que han sonado en este contexto
   constructor() {
     built++;
+    instances.push(this);
+  }
+  resume() {
+    return Promise.resolve();
   }
   createGain() {
     return { gain: param(), connect: (next) => next };
   }
   createOscillator() {
-    return { frequency: param(), connect: (next) => next, start: () => started++, stop() {} };
+    return {
+      frequency: param(),
+      connect: (next) => next,
+      start: () => {
+        started++;
+        this.played++;
+      },
+      stop() {},
+    };
   }
 }
 const param = () => ({ setValueAtTime() {}, exponentialRampToValueAtTime() {} });
@@ -27,6 +41,7 @@ const param = () => ({ setValueAtTime() {}, exponentialRampToValueAtTime() {} })
 beforeEach(() => {
   built = 0;
   started = 0;
+  instances = [];
   gestures = new EventTarget();
   const saved = new Map();
   globalThis.localStorage = {
@@ -102,4 +117,84 @@ test('sin Web Audio, o si falla, no se rompe nada', () => {
     if (!sound.isOn()) sound.toggle();
     sound.play('coin');
   }
+});
+
+// Sonido compartido con el walkman (caja de objetos perdidos).
+
+test('setOn(true) con el sonido apagado lo guarda, crea un solo contexto y avisa', () => {
+  const sound = createSound();
+  const heard = [];
+  sound.onChange((on) => heard.push(on));
+  assert.equal(sound.setOn(true), true);
+  assert.equal(sound.isOn(), true);
+  assert.equal(localStorage.getItem('sma_portal_sound'), '1');
+  assert.equal(built, 1);
+  assert.deepEqual(heard, [true]);
+  sound.setOn(true);
+  sound.play('bell');
+  assert.equal(built, 1, 'creó otro contexto');
+});
+
+test('setOn(false) lo guarda, avisa y deja de sonar', () => {
+  const sound = createSound();
+  sound.setOn(true);
+  const heard = [];
+  sound.onChange((on) => heard.push(on));
+  assert.equal(sound.setOn(false), false);
+  assert.equal(sound.isOn(), false);
+  assert.equal(localStorage.getItem('sma_portal_sound'), '0');
+  assert.deepEqual(heard, [false]);
+  const before = started;
+  sound.play('bell');
+  assert.equal(started, before);
+});
+
+test('toggle también avisa a los oyentes', () => {
+  const sound = createSound();
+  const heard = [];
+  sound.onChange((on) => heard.push(on));
+  sound.toggle();
+  sound.toggle();
+  assert.deepEqual(heard, [true, false]);
+});
+
+test('darse de baja de onChange deja de avisar, sin afectar a los demás', () => {
+  const sound = createSound();
+  const first = [];
+  const second = [];
+  const off = sound.onChange((on) => first.push(on));
+  sound.onChange((on) => second.push(on));
+  assert.equal(typeof off, 'function');
+  sound.toggle();
+  off();
+  sound.toggle();
+  sound.setOn(true);
+  assert.deepEqual(first, [true]);
+  assert.deepEqual(second, [true, false, true]);
+});
+
+test('context() devuelve el mismo contexto que usa play', () => {
+  const sound = createSound();
+  assert.equal(sound.context(), null, 'apagado no hay contexto');
+  assert.equal(built, 0);
+  sound.setOn(true);
+  const shared = sound.context();
+  assert.ok(shared instanceof FakeContext);
+  sound.play('coin');
+  assert.equal(built, 1);
+  assert.strictEqual(shared, instances[0]);
+  assert.ok(shared.played > 0, 'play sonó en otro contexto');
+  assert.strictEqual(sound.context(), shared);
+});
+
+test('context() no crea nada antes del primer gesto aunque la preferencia esté encendida', () => {
+  localStorage.setItem('sma_portal_sound', '1');
+  const sound = createSound();
+  assert.equal(sound.context(), null);
+  assert.equal(built, 0);
+  gestures.dispatchEvent(new Event('click'));
+  const shared = sound.context();
+  assert.ok(shared instanceof FakeContext, 'tras el gesto debía crearlo');
+  sound.play('pop');
+  assert.equal(built, 1);
 });

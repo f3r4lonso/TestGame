@@ -129,7 +129,12 @@ test('la lista de la primera carga sale del grafo real y no incluye lo que se ca
     assert.ok(files.includes(expected), `falta ${expected} en la primera carga`);
   }
   assert.equal(files.filter((file) => file.endsWith('.woff2')).length, 2, 'dos fuentes WOFF2');
-  const later = files.filter((file) => /games\/portal\/(?:pokedex|tools)\/|\.json$/.test(file));
+  // La Pokédex, las herramientas y la caja de objetos perdidos se importan solo al usarlas.
+  const LATER = /games\/portal\/(?:pokedex|tools|lost)\/|\.json$/;
+  for (const sample of ['games/portal/lost/box.js', 'games/portal/lost/lost.css']) {
+    assert.ok(LATER.test(sample), `la expresión no cubre ${sample}`);
+  }
+  const later = files.filter((file) => LATER.test(file));
   assert.deepEqual(later, [], 'lo que carga después no puede entrar por importación estática');
 });
 
