@@ -172,7 +172,8 @@ export function mount(container, { sound } = {}) {
   live.setAttribute('aria-live', 'polite');
   live.setAttribute('role', 'status');
 
-  root.append(ball, field, actions, hint, live);
+  // La respuesta legible va bajo la bola y es la región viva; la del triángulo es adorno (la bola es aria-hidden).
+  root.append(ball, live, field, actions, hint);
   container.append(root);
 
   const timers = new Set();
