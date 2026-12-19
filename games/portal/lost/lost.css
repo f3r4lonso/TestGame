@@ -229,9 +229,11 @@
   font-size: clamp(7px, 8.5cqi, 12px);
 }
 
+/* El dueño cabe en una línea («Madame Zulema», «la abuela Beba») a cualquier tamaño de etiqueta. */
 .lost-tag-owner {
-  font-size: clamp(8px, 10.5cqi, 14px);
+  font-size: clamp(8px, 9cqi, 13px);
   font-weight: 700;
+  white-space: nowrap;
 }
 
 /* Etiqueta muy pequeña: solo el nombre (el botón lo dice entero). */
@@ -323,8 +325,9 @@
   transition-delay: 0s;
 }
 
-/* La única región que lee el lector de pantalla. */
-.lost-live {
+/* Lo que lee el lector de pantalla: la región de la caja y, con la Pokédex abierta, la que va en su panel. */
+.lost-live,
+.lost-dex-live {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -436,12 +439,6 @@
   .lost-tag {
     width: min(94%, 132px);
     margin-top: -10%;
-  }
-
-  /* El dueño cabe en una línea («Madame Zulema», «la abuela Beba») y la etiqueta no se desborda. */
-  .lost-tag-owner {
-    font-size: clamp(8px, 9.5cqi, 13px);
-    white-space: nowrap;
   }
 
   .lost-crate .lost-speech {

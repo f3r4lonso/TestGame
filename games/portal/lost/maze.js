@@ -29,15 +29,18 @@ const KEYS = {
   s: [0, 1],
 };
 
-const STYLE_ID = 'maze-css';
-
-function loadStylesheet() {
-  if (document.getElementById(STYLE_ID)) return;
-  const link = document.createElement('link');
-  link.id = STYLE_ID;
-  link.rel = 'stylesheet';
-  link.href = new URL('./maze.css', import.meta.url).href;
-  document.head.append(link);
+// Se pide una vez por página; la promesa resuelve al cargar o al fallar (sin estilo sigue funcionando).
+let styled = null;
+function stylesheet() {
+  styled ??= new Promise((resolve) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = new URL('./maze.css', import.meta.url).href;
+    link.addEventListener('load', resolve);
+    link.addEventListener('error', resolve);
+    document.head.append(link);
+  });
+  return styled;
 }
 
 export function formatTime(ms) {
@@ -57,7 +60,7 @@ function element(tag, className, text) {
 }
 
 export function mount(container, { sound } = {}) {
-  loadStylesheet();
+  const ready = stylesheet();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   const root = element('div', 'maze');
@@ -97,7 +100,6 @@ export function mount(container, { sound } = {}) {
   status.setAttribute('role', 'status');
 
   root.append(bar, stage, controls, status);
-  container.append(root);
 
   const ctx = canvas.getContext('2d');
 
@@ -317,7 +319,7 @@ export function mount(container, { sound } = {}) {
     draw();
   }
   function startLoop() {
-    if (frame || document.hidden) return;
+    if (frame || document.hidden || !maze || destroyed) return; // sin pintar aún (esperando al CSS)
     last = null;
     frame = requestAnimationFrame(tick);
   }
@@ -356,6 +358,11 @@ export function mount(container, { sound } = {}) {
     if (drag && event.pointerId === drag.id) drag = null;
   };
 
+  // Los avisos del giroscopio no pisan el mensaje final de la partida.
+  function gyroNotice(text) {
+    if (phase !== 'done') status.textContent = text;
+  }
+
   // Ejes del móvil llevados a los de la pantalla, según cómo esté girada.
   const onOrientation = (event) => {
     if (!gyro || event.beta === null || event.gamma === null) return;
@@ -369,7 +376,7 @@ export function mount(container, { sound } = {}) {
     }[angle] ?? [gamma, beta];
     if (!gyro.confirmed) {
       gyro.confirmed = true;
-      status.textContent = 'Inclinación activada: la postura actual cuenta como plano.';
+      gyroNotice('Inclinación activada: la postura actual cuenta como plano.');
     }
     gyro.base ??= { x: sx, y: sy }; // la postura al activarlo cuenta como plano
     gyro.tx = clamp((sx - gyro.base.x) / GYRO_FULL_DEG);
@@ -389,13 +396,13 @@ export function mount(container, { sound } = {}) {
     gyro.wait -= dt;
     if (gyro.wait > 0) return;
     stopGyro();
-    status.textContent = 'Este dispositivo no informa de la inclinación.';
+    gyroNotice('Este dispositivo no informa de la inclinación.');
   }
 
   async function toggleGyro() {
     if (gyro) {
       stopGyro();
-      status.textContent = '';
+      gyroNotice('');
       return;
     }
     try {
@@ -404,20 +411,20 @@ export function mount(container, { sound } = {}) {
         const answer = await DeviceOrientationEvent.requestPermission();
         if (destroyed) return; // se guardó el juguete mientras se pedía el permiso
         if (answer !== 'granted') {
-          status.textContent = 'Sin permiso para usar la inclinación del móvil.';
+          gyroNotice('Sin permiso para usar la inclinación del móvil.');
           return;
         }
       }
     } catch {
       if (destroyed) return;
-      status.textContent = 'Este navegador no deja usar la inclinación del móvil.';
+      gyroNotice('Este navegador no deja usar la inclinación del móvil.');
       return;
     }
     gyro = { tx: 0, ty: 0, base: null, confirmed: false, wait: GYRO_WAIT_S };
     window.addEventListener('deviceorientation', onOrientation);
     gyroButton.setAttribute('aria-pressed', 'true');
     gyroButton.textContent = 'Dejar de usar la inclinación';
-    status.textContent = 'Esperando la inclinación del móvil…';
+    gyroNotice('Esperando la inclinación del móvil…');
     canvas.focus({ preventScroll: true });
   }
 
@@ -464,10 +471,15 @@ export function mount(container, { sound } = {}) {
   }
   watchDpr();
 
-  showBest();
-  restart();
-  startLoop();
-  canvas.focus({ preventScroll: true });
+  // Se pinta cuando su CSS ha cargado: así el escenario ya tiene su tamaño al medir el laberinto.
+  ready.then(() => {
+    if (destroyed) return;
+    container.append(root);
+    showBest();
+    restart();
+    startLoop();
+    canvas.focus({ preventScroll: true });
+  });
 
   return {
     destroy() {

@@ -179,6 +179,7 @@ export function createLostBox({ brain, sound, controls, openGame, games, cube, p
     clearTimeout(sayTimer);
     clearTimeout(liveTimer);
     live.textContent = '';
+    dropDexLive();
   }
 
   function speak(source) {
@@ -193,6 +194,28 @@ export function createLostBox({ brain, sound, controls, openGame, games, cube, p
       bubble.classList.remove('show');
       boss.classList.remove('talking');
     }, BUBBLE_MS);
+    return line;
+  }
+
+  // Con la Pokédex abierta (modal), la caja queda inerte y su región viva no se lee: la frase se lee
+  // desde una región propia dentro del panel. Se mete vacía y se llena un instante después para que se anuncie.
+  let dexLive = null;
+  let dexLiveTimer = 0;
+  function announceInPanel(text) {
+    dropDexLive();
+    const panel = [...document.querySelectorAll('dialog[open]')].filter((node) => node !== dialog).pop();
+    if (!text || !panel) return;
+    dexLive = element('p', 'lost-dex-live');
+    dexLive.setAttribute('aria-live', 'polite');
+    dexLive.setAttribute('aria-atomic', 'true');
+    panel.append(dexLive);
+    const region = dexLive;
+    dexLiveTimer = setTimeout(() => (region.textContent = text), REANNOUNCE_MS);
+  }
+  function dropDexLive() {
+    clearTimeout(dexLiveTimer);
+    dexLive?.remove();
+    dexLive = null;
   }
 
   // ---------- Juguetes ----------
@@ -292,9 +315,12 @@ export function createLostBox({ brain, sound, controls, openGame, games, cube, p
       // Mientras se descargaba, se sacó otro juguete o se cerró la caja: ya no toca abrirla.
       if (!dialog.open || mine !== token || current || crate.hidden) return;
       panel.open(take, () => {
+        dropDexLive();
         speak('pokedexBack');
         if (dialog.open) take.focus({ preventScroll: true });
       });
+      // Después de abrir: el bocadillo se ve en la caja y la frase se lee desde el panel.
+      announceInPanel(speak('pokedex'));
     } catch (error) {
       console.warn('Sin Pokédex:', error);
     }
@@ -305,7 +331,8 @@ export function createLostBox({ brain, sound, controls, openGame, games, cube, p
   function takeOut(object) {
     if (leaving || !dialog.open) return;
     const take = buttons.get(object.id);
-    speak(speechSource(object.id));
+    // La Pokédex habla al abrirse su panel (takePokedex), no antes de quedar la caja inerte.
+    if (object.id !== 'pokedex') speak(speechSource(object.id));
     if (object.kind === 'toy') {
       if (object.id === 'pokedex') takePokedex(take);
       else {

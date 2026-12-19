@@ -1,6 +1,6 @@
 // Ajustes del salón recreativo.
 
-// Con false no aparece nada de la Pokédex del jefe.
+// Pokédex de Pablo, que se abre desde la caja de objetos perdidos. Con false no está en la caja ni se descarga.
 export const POKEDEX_ENABLED = true;
 
 // Unidades UTF-16, el mismo límite que aplica games/scores.js.

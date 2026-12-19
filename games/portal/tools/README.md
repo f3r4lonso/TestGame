@@ -2,7 +2,8 @@
 
 ## `build-pokedex.mjs`
 
-Genera los datos estáticos de la Pokédex del jefe en `games/portal/pokedex/data/`:
+Genera los datos estáticos de la Pokédex de Pablo (la que se abre desde la caja de objetos perdidos) en
+`games/portal/pokedex/data/`:
 
 - `index.json`: total, los 18 tipos con su nombre en español y, por especie, número, nombre, tipos y
   generación.
