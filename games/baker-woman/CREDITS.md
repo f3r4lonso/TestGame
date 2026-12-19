@@ -40,17 +40,15 @@ incluirse ya el arte del original, la duda de licencia de abajo solo afecta al s
 
 ## Sonido (en `sound/`)
 
-- **Banda sonora** (`game.mp3`, `game.ogg`): música del propio juego, **compuesta por Matouš Skála
-  (Matt Skala)**, https://matousskala.cz. Título: el tema no tiene título propio (es "la banda
-  sonora del juego" de HTML5 Bombergirl). Fuente: https://github.com/MattSkala/html5-bombergirl
-  (carpeta `sound/`). Licencia **CC BY-SA 4.0**
-  (https://creativecommons.org/licenses/by-sa/4.0/), según el README actual. Al ser "compartir
-  igual", cualquier adaptación de ese audio debe mantener la misma licencia.
-  - Cómo se sabe el autor: la versión del README de 2013 a 2018 decía "The game soundtrack
-    (composed by me) and the source code is licensed under…" (commit `a1c933d`, relicenciado en
-    `45ea27a`), y los archivos de audio los subió el propio autor (commits `0bdadae` y `a6af7b1`).
-  - `game.mp3` y `game.ogg` se incluyen **sin recodificar ni recortar**, tal como están en el
-    repositorio original.
+- **Banda sonora** (`game.mp3`, `game.ogg`): **«El Panadero», de Julián y su Combo**, versión
+  original con voz, a petición del artista. Original: https://youtu.be/9rPq-p4anb8 (canal «La Música de la Azotea»).
+  Se usa **con autorización del autor**, como publicidad de la canción. A cambio, el juego enlaza
+  al vídeo original (botón «♪ El Panadero» de la barra, `index.html`). **No** tiene licencia
+  libre: no se puede reutilizar fuera de este juego sin permiso del autor.
+  - Preparación: se extrajo el audio del vídeo, sin recortar, y se recodificó a MP3 (128 kbps) y
+    OGG para la web.
+  - Sustituye a la banda sonora original de HTML5 Bombergirl (Matouš Skála, CC BY-SA 4.0), que
+    ya no se incluye.
 - **Efecto de explosión** (`bomb.mp3`, `bomb.ogg`): Adrian Gallant,
   http://www.flashkit.com/soundfx/Cartoon/Explosions/Explosio-Adrian_G-7936 (licencia de Flashkit).
 

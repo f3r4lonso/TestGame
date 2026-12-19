@@ -390,9 +390,19 @@ test.describe('Baker Woman', () => {
     await page.goto('/games/baker-woman/');
     await waitMenuReady(page);
     const board = await page.locator('#canvas').boundingBox();
-    expect(board.height).toBeGreaterThan(416 * 1.4);
+    // Sin botones debajo, el tablero usa casi todo el alto.
+    expect(board.height).toBeGreaterThan(800 - 40);
     expect(board.y + board.height).toBeLessThanOrEqual(800);
-    await expect(page.getByRole('button', { name: 'Reiniciar' })).toBeInViewport();
+    // Los botones y el ranking van en una columna a la derecha del tablero.
+    for (const el of [
+      page.getByRole('button', { name: 'Reiniciar' }),
+      page.getByRole('button', { name: 'Menú' }),
+      page.locator('.sc-fab'),
+    ]) {
+      await expect(el).toBeInViewport();
+      const box = await el.boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(board.x + board.width);
+    }
     await expect(page.locator('.bw-rotate')).toBeHidden();
   });
 
@@ -476,15 +486,15 @@ test.describe('Baker Woman', () => {
     await expect(page.locator('.bg-header')).toHaveCount(0);
   });
 
-  test('al perder: «Kauf ihr lieber Brot» con enlace a la panadería', async ({ page }) => {
+  test('al perder: «Verloren, besser kaufst du ihr Brot» con enlace a la panadería', async ({ page }) => {
     const errors = collectErrors(page);
     await startSingle(page);
     await page.evaluate(() => globalThis.gGameEngine.gameOver('lose'));
     const overlay = page.locator('#overlay');
     await expect(overlay).toHaveClass(/show/);
     await expect(overlay.locator('.bw-defeat')).toBeVisible();
-    await expect(overlay.getByRole('heading', { name: 'Kauf ihr lieber Brot' })).toBeVisible();
-    const link = overlay.getByRole('link', { name: 'furter-aarau.ch' });
+    await expect(overlay.getByRole('heading', { name: 'Verloren, besser kaufst du ihr Brot' })).toBeVisible();
+    const link = overlay.getByRole('link', { name: 'furter-aarau.ch', exact: true });
     await expect(link).toHaveAttribute('href', 'https://furter-aarau.ch/');
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(overlay.getByRole('button', { name: 'Jugar de nuevo' })).toBeFocused();

@@ -255,10 +255,7 @@
     photo.alt = 'Nadine, la panadera, mareada y cubierta de harina';
     var title = document.createElement('h2');
     title.lang = 'de';
-    title.textContent = 'Kauf ihr lieber Brot';
-    var info = document.createElement('p');
-    info.lang = 'de';
-    info.textContent = 'Besuche ihre Bäckerei:';
+    title.textContent = 'Verloren, besser kaufst du ihr Brot';
     var shop = document.createElement('a');
     shop.className = 'bw-shop';
     shop.href = BAKERY_URL;
@@ -277,7 +274,7 @@
     close.className = 'secondary';
     close.textContent = 'Cerrar';
     close.addEventListener('click', hideOverlay);
-    overlay.append(photo, title, info, shop, again, close);
+    overlay.append(photo, title, shop, again, close);
     overlay.classList.add('show');
     overlay.scrollTop = 0;
     again.focus({ preventScroll: true });

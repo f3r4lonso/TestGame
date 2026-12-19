@@ -88,6 +88,26 @@ button:hover {
   border-color: var(--accent);
 }
 
+/* Enlace a la canción original (banda sonora), con aspecto de botón */
+.bw-song {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #ff4e45;
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.bw-song:hover,
+.bw-song:focus-visible {
+  background: #ff4e45;
+}
+
 /* Panel de resultado sobre el tablero */
 .bg-overlay {
   position: absolute;
@@ -247,16 +267,43 @@ button:hover {
   display: none;
 }
 
-/* Ordenador: la cocina crece hasta llenar la ventana (cabecera y botones aparte). */
+/* Ordenador: la cocina ocupa todo el alto y los botones van en una columna a su derecha. */
 @media (hover: hover) and (min-width: 701px) and (min-height: 521px) {
+  :root {
+    --bw-side: 140px; /* ancho de la columna de botones */
+    /* La página reserva la columna a la derecha; el tablero se centra en lo que queda. */
+    --bw-board: min(
+      calc(100vw - var(--bw-side) - 56px),
+      calc((100dvh - 24px) * 545 / 416)
+    );
+    --bw-col: calc(50vw - (var(--bw-side) + 16px) / 2 + var(--bw-board) / 2 + 16px);
+  }
+
   .bg-page {
     max-width: none;
-    padding-bottom: 16px;
+    padding: 12px calc(var(--bw-side) + 28px) 12px 12px;
   }
 
   .bg-stage {
-    max-width: 1090px;
-    width: min(100%, calc((100dvh - 150px) * 545 / 416));
+    max-width: none;
+    width: var(--bw-board);
+  }
+
+  .bg-toolbar {
+    position: fixed;
+    top: 12px;
+    left: var(--bw-col);
+    width: var(--bw-side);
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+
+  .sc-fab {
+    top: 212px !important; /* debajo de la barra, que acaba con el enlace a la canción */
+    left: var(--bw-col) !important;
+    right: auto !important;
+    bottom: auto !important;
   }
 
   .bg-header {

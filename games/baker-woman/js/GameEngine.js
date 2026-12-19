@@ -91,7 +91,7 @@ GameEngine = Class.extend({
     lastTick: 0,
 
     /**
-     * Adaptacion: el audio (la banda sonora pesa ~0.7 MB) se carga de forma perezosa,
+     * Adaptacion: el audio (la banda sonora, El Panadero, pesa ~2.9 MB) se carga de forma perezosa,
      * al pulsar Jugar por primera vez, y el juego no espera por el.
      */
     loadAudio: function() {
