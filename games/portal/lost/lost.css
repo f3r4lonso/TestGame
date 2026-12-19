@@ -434,8 +434,14 @@
 
   /* Celdas anchas y bajas: la etiqueta, más pequeña y montada sobre el dibujo, le deja sitio. */
   .lost-tag {
-    width: min(80%, 116px);
+    width: min(94%, 132px);
     margin-top: -10%;
+  }
+
+  /* El dueño cabe en una línea («Madame Zulema», «la abuela Beba») y la etiqueta no se desborda. */
+  .lost-tag-owner {
+    font-size: clamp(8px, 9.5cqi, 13px);
+    white-space: nowrap;
   }
 
   .lost-crate .lost-speech {

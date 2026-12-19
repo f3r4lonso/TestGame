@@ -248,7 +248,7 @@ export function createPlayer({ onClose }) {
     if (
       event.key === 'Enter' &&
       event.repeat &&
-      event.target.closest('.cabinet, #btn-cubo, #btn-back')
+      event.target.closest('.cabinet, #btn-lost, #btn-walkman-open, #btn-back')
     ) {
       event.preventDefault();
     }

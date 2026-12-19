@@ -12,9 +12,6 @@ const LABELS = {
   awake: 'Tocar al jefe, que está despierto en la butaca',
 };
 
-// Molestias que no despiertan a un jefe dormido (sacar y devolver su aparato).
-const QUIET = new Set(['pokedex', 'pokedexBack']);
-
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
 // `brain.react(source)` da la frase o null. `hallway.isVisible(id)` dice si el jefe está a la vista.
@@ -112,8 +109,7 @@ export function createBoss({ brain, hallway, sound, stage = document.getElementB
     bubbleTimer = setTimeout(hush, BUBBLE_MS);
   }
 
-  // Tocarlo a él (`poke`) siempre lo despierta y se contesta junto a él, y sacarle el aparato
-  // (`pokedex`) también se contesta junto a él, pero sin despertarlo. Las demás molestias
+  // Tocarlo a él (`poke`) siempre lo despierta y se contesta junto a él. Las demás molestias
   // lo despiertan solo si está a la vista; si no, la queja sale por el borde.
   // `note` es el texto visible del juguete (la tarjeta del botón «No»): se anuncia siempre, solo
   // o seguido de la queja del jefe, para que quien usa un lector de pantalla lo oiga una vez.
@@ -127,9 +123,8 @@ export function createBoss({ brain, hallway, sound, stage = document.getElementB
       if (note) announce(note);
       return;
     }
-    const near = source === 'poke' || source === 'pokedex' || hallway.isVisible('boss');
-    // Con el aparato, un jefe dormido murmura y sigue dormido; uno despierto sigue contando el rato.
-    if (near && (!QUIET.has(source) || element.classList.contains('awake'))) wake();
+    const near = source === 'poke' || hallway.isVisible('boss');
+    if (near) wake();
     say(line, near, note);
   }
 
