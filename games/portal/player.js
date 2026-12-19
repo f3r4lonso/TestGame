@@ -157,7 +157,8 @@ export function createPlayer({ onClose }) {
     entry.sync();
 
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (calm || !lastFocused?.matches('.cabinet')) show(game);
+    const immersive = game.immersive && matchMedia('(hover: none) and (pointer: coarse)').matches;
+    if (immersive || calm || !lastFocused?.matches('.cabinet')) show(game, immersive);
     else {
       cancelEntrance = playEntrance(lastFocused, () => {
         cancelEntrance = null;
@@ -166,11 +167,11 @@ export function createPlayer({ onClose }) {
     }
   }
 
-  function show(game) {
+  function show(game, immersive = false) {
     overlay.style.setProperty('--enamel', game.enamel ?? cabinetColors[game.id]);
     overlay.classList.add('open');
     overlay.setAttribute('aria-hidden', 'false');
-    if (game.immersive && matchMedia('(hover: none) and (pointer: coarse)').matches) {
+    if (immersive) {
       enterImmersive();
     }
     document.body.style.overflow = 'hidden';
@@ -205,7 +206,9 @@ export function createPlayer({ onClose }) {
   function enterImmersive() {
     overlay.classList.add('immersive');
     overlay.requestFullscreen?.()?.then(
-      () => screen.orientation?.lock?.('landscape')?.catch(() => {}),
+      () => {
+        if (document.fullscreenElement === overlay) screen.orientation?.lock?.('landscape')?.catch(() => {});
+      },
       () => {},
     );
   }
@@ -225,15 +228,15 @@ export function createPlayer({ onClose }) {
     container.replaceChildren();
 
     // La pantalla completa del salón se conserva.
-    if (document.fullscreenElement === overlay) {
-      document.exitFullscreen().catch(() => {});
-    }
-
+    const exiting = document.fullscreenElement === overlay ? document.exitFullscreen() : null;
     onClose?.(game);
-    if (lastFocused && document.contains(lastFocused)) {
-      lastFocused.focus({ preventScroll: true });
-    }
+    const trigger = lastFocused;
     lastFocused = null;
+    const restoreFocus = () => {
+      if (!current && trigger?.isConnected) trigger.focus({ preventScroll: true });
+    };
+    if (exiting) exiting.then(restoreFocus, restoreFocus);
+    else restoreFocus();
     entry.sync();
   }
 

@@ -6,26 +6,26 @@ import { stations } from '../../games/portal/layout.js';
 const ids = stations.map((station) => station.id);
 const categoryOf = (id) => games.find((game) => game.id === id)?.category;
 
-test('las máquinas siguen el orden del pasillo y ningún id se repite', () => {
+test('el pasillo conserva el orden del catálogo salvo la tele del jefe, sin repetir ids', () => {
   const cabinets = stations.filter((station) => station.type === 'cabinet');
   assert.deepEqual(
-    cabinets.map((station) => station.id),
-    hallGames().map((game) => game.id),
+    cabinets.map((station) => station.id).filter((id) => id !== 'mundial-2026'),
+    hallGames().map((game) => game.id).filter((id) => id !== 'mundial-2026'),
   );
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test('Mundial 2026 cierra Arcade antes de Puzzle', () => {
+test('Mundial 2026 es la única tele junto al jefe y no repite el cartel de Arcade', () => {
   const index = ids.indexOf('mundial-2026');
-  assert.equal(stations[index]?.type, 'cabinet');
-  assert.equal(categoryOf(ids[index - 1]), 'arcade');
-  assert.equal(categoryOf(ids[index + 1]), 'puzzle');
+  assert.deepEqual(stations[index], { type: 'cabinet', id: 'mundial-2026', zoneSign: false });
+  assert.equal(ids[index - 1], 'boss');
+  assert.equal(categoryOf(ids[index + 1]), 'mesa');
 });
 
 test('el jefe separa Puzzle y Mesa, y Nosotros cierra el pasillo', () => {
   const boss = stations.findIndex((station) => station.type === 'boss');
   assert.equal(categoryOf(ids[boss - 1]), 'puzzle');
-  assert.equal(categoryOf(ids[boss + 1]), 'mesa');
+  assert.equal(categoryOf(ids[boss + 2]), 'mesa');
   assert.deepEqual(stations.at(-1), { type: 'about', id: 'about' });
 });
 

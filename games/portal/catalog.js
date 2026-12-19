@@ -190,6 +190,7 @@ export const games = [
     featured: false,
     external: true,
     path: 'https://f3r4lonso.github.io/mundial-2026/',
+    immersive: true,
     tags: ['balón', 'gol', 'deportes'],
   },
   {

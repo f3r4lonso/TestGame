@@ -23,12 +23,12 @@ export function createHallway(root, { stations, build, onSpot }) {
   row.className = 'hall-row';
 
   let category;
-  for (const { type, id } of stations) {
+  for (const { type, id, zoneSign = true } of stations) {
     const element = build({ type, id });
     if (!element) continue;
     const station = document.createElement('div');
     station.className = 'station';
-    const game = type === 'cabinet' && games.find((entry) => entry.id === id);
+    const game = zoneSign && type === 'cabinet' && games.find((entry) => entry.id === id);
     if (game && game.category !== category) {
       category = game.category;
       const sign = document.createElement('h2');

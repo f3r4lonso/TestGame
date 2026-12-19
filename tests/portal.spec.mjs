@@ -71,7 +71,7 @@ test('el pasillo muestra las 20 máquinas en orden', async ({ page }) => {
   await expect(page.locator('.cabinet').getByText('Web externa')).toHaveCount(6);
   await expect(page.locator('.record')).toHaveCount(9);
   const order = await page.locator('.cabinet').evaluateAll((all) => all.map((c) => c.dataset.game));
-  expect(order).toEqual(hallGames().map((game) => game.id));
+  expect(order).toEqual(stations.filter(({ type }) => type === 'cabinet').map(({ id }) => id));
   await expect(page.getByRole('button', { name: /^Jugar a Ajedrez/ })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
@@ -508,24 +508,35 @@ test('Element TD se abre dentro del portal', async ({ page }) => {
   await expect(page.locator('#overlay-title')).toHaveText('Element TD');
 });
 
-test('Mundial 2026 elimina el iframe al salir y vuelve al menú al reabrir', async ({ page }) => {
+test('Mundial 2026 elimina el iframe al salir y vuelve al menú al reabrir', async ({ page, isMobile }) => {
   const url = 'https://f3r4lonso.github.io/mundial-2026/';
   await page.route(url, (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: `<!doctype html><button onclick="this.textContent='Partido'">Jugar</button>`,
+      body: `<!doctype html><button style="position:fixed;inset:45% auto auto 45%" onclick="this.textContent='Partido'">Jugar</button>`,
     }),
   );
   await enterHall(page);
   await expect(cabinet(page, 'mundial-2026')).toHaveCount(1);
+  const tv = page.locator('.station:has(.hall-boss) + .station > .cabinet[data-game="mundial-2026"]');
+  await expect(tv).toHaveAccessibleName(/Tele del jefe/);
+  await expect(tv.locator('.screen')).toHaveCount(1);
   const frame = gameFrames(page);
   const button = frame.contentFrame().getByRole('button');
   await openGame(page, 'mundial-2026');
+  if (isMobile) {
+    await expect(overlay(page)).toHaveClass(/immersive/);
+    await expect(page.locator('#overlay-title')).toBeHidden();
+    await expect(page.locator('.coin')).toHaveCount(0);
+  } else {
+    await expect(overlay(page)).not.toHaveClass(/immersive/);
+  }
   await expect(frame).toHaveAttribute('src', url);
   await button.click();
   await expect(button).toHaveText('Partido');
   await page.locator('#btn-back').click();
   await expect(frame).toHaveCount(0);
+  await expect(overlay(page)).not.toHaveClass(/immersive/);
   await expectHallReady(page);
   await openGame(page, 'mundial-2026');
   await expect(frame).toHaveAttribute('src', url);
@@ -1254,16 +1265,21 @@ test('elegir cierra el plano y deja la máquina a la vista y con foco, sin abrir
   expect(errors).toEqual([]);
 });
 
-test('"Jugar" abre el juego desde el plano y al salir vuelve a su máquina', async ({ page }) => {
+test('"Jugar" abre el juego desde el plano y al salir vuelve a su máquina', async ({ page, isMobile }) => {
   await mockExternal(page);
   await enterHall(page);
-  for (const id of ['solitaire', 'element-td']) {
+  for (const id of ['solitaire', 'element-td', 'mundial-2026']) {
     await openPlan(page);
     await playFromPlan(page, id).click();
     await expect(plan(page)).toBeHidden();
     await expect(page.locator('#game-overlay')).toHaveClass(/open/);
-    await expect(page.locator('#game-container iframe')).toBeVisible();
-    await page.keyboard.press('Escape');
+    const frame = page.locator('#game-container iframe');
+    await expect(frame).toBeVisible();
+    if (id === 'mundial-2026') {
+      await expect(frame).toHaveAttribute('src', 'https://f3r4lonso.github.io/mundial-2026/');
+    }
+    if (isMobile && id === 'mundial-2026') await page.locator('#btn-back').tap();
+    else await page.keyboard.press('Escape');
     await expect(page.locator('#game-overlay')).not.toHaveClass(/open/);
     await expect(cabinet(page, id)).toBeFocused();
     await expectInView(cabinet(page, id));
@@ -2023,13 +2039,16 @@ test('cada máquina marca su pantalla y su ranura para la ficha y la cámara', a
   await expect(page.locator('.cabinet .screen')).toHaveCount(20);
   await expect(page.locator('.cabinet .slot')).toHaveCount(20);
   // La pantalla mide lo que el cristal, también con dibujos que asoman (olas, líneas).
-  const ratios = await page.locator('.cabinet').evaluateAll((all) =>
+  const ratios = await page.locator('.cabinet:not([data-game="mundial-2026"])').evaluateAll((all) =>
     all.map((element) => {
       const glass = element.querySelector('.screen').getBoundingClientRect();
       return glass.width / element.getBoundingClientRect().width;
     }),
   );
   for (const ratio of ratios) expect(ratio).toBeCloseTo(0.7, 1);
+  const tvScreen = await cabinet(page, 'mundial-2026').locator('.screen').boundingBox();
+  expect(tvScreen.width).toBeGreaterThan(0);
+  expect(tvScreen.height).toBeGreaterThan(0);
 });
 
 // Una pantalla asomando poco no se enciende: el umbral es una proporción de 0,25 de `.screen`.

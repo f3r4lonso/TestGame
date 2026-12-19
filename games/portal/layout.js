@@ -10,7 +10,11 @@ const AFTER = {
   solitaire: { type: 'about', id: 'about' }, // última del pasillo
 };
 
-export const stations = hallGames().flatMap(({ id }) => [
-  { type: 'cabinet', id },
-  ...(AFTER[id] ? [AFTER[id]] : []),
-]);
+const tvId = 'mundial-2026';
+export const stations = hallGames()
+  .filter(({ id }) => id !== tvId)
+  .flatMap(({ id }) => [
+    { type: 'cabinet', id },
+    ...(AFTER[id] ? [AFTER[id]] : []),
+    ...(AFTER[id]?.type === 'boss' ? [{ type: 'cabinet', id: tvId, zoneSign: false }] : []),
+  ]);

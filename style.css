@@ -678,6 +678,34 @@ body {
   background: var(--cream);
 }
 
+/* Rótulos de las placas dibujadas en boss-tv.js; porcentajes del lienzo 200 × 360. */
+.cabinet[data-game='mundial-2026'] .cabinet-title {
+  top: calc(100% * 257 / 360);
+  left: 17%;
+  width: 66%;
+  height: auto;
+  min-height: 1em;
+  border-radius: 2px;
+  background: var(--cream);
+  font-size: clamp(0.875rem, 7.6cqi, 2rem);
+  font-weight: 400;
+  transform: translateY(-50%);
+}
+
+.cabinet[data-game='mundial-2026'] .external {
+  top: calc(100% * 293 / 360);
+  left: 37%;
+  display: grid;
+  width: 46.5%;
+  min-height: 1.15em;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 2px;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
 @media (hover: hover) {
   .cabinet:hover {
     transform: scale(1.03) rotate(-0.8deg);

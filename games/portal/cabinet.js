@@ -1,5 +1,6 @@
 // Una máquina recreativa: un botón que abre su juego.
 import { cabinetArt, cabinetColors } from './assets/cabinet-art.js';
+import { bossTv } from './assets/boss-tv.js';
 import { CATEGORY_LABELS, playersLabel } from './catalog.js';
 import { bestScore } from './storage.js';
 
@@ -61,6 +62,7 @@ function label(className, text) {
 
 export function createCabinet(game, { onOpen }) {
   const cabinet = document.createElement('button');
+  const isBossTv = game.id === 'mundial-2026';
   cabinet.type = 'button';
   cabinet.className = 'cabinet';
   cabinet.dataset.game = game.id;
@@ -69,6 +71,7 @@ export function createCabinet(game, { onOpen }) {
     'aria-label',
     [
       `Jugar a ${game.title}`,
+      ...(isBossTv ? ['Tele del jefe'] : []),
       CATEGORY_LABELS[game.category],
       playersLabel(game.players),
       ...(game.featured ? ['Juego estrella'] : []),
@@ -81,7 +84,8 @@ export function createCabinet(game, { onOpen }) {
   // La puerta de las monedas deja sitio al papel o a la placa.
   const doorX = keepsRecord || game.external ? 22 : 68;
   // Dibujo propio, sin textos ni datos externos: se puede insertar como HTML.
-  cabinet.innerHTML = `<svg class="furniture" viewBox="0 0 200 360" preserveAspectRatio="none" aria-hidden="true">${furniture(game, doorX)}</svg>`;
+  const drawing = isBossTv ? bossTv(cabinetArt(game.id)) : furniture(game, doorX);
+  cabinet.innerHTML = `<svg class="furniture" viewBox="0 0 200 360" preserveAspectRatio="none" aria-hidden="true">${drawing}</svg>`;
 
   const title = label('cabinet-title', game.title);
   title.style.setProperty('--letters', game.title.length);
