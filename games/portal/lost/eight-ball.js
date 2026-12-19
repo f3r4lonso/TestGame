@@ -43,6 +43,7 @@ const TEXT_MARGIN = 3; // aire entre el texto y los cantos del triángulo
 const CHAR_WIDTH = 0.53; // anchura media de un carácter, en tamaños de letra (sans-serif negrita)
 const LINE_HEIGHT = 1.1;
 const FONT_SIZES = [10, 9.5, 9, 8.5, 8, 7.5, 7, 6.5, 6]; // de mayor a menor, se usa el primero en que cabe
+const TEXT_BOTTOM = TRI_R - 2 * TEXT_MARGIN; // línea base más baja permitida, ya cerca de la punta
 
 // Anchura útil del triángulo a la altura y.
 const widthAt = (y) => Math.max(0, (2 * TRI_HALF * (TRI_R - y)) / (TRI_R - TRI_TOP) - 2 * TEXT_MARGIN);
@@ -73,10 +74,35 @@ export function layoutAnswer(text) {
     const height = lines.length * size * LINE_HEIGHT;
     const centered = wrap(words, size, Math.max(TRI_TOP + TEXT_MARGIN, -height / 2 - size * 0.5));
     const final = centered && centered.length === lines.length ? centered : lines;
-    if (final.at(-1).y <= TRI_R - 2 * TEXT_MARGIN) return { size, lines: final };
+    if (final.at(-1).y <= TEXT_BOTTOM) return { size, lines: final, fitted: true };
   }
-  const size = FONT_SIZES.at(-1);
-  return { size, lines: wrap([text], size, TRI_TOP + TEXT_MARGIN) ?? [{ y: 0, text }] };
+  return { size: FONT_SIZES.at(-1), lines: squeeze(text, FONT_SIZES.at(-1)), fitted: false };
+}
+
+// Último recurso (ninguna de las ANSWERS llega aquí): tamaño mínimo, cortando palabras si hace falta y con
+// puntos suspensivos si aun así sobra texto. Nunca se sale del triángulo.
+function squeeze(text, size) {
+  const lines = [];
+  let rest = text.trim();
+  const capacity = (n) => Math.floor(widthAt(TRI_TOP + TEXT_MARGIN + n * size * LINE_HEIGHT + size) / (size * CHAR_WIDTH));
+  while (rest) {
+    const y = TRI_TOP + TEXT_MARGIN + lines.length * size * LINE_HEIGHT + size;
+    const max = capacity(lines.length);
+    if (y > TEXT_BOTTOM || max < 2) break;
+    let cut = rest.length;
+    if (rest.length > max) {
+      cut = rest.lastIndexOf(' ', max);
+      if (cut <= 0) cut = max;
+    }
+    lines.push({ y, text: rest.slice(0, cut).trim() });
+    rest = rest.slice(cut).trim();
+  }
+  if (rest && lines.length) {
+    const lastLine = lines.at(-1);
+    const max = capacity(lines.length - 1);
+    lastLine.text = `${lastLine.text.slice(0, max - 1).trimEnd()}…`;
+  }
+  return lines;
 }
 
 const SHAKE_MS = 900; // lo que dura el meneo antes de que asome la respuesta
@@ -89,13 +115,19 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const TRI_FILL = '#2f5bb5';
 const TRI_INK = '#fff1d2';
 
+// Se pinta cuando el CSS ha cargado (o ha fallado: sin estilo sigue funcionando, solo feo). Una vez por página.
+let cssReady = null;
 function stylesheet() {
-  if (document.querySelector('link[data-eight-ball]')) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = new URL('./eight-ball.css', import.meta.url).href;
-  link.dataset.eightBall = '';
-  document.head.append(link);
+  cssReady ??= new Promise((resolve) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = new URL('./eight-ball.css', import.meta.url).href;
+    link.dataset.eightBall = '';
+    link.addEventListener('load', resolve);
+    link.addEventListener('error', resolve);
+    document.head.append(link);
+  });
+  return cssReady;
 }
 
 function drawAnswer(windowGroup, answer) {
@@ -127,7 +159,8 @@ function drawAnswer(windowGroup, answer) {
 let uid = 0;
 
 export function mount(container, { sound } = {}) {
-  stylesheet();
+  const ready = stylesheet();
+  let destroyed = false;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const id = `eight-ball-${++uid}`;
   const play = (name) => sound?.play?.(name);
@@ -150,6 +183,9 @@ export function mount(container, { sound } = {}) {
   input.id = `${id}-q`;
   input.type = 'text';
   input.autocomplete = 'off';
+  input.spellcheck = false; // la pregunta no sale del navegador, ni a correctores en la nube
+  input.setAttribute('autocorrect', 'off');
+  input.setAttribute('autocapitalize', 'sentences');
   input.maxLength = 120;
   input.placeholder = '¿Ganaré la próxima partida?';
   input.className = 'eight-ball__input';
@@ -165,6 +201,7 @@ export function mount(container, { sound } = {}) {
 
   const hint = document.createElement('p');
   hint.className = 'eight-ball__hint';
+  hint.setAttribute('aria-live', 'polite'); // cambia si se niega el permiso de movimiento
   hint.textContent = 'También puedes arrastrar la bola para agitarla.';
 
   const live = document.createElement('p');
@@ -174,7 +211,9 @@ export function mount(container, { sound } = {}) {
 
   // La respuesta legible va bajo la bola y es la región viva; la del triángulo es adorno (la bola es aria-hidden).
   root.append(ball, live, field, actions, hint);
-  container.append(root);
+  ready.then(() => {
+    if (!destroyed) container.append(root);
+  });
 
   const timers = new Set();
   const later = (fn, ms) => {
@@ -189,10 +228,16 @@ export function mount(container, { sound } = {}) {
   let busy = false;
   let coolUntil = 0;
 
+  // Nada de `disabled`: Chrome mandaría el foco al body. aria-disabled y `busy`/`coolUntil` bastan.
+  const setShakeOff = (off) => {
+    if (off) shakeBtn.setAttribute('aria-disabled', 'true');
+    else shakeBtn.removeAttribute('aria-disabled');
+  };
+
   function shake() {
     if (busy || performance.now() < coolUntil) return;
     busy = true;
-    shakeBtn.disabled = true;
+    setShakeOff(true);
     root.setAttribute('aria-busy', 'true');
     live.textContent = '';
     windowGroup.replaceChildren();
@@ -204,9 +249,9 @@ export function mount(container, { sound } = {}) {
       live.textContent = last;
       play('pop');
       busy = false;
-      shakeBtn.disabled = false;
       root.removeAttribute('aria-busy');
       coolUntil = performance.now() + COOLDOWN_MS;
+      later(() => setShakeOff(false), COOLDOWN_MS);
     };
     if (calm.matches) {
       reveal();
@@ -230,7 +275,11 @@ export function mount(container, { sound } = {}) {
   const onDown = (event) => {
     if (event.button > 0) return;
     drag = { id: event.pointerId, x: event.clientX, y: event.clientY, ox: event.clientX, oy: event.clientY, path: 0, done: false };
-    ball.setPointerCapture?.(event.pointerId);
+    try {
+      ball.setPointerCapture(event.pointerId);
+    } catch {
+      // el puntero ya no existe (se soltó antes de tiempo): se arrastra sin captura
+    }
     ball.classList.add('is-dragging');
   };
   const onMove = (event) => {
@@ -272,20 +321,26 @@ export function mount(container, { sound } = {}) {
 
   const Motion = typeof DeviceMotionEvent === 'undefined' ? null : DeviceMotionEvent;
   let motionBtn = null;
+  // Como «Agitar»: aria-disabled en vez de disabled, para no perder el foco.
+  const motionOff = (why) => {
+    motionBtn.setAttribute('aria-disabled', 'true');
+    hint.textContent = why;
+  };
   const onMotionBtn = async () => {
+    if (!motionBtn || motionBtn.getAttribute('aria-disabled') === 'true') return;
     try {
       const state = await Motion.requestPermission();
       if (!motionBtn) return; // destruida mientras se pedía
       if (state === 'granted') {
         listenMotion();
+        shakeBtn.focus({ preventScroll: true }); // el botón se va: que el foco no caiga al body
         motionBtn.remove();
         hint.textContent = 'Agita el móvil, arrastra la bola o pulsa «Agitar».';
       } else {
-        motionBtn.disabled = true;
-        hint.textContent = 'Sin permiso para el movimiento: usa el botón o arrastra la bola.';
+        motionOff('Sin permiso de movimiento (se da en los ajustes del navegador). Pulsa «Agitar» o arrastra la bola.');
       }
     } catch {
-      if (motionBtn) motionBtn.disabled = true;
+      if (motionBtn) motionOff('Este navegador no deja usar el movimiento. Pulsa «Agitar» o arrastra la bola.');
     }
   };
   // Solo en pantallas táctiles: Chrome de escritorio también tiene requestPermission y no tiene qué agitar.
@@ -300,6 +355,7 @@ export function mount(container, { sound } = {}) {
     actions.append(motionBtn);
   } else if (Motion && handheld) {
     listenMotion();
+    hint.textContent = 'También puedes agitar el móvil o arrastrar la bola.';
   }
 
   shakeBtn.addEventListener('click', shake);
@@ -308,9 +364,12 @@ export function mount(container, { sound } = {}) {
   ball.addEventListener('pointermove', onMove);
   ball.addEventListener('pointerup', onUp);
   ball.addEventListener('pointercancel', onUp);
+  ball.addEventListener('lostpointercapture', onUp);
 
   return {
     destroy() {
+      destroyed = true;
+      ball.removeEventListener('lostpointercapture', onUp);
       for (const t of timers) clearTimeout(t);
       timers.clear();
       if (motionOn) window.removeEventListener('devicemotion', onMotion);

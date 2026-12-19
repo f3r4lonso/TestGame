@@ -81,12 +81,13 @@
   cursor: pointer;
 }
 
-.eight-ball__actions button:active:not(:disabled) {
+.eight-ball__actions button:active:not([aria-disabled='true']) {
   translate: 0 3px;
   box-shadow: 0 1px 0 var(--ink, #201744);
 }
 
-.eight-ball__actions button:disabled {
+/* Sin `disabled` (el foco se perdería): aria-disabled y el módulo ignora la pulsación. */
+.eight-ball__actions button[aria-disabled='true'] {
   opacity: 0.6;
   cursor: default;
 }
