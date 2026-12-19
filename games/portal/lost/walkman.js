@@ -1,5 +1,7 @@
 // Walkman de la caja de objetos perdidos: el juguete y, si se guarda sonando, su minirreproductor en la barra.
 // La caja (box.js) lo importa al sacarlo. La música y el secuenciador están en walkman-music.js.
+// box.js debe crear UNA sola instancia con createWalkman y reutilizarla: cada instancia tiene su pletina y se
+// suscribe al sonido. Si hay que tirarla, `destroy()` para la cinta, quita el minirreproductor y se da de baja.
 import { walkmanArt } from './assets/lost-art.js';
 import { createDeck } from './walkman-music.js';
 
@@ -12,13 +14,18 @@ const ICONS = {
   tape: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5h18v14H3z"/><circle cx="8.5" cy="11" r="2"/><circle cx="15.5" cy="11" r="2"/><path d="M7 19l2-4h6l2 4"/></svg>',
 };
 
+// Se pide una vez por página; la promesa resuelve al cargar o al fallar (sin estilo sigue funcionando).
+let styled = null;
 function stylesheet() {
-  const href = new URL('./walkman.css', import.meta.url).href;
-  if ([...document.querySelectorAll('link[rel="stylesheet"]')].some((link) => link.href === href)) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = href;
-  document.head.append(link);
+  styled ??= new Promise((resolve) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = new URL('./walkman.css', import.meta.url).href;
+    link.addEventListener('load', resolve);
+    link.addEventListener('error', resolve);
+    document.head.append(link);
+  });
+  return styled;
 }
 
 function button(label, className = 'push walkman-key') {
@@ -127,10 +134,10 @@ export function createWalkman({ sound, controls, onOpen }) {
     renderMini(state);
   }
 
-  deck.onChange(render);
+  const offDeck = deck.onChange(render);
 
   // Apagar el sonido desde la barra pausa la cinta: no sigue «sonando» en silencio ni vuelve sola.
-  sound.onChange((on) => {
+  const offSound = sound.onChange((on) => {
     if (on) return;
     const { playing, suspended } = deck.state();
     if (playing || suspended) deck.pause();
@@ -138,23 +145,46 @@ export function createWalkman({ sound, controls, onOpen }) {
 
   render();
 
+  let mounts = 0; // si se guarda (o se vuelve a sacar) antes de cargar el CSS, gana la última orden
+  let destroyed = false;
+
   return {
-    mount(container) {
+    // Pinta cuando walkman.css ya está, para no enseñarlo sin estilo. Devuelve esa espera.
+    async mount(container) {
+      if (destroyed) return;
+      const id = ++mounts;
       mounted = true;
+      render(); // el minirreproductor se va ya: el walkman vuelve a estar en la mano
+      await stylesheet();
+      if (id !== mounts || !mounted || destroyed) return;
       container.append(root);
       render();
     },
     unmount() {
+      mounts++;
       mounted = false;
       root.remove();
-      render();
+      if (!destroyed) render();
+    },
+    // Para la cinta, quita el minirreproductor y se da de baja de la pletina y del sonido.
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      mounts++;
+      mounted = false;
+      offDeck();
+      offSound();
+      deck.pause();
+      root.remove();
+      mini.remove();
+      openButton.remove();
     },
     // Al entrar en una máquina calla; al volver, reanuda solo si sonaba.
     suspend() {
-      deck.suspend();
+      if (!destroyed) deck.suspend();
     },
     restore() {
-      deck.restore();
+      if (!destroyed) deck.restore();
     },
   };
 }
