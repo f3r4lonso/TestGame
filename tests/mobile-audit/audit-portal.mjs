@@ -238,10 +238,15 @@ for (const [tag, w, h] of VPS) {
     open: document.querySelector('#game-overlay').classList.contains('open'),
     focus: document.activeElement?.dataset?.game,
   }));
-  R.pockets = await page.locator('[data-pocket]').evaluateAll((all) =>
+  // La Pokédex dejó el bolsillo del jefe: se mide la caja de objetos perdidos (tamaño de cada objeto).
+  await step('11-lost-box', async () => {
+    await page.locator('#btn-lost').tap();
+    await page.locator('#lost-box .lost-object').first().waitFor({ state: 'visible' });
+  });
+  R.lostObjects = await page.locator('#lost-box .lost-object').evaluateAll((all) =>
     all.map((e) => {
       const r = e.getBoundingClientRect();
-      return `${e.tagName}.${e.className} ${Math.round(r.width)}x${Math.round(r.height)} @${Math.round(r.left)},${Math.round(r.top)} "${e.getAttribute('aria-label') || ''}"`;
+      return `${e.dataset.object} ${Math.round(r.width)}x${Math.round(r.height)} @${Math.round(r.left)},${Math.round(r.top)} "${e.getAttribute('aria-label') || ''}"`;
     }),
   );
   await page.close();

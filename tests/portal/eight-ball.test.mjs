@@ -1,7 +1,7 @@
 // Respuestas de la bola 8 mágica de la caja de objetos perdidos.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ANSWERS, pickAnswer } from '../../games/portal/lost/eight-ball.js';
+import { ANSWERS, layoutAnswer, pickAnswer } from '../../games/portal/lost/eight-ball.js';
 
 test('hay 20 respuestas distintas, no vacías y de 60 caracteres como mucho', () => {
   assert.equal(ANSWERS.length, 20);
@@ -36,4 +36,23 @@ test('no repite la anterior ni con el azar en los extremos', () => {
 
 test('sin respuesta anterior y azar 0 sale la primera', () => {
   assert.equal(pickAnswer(null, () => 0), ANSWERS[0]);
+});
+
+test('las 20 respuestas caben en el triángulo sin recortar ni cortar palabras', () => {
+  for (const answer of ANSWERS) {
+    const layout = layoutAnswer(answer);
+    assert.equal(layout.fitted, true, `«${answer}» no cabe`);
+    assert.ok(layout.lines.length > 0, `«${answer}» sin líneas`);
+    // Todas las palabras, en orden y enteras: nada de puntos suspensivos.
+    assert.equal(layout.lines.map((line) => line.text).join(' '), answer.split(/\s+/).join(' '));
+    for (let i = 1; i < layout.lines.length; i++) {
+      assert.ok(layout.lines[i].y > layout.lines[i - 1].y, `«${answer}»: líneas desordenadas`);
+    }
+  }
+});
+
+test('un texto imposible no cabe y lo dice, sin salirse (fitted false)', () => {
+  const layout = layoutAnswer('Supercalifragilisticoespialidoso '.repeat(8).trim());
+  assert.equal(layout.fitted, false);
+  assert.ok(layout.lines.length > 0);
 });

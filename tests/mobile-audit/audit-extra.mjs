@@ -63,7 +63,7 @@ for (const [w, h] of [
   await ctx.close();
 }
 
-// 2) Pokédex: sacarla del bolsillo del jefe de la butaca
+// 2) Pokédex: sacarla de la caja de objetos perdidos (botón «Objetos perdidos» de la barra)
 for (const [tag, w, h] of [
   ['se', 375, 667],
   ['pixel7', 412, 915],
@@ -72,22 +72,19 @@ for (const [tag, w, h] of [
 ]) {
   const { ctx, page, logs } = await context(w, h);
   await page.goto(BASE + '/');
-  const pocket = page.locator('.hall-boss .dex-pocket');
-  await pocket.waitFor({ state: 'attached', timeout: 10000 });
-  await page.locator('#hallway').evaluate((hall) => {
-    const boss = hall.querySelector('.hall-boss');
-    hall.scrollLeft = boss.offsetLeft - hall.clientWidth / 2 + boss.offsetWidth / 2;
-  });
+  await page.locator('#btn-lost').tap();
+  const pocket = page.locator('#lost-box .lost-object[data-object="pokedex"]');
+  await pocket.waitFor({ state: 'visible', timeout: 10000 });
   await page.waitForTimeout(800);
   const pocketBox = await boxOf(pocket);
-  await page.screenshot({ path: `${OUT}/${tag}-dex-0-pocket.png` });
+  await page.screenshot({ path: `${OUT}/${tag}-dex-0-box.png` });
   await pocket.tap();
-  const dialog = page.locator('dialog[open]');
+  const dialog = page.locator('dialog#pokedex[open]');
   await dialog.waitFor({ timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${OUT}/${tag}-dex-1-open.png` });
   const metrics = await page.evaluate(() => {
-    const d = document.querySelector('dialog[open]');
+    const d = document.querySelector('#pokedex[open]'); // la caja sigue abierta debajo
     if (!d) return { open: false };
     const r = d.getBoundingClientRect();
     const small = [];
@@ -116,7 +113,7 @@ for (const [tag, w, h] of [
   });
   console.log(`pokédex ${tag}`, { pocketBox, ...metrics, logs });
   // Teclado sobre el buscador de la Pokédex
-  const dexInput = page.locator('dialog[open] input').first();
+  const dexInput = page.locator('#pokedex[open] input').first();
   if (await dexInput.count()) {
     await page.setViewportSize({ width: w, height: Math.round(h * 0.55) });
     await dexInput.tap();

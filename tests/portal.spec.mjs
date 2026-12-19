@@ -62,11 +62,18 @@ const overhang = (locator) =>
   });
 const expectInView = (locator) => expect.poll(() => overhang(locator)).toBeLessThanOrEqual(1);
 
-test('el pasillo muestra las 20 máquinas en orden', async ({ page }) => {
+test('el pasillo muestra las 18 máquinas en orden, sin Truco ni Solitario', async ({ page }) => {
   const errors = collectErrors(page);
   await enterHall(page);
-  await expect(page.locator('.cabinet')).toHaveCount(20);
-  await expect(page.locator('.zone-sign')).toHaveText(['Arcade', 'Puzzle', 'Mesa', 'Cartas']);
+  // Truco y Solitario están en la caja de objetos perdidos: Cartas se queda sin máquinas.
+  await expect(page.locator('.cabinet')).toHaveCount(18);
+  expect(hallGames()).toHaveLength(18);
+  await expect(page.locator('.cabinet[data-game="truco"], .cabinet[data-game="solitaire"]')).toHaveCount(0);
+  await expect(page.locator('.zone-sign')).toHaveText(['Arcade', 'Puzzle', 'Mesa']);
+  // «Nosotros» cierra el pasillo, ahora detrás de Hundir la flota.
+  expect(stations.at(-1).type).toBe('about');
+  expect(stations.at(-2).id).toBe('battleship');
+  await expect(page.locator('.cabinet').last()).toHaveAttribute('data-game', 'battleship');
   await expect(page.locator('.cabinet .star')).toHaveCount(3);
   await expect(page.locator('.cabinet').getByText('Web externa')).toHaveCount(6);
   await expect(page.locator('.record')).toHaveCount(9);
@@ -187,7 +194,7 @@ test.describe('con pantalla táctil y menos movimiento', () => {
 test('tabular trae la máquina a la vista', async ({ page }) => {
   await enterHall(page);
   const last = page.locator('.cabinet').last();
-  await cabinet(page, 'truco').focus();
+  await page.locator('.cabinet').nth(-2).focus();
   await page.keyboard.press('Tab');
   await expect(last).toBeFocused();
   await expectInView(last);
@@ -544,7 +551,7 @@ test('Mundial 2026 elimina el iframe al salir y vuelve al menú al reabrir', asy
   await closeGame(page);
 });
 
-test('los 20 juegos se abren', async ({ page }) => {
+test('los 20 juegos se abren (18 máquinas y 2 desde el plano)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await mockExternal(page);
   const errors = collectErrors(page);
@@ -571,12 +578,23 @@ test('los 20 juegos se abren', async ({ page }) => {
         .toBe(true);
       await page.frame({ url: /\/games\/baker-woman\/index\.html$/ }).waitForLoadState('networkidle');
     }
+    await closeGame(page);
+  }
+  // Truco y Solitario no tienen máquina: se abren desde el plano (y desde la caja, en lost.spec).
+  for (const game of games.filter((entry) => entry.place === 'lost')) {
+    await page.getByRole('button', { name: 'Plano', exact: true }).click();
+    await page.locator(`.plan-game[data-game="${game.id}"] .plan-play`).click();
+    await expect(overlay(page)).toHaveClass(/open/);
+    await expect(gameFrames(page)).toHaveAttribute('src', game.path);
+    await expect(page.locator('#overlay-title')).toHaveText(game.title);
+    await expect(page.locator('.overlay-loading')).toHaveCount(0);
     if (game.id === 'truco') {
       await expect(
         page.frameLocator('#game-container iframe').getByRole('button', { name: /15 puntos/ }),
       ).toBeEnabled();
     }
     await closeGame(page);
+    await expect(page.locator('#btn-lost')).toBeFocused();
   }
   expect(errors).toEqual([]);
 });
@@ -675,7 +693,7 @@ for (const size of SIZES) {
     await page.setViewportSize(size);
     await enterHall(page);
     await expectNoHorizontalOverflow(page);
-    for (const id of ['mago', 'arcanoel', 'solitaire']) {
+    for (const id of ['mago', 'arcanoel', 'battleship']) {
       await cabinet(page, id).focus();
       await expectInView(cabinet(page, id)); // la máquina entera, también en apaisado
     }
@@ -686,7 +704,7 @@ for (const size of SIZES) {
         all.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
       );
     expect(clipped).toEqual([]);
-    await cabinet(page, 'solitaire').click();
+    await cabinet(page, 'battleship').click(); // la última del pasillo
     await expectNoHorizontalOverflow(page); // durante el acercamiento
     await expect(page.locator('#game-overlay')).toHaveClass(/open/);
     await expectNoHorizontalOverflow(page);
@@ -777,9 +795,7 @@ async function expectDeskControls(page) {
   const active = page.locator('#controls > :not([inert])');
   await expect(active).toHaveCount(2);
   await expect(active.and(page.locator('#btn-sound'))).toHaveAccessibleName('Sonido');
-  await expect(active.and(page.locator('#btn-cubo'))).toHaveAccessibleName(
-    'Puzles: El cubo del gaspacho',
-  );
+  await expect(active.and(page.locator('#btn-lost'))).toHaveAccessibleName('Objetos perdidos');
   await expect(page.locator('#controls').getByRole('button')).toHaveCount(2);
 }
 
@@ -1139,11 +1155,20 @@ for (const size of [...SIZES, { width: 360, height: 400 }, { width: 740, height:
   });
 }
 
-test('en 360 px caben seis controles sin solaparse con la marca', async ({ page }) => {
+// El máximo de controles: los cinco de siempre y el minirreproductor del walkman (dos botones).
+test('en 360 px caben siete controles (con el walkman sonando) sin solaparse con la marca', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.addInitScript(() => sessionStorage.setItem('sma_portal_pokedex', 'taken'));
   await enterHall(page);
-  await expect(page.locator('#controls').getByRole('button')).toHaveCount(6);
+  await expect(page.locator('#controls').getByRole('button')).toHaveCount(5);
+  await page.locator('#btn-lost').click();
+  await page.locator('.lost-object[data-object="walkman"]').click();
+  await page.locator('.walkman').getByRole('button', { name: 'Reproducir' }).click();
+  await page.locator('.lost-stow').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#lost-box')).toBeHidden();
+  await expect(page.locator('#controls').getByRole('button')).toHaveCount(7);
   await page.evaluate(() => document.fonts.ready);
   const fits = await page.locator('#controls').evaluate((controls) => {
     const brand = document.querySelector('.brand');
@@ -1191,7 +1216,19 @@ test('el plano lista los 20 juegos y busca como el portal de antes', async ({ pa
   await expect(planRows(page)).toHaveCount(20);
   expect(games).toHaveLength(20);
   const rowIds = await planRows(page).evaluateAll((rows) => rows.map((row) => row.dataset.game));
-  expect(rowIds).toEqual(hallGames().map((game) => game.id));
+  // El orden del pasillo y, detrás, los juegos de la caja de objetos perdidos.
+  const boxed = games.filter((game) => game.place === 'lost').map((game) => game.id);
+  expect([...boxed].sort()).toEqual(['solitaire', 'truco']);
+  expect(rowIds.slice(0, 18)).toEqual(hallGames().map((game) => game.id));
+  expect(rowIds.slice(18)).toEqual(boxed);
+  for (const id of boxed) {
+    const row = page.locator(`.plan-game[data-game="${id}"]`);
+    await expect(row.locator('.plan-lost')).toHaveText('En objetos perdidos');
+    await expect(row.locator('.plan-pick')).toHaveCount(0); // no hay máquina a la que ir
+    await expect(row.locator('.plan-play')).toHaveText('Jugar');
+  }
+  await expect(page.locator('.plan-lost')).toHaveCount(2);
+  await expect(page.locator('.plan-pick')).toHaveCount(18);
 
   // Cada consulta, con su cifra fija y con la que da el catálogo.
   const searches = [
@@ -1250,10 +1287,10 @@ test('elegir cierra el plano y deja la máquina a la vista y con foco, sin abrir
   const errors = collectErrors(page);
   await enterHall(page);
   await openPlan(page);
-  await pick(page, 'solitaire').click(); // ratón: el foco no es de teclado
+  await pick(page, 'battleship').click(); // ratón: el foco no es de teclado; la última del pasillo
   await expect(plan(page)).toBeHidden();
-  await expect(cabinet(page, 'solitaire')).toBeFocused();
-  await expectInView(cabinet(page, 'solitaire'));
+  await expect(cabinet(page, 'battleship')).toBeFocused();
+  await expectInView(cabinet(page, 'battleship'));
   await expect(page.locator('#game-overlay')).not.toHaveClass(/open/);
   await expect(page.locator('#hallway')).not.toHaveAttribute('inert');
 
@@ -1268,7 +1305,7 @@ test('elegir cierra el plano y deja la máquina a la vista y con foco, sin abrir
 test('"Jugar" abre el juego desde el plano y al salir vuelve a su máquina', async ({ page, isMobile }) => {
   await mockExternal(page);
   await enterHall(page);
-  for (const id of ['solitaire', 'element-td', 'mundial-2026']) {
+  for (const id of ['battleship', 'element-td', 'mundial-2026']) {
     await openPlan(page);
     await playFromPlan(page, id).click();
     await expect(plan(page)).toBeHidden();
@@ -1286,18 +1323,56 @@ test('"Jugar" abre el juego desde el plano y al salir vuelve a su máquina', asy
   }
 });
 
+test('"Jugar" en Truco y Solitario los abre directo, sin mover el pasillo, y al salir el foco va a Objetos perdidos', async ({
+  page,
+}) => {
+  await enterHall(page);
+  for (const [id, path] of [
+    ['truco', 'games/truco/index.html'],
+    ['solitaire', 'games/solitaire/index.html'],
+  ]) {
+    const before = await settledScroll(page);
+    await openPlan(page);
+    await playFromPlan(page, id).click();
+    await expect(plan(page)).toBeHidden();
+    await expect(page.locator('#game-overlay')).toHaveClass(/open/);
+    await expect(page.locator('#game-container iframe')).toHaveAttribute('src', path);
+    await expect(page.locator('#lost-box')).toHaveCount(0); // la caja ni se descarga
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#game-overlay')).not.toHaveClass(/open/);
+    await expect(page.locator('#btn-lost')).toBeFocused();
+    expect(await settledScroll(page)).toBe(before);
+  }
+});
+
 test('"Elige por mí" va a la máquina, la señala y no la abre', async ({ page }) => {
   await page.addInitScript(() => {
-    Math.random = () => 0.99; // elige el ultimo de Cartas: Solitario
+    Math.random = () => 0.99; // elige el ultimo de Mesa: Hundir la flota
+  });
+  await enterHall(page);
+  await openPlan(page);
+  await planFilter(page, 'Mesa').click();
+  await surprise(page).click();
+  await expect(plan(page)).toBeHidden();
+  await expect(cabinet(page, 'battleship')).toHaveClass(/picked/);
+  await expect(cabinet(page, 'battleship')).toBeFocused();
+  await expectInView(cabinet(page, 'battleship'));
+  await expect(page.locator('#game-overlay')).not.toHaveClass(/open/);
+});
+
+test('"Elige por mí" no sortea juegos de la caja: con solo Cartas se apaga', async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.99; // con todos, el último de la lista sería un juego de la caja
   });
   await enterHall(page);
   await openPlan(page);
   await planFilter(page, 'Cartas').click();
+  await expect(planRows(page)).toHaveCount(2);
+  await expect(surprise(page)).toBeDisabled();
+  await planFilter(page, 'Todos').click();
   await surprise(page).click();
   await expect(plan(page)).toBeHidden();
-  await expect(cabinet(page, 'solitaire')).toHaveClass(/picked/);
-  await expect(cabinet(page, 'solitaire')).toBeFocused();
-  await expectInView(cabinet(page, 'solitaire'));
+  await expect(cabinet(page, 'battleship')).toHaveClass(/picked/);
   await expect(page.locator('#game-overlay')).not.toHaveClass(/open/);
 });
 
@@ -1314,10 +1389,13 @@ test('"Elige por mí" escoge entre los resultados visibles', async ({ page }) =>
   await expect(page.locator('.cabinet.picked')).toHaveCount(1);
   await expect(cabinet(page, last)).toHaveClass(/picked/);
   await openPlan(page);
-  await planFilter(page, 'Cartas').click();
-  await surprise(page).click();
+  await planFilter(page, 'Mesa').click();
+  // Con el teclado: un segundo clic en el mismo punto antes de 500 ms lo descarta el filtro de
+  // doble clic del primero, aunque el plano se haya vuelto a abrir (bug menor reportado).
+  await surprise(page).focus();
+  await page.keyboard.press('Enter');
   await expect(page.locator('.cabinet.picked')).toHaveCount(1); // la anterior ya no
-  await expect(cabinet(page, 'solitaire')).toHaveClass(/picked/);
+  await expect(cabinet(page, 'battleship')).toHaveClass(/picked/);
 });
 
 test('el plano se cierra con Escape, retiene el foco y deja el pasillo quieto', async ({
@@ -1439,9 +1517,15 @@ for (const size of [
     }));
     expect(scroll.scrolls).toBe(true);
     expect(scroll.page).toBeLessThanOrEqual(1);
-    await pick(page, 'solitaire').scrollIntoViewIfNeeded();
+    // Al final de la lista: la última máquina y, detrás, un juego de la caja (solo «Jugar»).
+    await playFromPlan(page, 'solitaire').scrollIntoViewIfNeeded();
     await expectInView(planSearch(page));
-    for (const target of [pick(page, 'solitaire'), playFromPlan(page, 'solitaire')]) {
+    for (const target of [
+      pick(page, 'battleship'),
+      playFromPlan(page, 'battleship'),
+      playFromPlan(page, 'solitaire'),
+    ]) {
+      await target.scrollIntoViewIfNeeded();
       const box = await target.boundingBox();
       expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
     }
@@ -1552,9 +1636,12 @@ test('al cambiar el nombre el foco va al campo, aunque ya haya uno', async ({ pa
 });
 
 test('apretar la nariz seguido no suelta el aplastón antes de tiempo', async ({ page }) => {
-  await page.clock.install();
+  // Reloj en pausa: con la máquina cargada, el tiempo real entre órdenes no debe contar.
+  await page.clock.install({ time: 0 });
   await page.goto('/');
   const nose = page.getByRole('button', { name: 'Apretarle la nariz' });
+  await expect(nose).toBeVisible();
+  await page.clock.pauseAt(60_000);
   const squeezed = () =>
     page.locator('.boss').evaluate((boss) => boss.classList.contains('squeezed'));
   await nose.click();
@@ -1580,22 +1667,22 @@ test('un doble clic en "Elegir" no abre lo que queda debajo', async ({ page }) =
 
 test('mantener Enter en "Elige por mí" no quita la señal de golpe', async ({ page }) => {
   await page.addInitScript(() => {
-    Math.random = () => 0.99; // elige el ultimo de Cartas: Solitario
+    Math.random = () => 0.99; // elige el ultimo de Mesa: Hundir la flota
   });
   await enterHall(page);
   await openPlan(page);
-  await planFilter(page, 'Cartas').click();
+  await planFilter(page, 'Mesa').click();
   await surprise(page).focus();
   await page.keyboard.press('Enter');
-  await expect(cabinet(page, 'solitaire')).toHaveClass(/picked/);
+  await expect(cabinet(page, 'battleship')).toHaveClass(/picked/);
   await page.evaluate(() =>
     document.activeElement.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true }),
     ),
   );
-  await expect(cabinet(page, 'solitaire')).toHaveClass(/picked/);
+  await expect(cabinet(page, 'battleship')).toHaveClass(/picked/);
   await page.keyboard.press('Tab');
-  await expect(cabinet(page, 'solitaire')).not.toHaveClass(/picked/);
+  await expect(cabinet(page, 'battleship')).not.toHaveClass(/picked/);
 });
 
 test('el plano nombra sus grupos y su lista con semántica de lista', async ({ page }) => {
@@ -1646,8 +1733,7 @@ const LOOPS = {
   connect4: ['disc'],
   tictactoe: ['mark', 'line'],
   battleship: ['wave-back', 'ship', 'wave-front', 'target'],
-  truco: ['truco-espada'],
-  solitaire: ['ace'],
+  // truco y solitaire ya no tienen máquina: están en la caja de objetos perdidos.
 };
 
 // Máquinas con alguna animación CSS corriendo dentro (el jefe y los juguetes quedan fuera).
@@ -1804,7 +1890,7 @@ test('con movimiento reducido el desplazamiento no marca el pasillo ni cambia na
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enterHall(page);
-  await expect(page.locator('.cabinet')).toHaveCount(20);
+  await expect(page.locator('.cabinet')).toHaveCount(18);
   await page.evaluate(
     () =>
       new Promise((resolve) => {
@@ -1924,7 +2010,7 @@ test('sin pasar por la entrada las pantallas están apagadas', async ({ page }) 
 test('con movimiento reducido las pantallas no se encienden nunca', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enterHall(page);
-  await expect(page.locator('.cabinet')).toHaveCount(20);
+  await expect(page.locator('.cabinet')).toHaveCount(18);
   await expectDark(page);
   await page.locator('#hallway').evaluate((hall) => {
     hall.scrollLeft = hall.scrollWidth;
@@ -1943,7 +2029,7 @@ test('cada pieza de cada dibujo tiene su bucle: transform u opacity, de 2 a 5 s'
   page,
 }) => {
   await enterHall(page);
-  await expect(page.locator('.cabinet')).toHaveCount(20);
+  await expect(page.locator('.cabinet')).toHaveCount(18);
   const report = await page.evaluate(() => {
     // Enciende todas a la vez solo para revisar la hoja de estilos.
     const cabinets = [...document.querySelectorAll('.cabinet')];
@@ -2036,8 +2122,8 @@ test('Acorazado: las olas cubren la pantalla aunque se desplacen un periodo ente
 
 test('cada máquina marca su pantalla y su ranura para la ficha y la cámara', async ({ page }) => {
   await enterHall(page);
-  await expect(page.locator('.cabinet .screen')).toHaveCount(20);
-  await expect(page.locator('.cabinet .slot')).toHaveCount(20);
+  await expect(page.locator('.cabinet .screen')).toHaveCount(18);
+  await expect(page.locator('.cabinet .slot')).toHaveCount(18);
   // La pantalla mide lo que el cristal, también con dibujos que asoman (olas, líneas).
   const ratios = await page.locator('.cabinet:not([data-game="mundial-2026"])').evaluateAll((all) =>
     all.map((element) => {
@@ -2190,7 +2276,7 @@ test('los juguetes y el jefe están en su sitio del pasillo y no cuentan como m�
       .map((el) => el.dataset.game ?? el.dataset.toy),
   );
   expect(order).toEqual(stations.filter(({ type }) => type !== 'about').map(({ id }) => id));
-  await expect(page.locator('.cabinet')).toHaveCount(20);
+  await expect(page.locator('.cabinet')).toHaveCount(18);
   await expect(page.locator('.toy')).toHaveCount(3);
   await expect(page.locator('.toy.screen-on, .hall-boss.screen-on')).toHaveCount(0);
   await expect(liveRegion(page)).toHaveCount(1);
@@ -2674,7 +2760,7 @@ test('con menos movimiento todo se resuelve al instante y nada se anima', async 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enterHall(page);
   await centerOn(hallBoss(page));
-  await expect(page.locator('.cabinet')).toHaveCount(20);
+  await expect(page.locator('.cabinet')).toHaveCount(18);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   await bossBody(page).click();
   await expect(hallBoss(page)).toHaveClass(/awake/);
@@ -2816,33 +2902,41 @@ function watchData(page) {
 }
 
 const dexDialog = (page) => page.locator('#pokedex');
-const dexPocketHall = (page) => page.locator('.hall-boss .dex-pocket');
-const dexPocketDesk = (page) => page.locator('#entrance .dex-pocket');
-const dexButton = (page) => page.locator('#controls').getByRole('button', { name: 'Pokédex' });
+const lostBox = (page) => page.locator('#lost-box');
+const lostButton = (page) => page.locator('#btn-lost');
+const dexObject = (page) => page.locator('.lost-object[data-object="pokedex"]');
+const lostBubble = (page) => page.locator('.lost-bubble');
 const dexRows = (page) => page.locator('.dex-row');
 const dexCount = (page) => page.locator('.dex-count');
 const dexSearch = (page) => dexDialog(page).getByLabel('Buscar');
 const dexViewport = (page) => page.locator('.dex-viewport');
 const dexRowOf = (page, name) => dexRows(page).filter({ hasText: name });
-const dexPockets = (page) => page.locator('[data-pocket]');
-const dexBack = (page) => dexDialog(page).getByRole('button', { name: 'Devolver al jefe' });
+const dexBack = (page) => dexDialog(page).getByRole('button', { name: 'Guardar en la caja' });
 const dexClose = (page) => dexDialog(page).getByRole('button', { name: 'Cerrar', exact: true });
 const dexDetail = (page) => page.locator('.dex-detail');
 const dexRetry = (page) => dexDialog(page).getByRole('button', { name: 'Reintentar' });
 const dexToList = (page) => dexDetail(page).getByRole('button', { name: 'Volver a la lista' });
 const focusedRow = (page) => page.locator('.dex-row button:focus');
 
-// Con el jefe de la butaca a la vista y su bolsillo enfocable.
-async function toBossPocket(page) {
-  await centerOn(hallBoss(page));
-  await expect(dexPocketHall(page)).toBeVisible();
+// La Pokédex de Pablo está en la caja de objetos perdidos: se abre la caja y se saca de ella.
+async function openLostBox(page) {
+  await lostButton(page).click();
+  await expect(lostBox(page)).toBeVisible();
+  await expect(dexObject(page)).toBeVisible();
 }
 
-async function openDexFromPocket(page) {
-  await toBossPocket(page);
-  await dexPocketHall(page).click();
+async function openDex(page) {
+  await openLostBox(page);
+  await dexObject(page).click();
   await expect(dexDialog(page)).toBeVisible();
   await expect(dexCount(page)).toHaveText('1025 Pokémon');
+}
+
+// Cerrada de cualquier forma, vuelve a la caja (que sigue abierta) con el foco en su objeto.
+async function expectBackInBox(page) {
+  await expect(dexDialog(page)).toBeHidden();
+  await expect(lostBox(page)).toBeVisible();
+  await expect(dexObject(page)).toBeFocused();
 }
 
 const scrollList = (page, top) => dexViewport(page).evaluate((el, y) => (el.scrollTop = y), top);
@@ -2855,281 +2949,176 @@ async function openSpecies(page, query, name) {
   await expect(dexDetail(page)).toBeVisible();
 }
 
-test.describe('Pokédex del jefe', () => {
-  test('asoma del bolsillo de la butaca y no se pide nada hasta sacarla', async ({ page }) => {
+test.describe('Pokédex de Pablo (en la caja de objetos perdidos)', () => {
+  test('no hay bolsillos ni botón propio, y nada se pide hasta sacarla de la caja', async ({
+    page,
+  }) => {
     const errors = collectErrors(page);
     const data = watchData(page);
     const sprites = await mockSprites(page);
+    const modules = [];
+    page.on('request', (request) => {
+      if (/\/games\/portal\/pokedex\/[\w-]+\.(js|css)/.test(request.url())) {
+        modules.push(request.url());
+      }
+    });
     await enterHall(page);
-    await toBossPocket(page);
-    await expect(dexPocketHall(page)).toHaveAccessibleName(
-      /^Sacar la Pokédex del bolsillo del jefe/,
-    );
-    const box = await dexPocketHall(page).boundingBox();
-    expect(box.width).toBeGreaterThanOrEqual(44);
-    expect(box.height).toBeGreaterThanOrEqual(44);
-    await expect(page.locator('.hall-boss [data-pocket] > *')).not.toHaveCount(0);
+    await centerOn(hallBoss(page));
+    await expect(page.locator('.dex-pocket')).toHaveCount(0);
+    await expect(page.locator('#btn-pokedex')).toHaveCount(0);
+    await expect(page.locator('[data-pocket] > *')).toHaveCount(0);
     await page.waitForLoadState('networkidle');
     await afterFrames(page, 30);
+    expect(modules).toEqual([]); // ni el módulo: ya no se carga con la página
+    await openLostBox(page);
+    await expect(dexObject(page)).toHaveAccessibleName('Pokédex. Lo perdió Pablo');
+    await afterFrames(page, 30);
+    expect(modules).toEqual([]);
     expect(data).toEqual([]);
     expect(sprites).toEqual([]);
-    await expect(dexDialog(page)).toHaveCount(0); // sin abrir, ni el diálogo está en la página
+    await expect(dexDialog(page)).toHaveCount(0); // sin sacarla, ni el diálogo está en la página
+    await dexObject(page).click();
+    await expect(dexDialog(page)).toBeVisible();
+    await expect.poll(() => data.length).toBeGreaterThan(0);
     expect(errors).toEqual([]);
   });
 
-  test('un clic la saca: se abre el diálogo, los dos bolsillos quedan vacíos y el jefe contesta', async ({
+  test('un clic la saca: el panel se abre encima de la caja y el jefe de la caja contesta', async ({
     page,
   }) => {
     const errors = collectErrors(page);
     await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     await expect(dexDialog(page).getByRole('heading', { name: 'Pokédex', level: 2 })).toBeVisible();
-    await expect(dexPockets(page)).toHaveCount(2);
-    await expect(page.locator('[data-pocket] > *')).toHaveCount(0);
-    await expect(page.locator('.dex-pocket:visible')).toHaveCount(0);
-    expect(await page.evaluate(() => sessionStorage.getItem('sma_portal_pokedex'))).toBe('taken');
-    const said = await page.locator('[aria-live="polite"]').textContent();
-    expect(bossLines.pokedex).toContain(said);
+    await expect(lostBox(page)).toHaveJSProperty('open', true);
+    await expect(lostBubble(page)).toHaveClass(/show/);
+    expect(bossLines.pokedex).toContain(await lostBubble(page).textContent());
+    expect(bossLines.pokedex).toContain(await page.locator('.lost-live').textContent());
+    // El modelo de «quedártela» desapareció: nada en la sesión.
+    expect(await page.evaluate(() => sessionStorage.getItem('sma_portal_pokedex'))).toBeNull();
     expect(errors).toEqual([]);
   });
 
   test('Enter la saca con el teclado', async ({ page }) => {
     await mockSprites(page);
     await enterHall(page);
-    await toBossPocket(page);
-    await dexPocketHall(page).focus();
+    await openLostBox(page);
+    await dexObject(page).focus();
     await page.keyboard.press('Enter');
     await expect(dexDialog(page)).toBeVisible();
     await expect(dexCount(page)).toHaveText('1025 Pokémon');
   });
 
-  test('arrastrarla fuera del bolsillo con el ratón la saca', async ({ page }) => {
-    await mockSprites(page);
-    await enterHall(page);
-    await toBossPocket(page);
-    const box = await dexPocketHall(page).boundingBox();
-    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x, y - 12);
-    await expect(dexDialog(page)).toHaveCount(0); // con menos de 24 px aún no
-    await page.mouse.move(x, y - 40, { steps: 6 });
-    await page.mouse.up();
-    await expect(dexDialog(page)).toBeVisible();
-    await expect(page.locator('[data-pocket] > *')).toHaveCount(0);
-  });
-
-  test('arrastrar el pasillo con el ratón no la saca', async ({ page }) => {
-    await mockSprites(page);
-    await enterHall(page);
-    await toBossPocket(page);
-    const box = await dexPocketHall(page).boundingBox();
-    const view = await page.locator('#hallway').boundingBox();
-    // Desde un hueco del pasillo, hasta dejar el puntero sobre el bolsillo.
-    await page.mouse.move(view.x + 8, box.y - 30);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 10 });
-    await page.mouse.up();
-    await afterFrames(page, 20);
-    await expect(dexDialog(page)).toHaveCount(0);
-    await expect(page.locator('[data-pocket] > *')).not.toHaveCount(0);
-  });
-
   test.describe('con el dedo', () => {
     test.use({ hasTouch: true });
 
-    // Una sola sesión por página: el gesto empieza y acaba en ella.
-    const sessions = new WeakMap();
-    const touch = async (page, type, points) => {
-      if (!sessions.has(page)) sessions.set(page, await page.context().newCDPSession(page));
-      await sessions.get(page).send('Input.dispatchTouchEvent', { type, touchPoints: points });
-    };
-
-    test('arrastrarla hacia arriba la saca', async ({ page }) => {
+    test('un toque la saca y otro en «Guardar en la caja» la guarda', async ({ page }) => {
       await mockSprites(page);
       await enterHall(page);
-      await toBossPocket(page);
-      const box = await dexPocketHall(page).boundingBox();
-      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-      await touch(page, 'touchStart', [{ x, y }]);
-      for (let step = 1; step <= 8; step++) {
-        await touch(page, 'touchMove', [{ x, y: y - step * 6 }]);
-      }
-      await touch(page, 'touchEnd', []);
+      await lostButton(page).tap();
+      await expect(lostBox(page)).toBeVisible();
+      await dexObject(page).tap();
       await expect(dexDialog(page)).toBeVisible();
-      await expect(page.locator('[data-pocket] > *')).toHaveCount(0);
-    });
-
-    test('un toque la saca', async ({ page }) => {
-      await mockSprites(page);
-      await enterHall(page);
-      await toBossPocket(page);
-      await dexPocketHall(page).tap();
-      await expect(dexDialog(page)).toBeVisible();
-      await expect(page.locator('[data-pocket] > *')).toHaveCount(0);
-    });
-
-    test('un gesto lateral del pasillo no la saca', async ({ page }) => {
-      await mockSprites(page);
-      await enterHall(page);
-      await toBossPocket(page);
-      const box = await dexPocketHall(page).boundingBox();
-      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-      const before = await scrollLeft(page);
-      await touch(page, 'touchStart', [{ x, y }]);
-      for (let step = 1; step <= 8; step++) {
-        await touch(page, 'touchMove', [{ x: x - step * 12, y }]);
-      }
-      await touch(page, 'touchEnd', []);
-      await settledScroll(page); // el pasillo sigue deslizándose un rato
-      await expect(dexDialog(page)).toHaveCount(0);
-      await expect(page.locator('[data-pocket] > *')).not.toHaveCount(0);
-      expect(await scrollLeft(page)).toBeGreaterThan(before + 40); // el pasillo sí se movió
+      await dexBack(page).tap();
+      await expect(dexDialog(page)).toBeHidden();
+      await expect(lostBox(page)).toBeVisible();
     });
   });
 
-  test('cerrarla se la queda el visitante: botón en los controles y bolsillos vacíos, también al recargar', async ({
+  test('Cerrar la guarda en la caja: vuelve a la caja con el foco en ella y se puede volver a sacar', async ({
     page,
   }) => {
     await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     await dexClose(page).click();
-    await expect(dexDialog(page)).toBeHidden();
-    await expect(dexButton(page)).toBeVisible();
-    await expect(dexButton(page)).toBeFocused();
-    await expect(page.locator('[data-pocket] > *')).toHaveCount(0);
+    await expectBackInBox(page);
     await page.reload();
-    await expect(dexButton(page)).toBeVisible();
-    await expect(page.locator('[data-pocket] > *')).toHaveCount(0);
-    await expect(page.locator('.dex-pocket:visible')).toHaveCount(0);
-    // Desde el botón se vuelve a abrir.
-    await dexButton(page).click();
-    await expect(dexDialog(page)).toBeVisible();
-    await expect(dexCount(page)).toHaveText('1025 Pokémon');
+    await expect(page.locator('#btn-pokedex, .dex-pocket')).toHaveCount(0);
+    await openDex(page);
   });
 
-  test('Devolver al jefe la pone en los dos bolsillos, quita el botón y el jefe contesta', async ({
-    page,
-  }) => {
+  test('«Guardar en la caja» vuelve a la caja y el jefe contesta', async ({ page }) => {
     await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     await dexBack(page).click();
-    await expect(dexDialog(page)).toBeHidden();
-    await expect(dexButton(page)).toHaveCount(0);
-    await expect(page.locator('[data-pocket]:not(:empty)')).toHaveCount(2);
-    await expect(dexPocketHall(page)).toBeVisible();
-    // Acaba de contestar al sacarla y aun así contesta: devolver no espera el hueco.
-    const said = await page.locator('[aria-live="polite"]').textContent();
-    expect(bossLines.pokedexBack).toContain(said);
+    await expectBackInBox(page);
+    // Acaba de contestar al sacarla y aun así contesta: guardarla no espera el hueco.
+    await expect
+      .poll(async () => bossLines.pokedexBack.includes(await lostBubble(page).textContent()))
+      .toBe(true);
     expect(await page.evaluate(() => sessionStorage.getItem('sma_portal_pokedex'))).toBeNull();
-    await page.reload();
-    await expect(dexButton(page)).toHaveCount(0);
-    await expect(page.locator('[data-pocket]:not(:empty)')).toHaveCount(2);
+    // Y Escape en la caja ya la cierra: el foco vuelve a su botón.
+    await page.keyboard.press('Escape');
+    await expect(lostBox(page)).toBeHidden();
+    await expect(lostButton(page)).toBeFocused();
   });
 
-  test('un jefe dormido murmura sin despertar y uno despierto protesta y la sujeta', async ({
-    page,
-  }) => {
+  test('sacarla de la caja no despierta al jefe de la butaca', async ({ page }) => {
     await mockSprites(page);
     await enterHall(page);
-    await toBossPocket(page);
+    await centerOn(hallBoss(page));
     await expect(hallBoss(page)).not.toHaveClass(/awake/);
-    await dexPocketHall(page).click();
-    await expect(dexDialog(page)).toBeVisible();
+    await openDex(page);
+    await dexBack(page).click();
+    await page.keyboard.press('Escape');
+    await expect(lostBox(page)).toBeHidden();
     await expect(hallBoss(page)).not.toHaveClass(/awake/);
     await expect(hallBoss(page)).not.toHaveClass(/dex-grab/);
-    await dexBack(page).click();
-    await expect(hallBoss(page)).not.toHaveClass(/awake/);
-    await bossBody(page).click();
-    await expect(hallBoss(page)).toHaveClass(/awake/);
-    await dexPocketHall(page).click();
-    await expect(hallBoss(page)).toHaveClass(/dex-grab/);
-    await expect(hallBoss(page)).toHaveClass(/awake/);
   });
 
-  test('en el mostrador, sin nombre: se saca y se abre sin abrir el paso al pasillo', async ({
+  test('en el mostrador, sin nombre: se saca de la caja sin abrir el paso al pasillo', async ({
     page,
   }) => {
     const errors = collectErrors(page);
     await mockSprites(page);
     await page.goto('/');
-    await expect(dexPocketDesk(page)).toBeVisible();
-    await dexPocketDesk(page).click();
-    await expect(dexDialog(page)).toBeVisible();
-    await expect(dexCount(page)).toHaveText('1025 Pokémon');
-    expect(bossLines.pokedex).toContain(await bossSays(page).textContent());
+    await expect(page.locator('#entrance .dex-pocket')).toHaveCount(0);
+    await openDex(page);
+    expect(bossLines.pokedex).toContain(await lostBubble(page).textContent());
     await expect(page.locator('#hallway')).toHaveAttribute('inert', '');
     await expect(page.locator('#entrance')).not.toHaveClass(/open/);
     await page.keyboard.press('Escape');
-    await expect(dexDialog(page)).toBeHidden();
+    await expectBackInBox(page);
+    await page.keyboard.press('Escape');
+    await expect(lostBox(page)).toBeHidden();
     await expect(page.locator('#hallway')).toHaveAttribute('inert', '');
     await expect(page.locator('#entrance')).not.toHaveClass(/open/);
-    // El botón de los controles se usa en el mostrador igual que el del sonido.
-    await expect(dexButton(page)).toBeVisible();
-    await expect(dexButton(page)).toBeFocused();
+    // El botón de la caja se usa en el mostrador igual que el del sonido.
+    await expect(lostButton(page)).toBeFocused();
     await expect(page.locator('#btn-plan')).toBeHidden(); // lo demás sigue apagado
-    await dexButton(page).click();
-    await expect(dexDialog(page)).toBeVisible();
-    await dexBack(page).click();
-    await expect(dexDialog(page)).toBeHidden();
-    await expect(page.locator('#entrance')).not.toHaveClass(/open/);
-    expect(bossLines.pokedexBack).toContain(await bossSays(page).textContent());
-    await expect(dexPocketDesk(page)).toBeVisible();
     expect(errors).toEqual([]);
   });
 
-  test('al volver a la entrada con la Pokédex guardada, su botón sigue a mano', async ({
+  test('con el plano abierto la caja no se abre, ni con clic programático, y después sí', async ({
     page,
   }) => {
     await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
-    await dexClose(page).click();
-    await backToDesk(page).click();
-    await expect(dexButton(page)).toBeVisible();
-    await dexButton(page).click();
-    await expect(dexDialog(page)).toBeVisible();
-    await expect(dexCount(page)).toHaveText('1025 Pokémon');
-  });
-
-  test('con el plano abierto no se puede abrir, ni con clic programático, y después sí', async ({
-    page,
-  }) => {
-    await mockSprites(page);
-    await enterHall(page);
-    await toBossPocket(page);
+    await openLostBox(page); // ya descargada: la siguiente apertura sería inmediata
+    await page.keyboard.press('Escape');
     await openPlan(page);
-    await expect(dexDialog(page)).toHaveCount(0);
-    await dexPocketHall(page).evaluate((button) => button.click());
+    await lostButton(page).evaluate((button) => button.click());
     await afterFrames(page, 30); // una apertura asíncrona ya habría llegado
+    await expect(lostBox(page)).toBeHidden();
     await expect(dexDialog(page)).toHaveCount(0);
-    await expect(page.locator('[data-pocket] > *')).not.toHaveCount(0);
     await plan(page).getByRole('button', { name: 'Cerrar' }).click();
     await expect(plan(page)).toBeHidden();
-    await dexPocketHall(page).click();
-    await expect(dexDialog(page)).toBeVisible();
-    // Con la Pokédex ya guardada, su botón de los controles tampoco abre nada bajo el plano.
-    await dexClose(page).click();
-    await openPlan(page);
-    await dexButton(page).evaluate((button) => button.click());
-    await expect(dexDialog(page)).toBeHidden();
-    await plan(page).getByRole('button', { name: 'Cerrar' }).click();
-    await dexButton(page).click();
-    await expect(dexDialog(page)).toBeVisible();
+    await openDex(page);
   });
 
-  test('con un juego abierto no se puede abrir', async ({ page }) => {
+  test('con un juego abierto la caja no se abre', async ({ page }) => {
     await mockSprites(page);
     await mockExternal(page);
     await enterHall(page);
-    await openDexFromPocket(page);
-    await dexClose(page).click();
     await openGame(page, 'snake');
     await expect(page.locator('#controls')).toHaveJSProperty('inert', true);
-    await expect(dexDialog(page)).toBeHidden();
+    await lostButton(page).evaluate((button) => button.click());
+    await afterFrames(page, 30);
+    await expect(lostBox(page)).toHaveCount(0);
+    await expect(dexDialog(page)).toHaveCount(0);
     await closeGame(page);
   });
 
@@ -3139,7 +3128,7 @@ test.describe('Pokédex del jefe', () => {
     const errors = collectErrors(page);
     await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     expect(await dexRows(page).count()).toBeLessThanOrEqual(80);
     expect(await dexRows(page).count()).toBeGreaterThan(5);
     await expect(dexRows(page).first()).toContainText('#001');
@@ -3163,7 +3152,7 @@ test.describe('Pokédex del jefe', () => {
   }) => {
     await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     await dexDialog(page).getByLabel('Generación').focus();
     await page.keyboard.press('Tab');
     await expect(dexRows(page).first().getByRole('button')).toBeFocused();
@@ -3194,7 +3183,7 @@ test.describe('Pokédex del jefe', () => {
   }) => {
     await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     await dexSearch(page).fill('pikachu');
     await expect(dexCount(page)).toHaveText('1 Pokémon');
     await expect(dexRows(page)).toHaveCount(1);
@@ -3239,7 +3228,7 @@ test.describe('Pokédex del jefe', () => {
   }) => {
     await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     await openSpecies(page, '25', 'Pikachu');
     const prev = dexDetail(page).getByRole('button', { name: 'Anterior' });
     const next = dexDetail(page).getByRole('button', { name: 'Siguiente' });
@@ -3266,7 +3255,7 @@ test.describe('Pokédex del jefe', () => {
   }) => {
     await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     await dexSearch(page).fill('mrmime');
     await expect(dexCount(page)).toHaveText('1 Pokémon');
     await expect(dexRows(page).first()).toContainText('Mr. Mime');
@@ -3293,7 +3282,7 @@ test.describe('Pokédex del jefe', () => {
   }) => {
     await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     await scrollList(page, 300 * 64);
     await expect.poll(() => listTop(page)).toBeGreaterThan(1000);
     await dexSearch(page).fill('s');
@@ -3321,7 +3310,7 @@ test.describe('Pokédex del jefe', () => {
       await route.continue();
     });
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     await openSpecies(page, '25', 'Pikachu');
     await expect(detailNumber(page)).toHaveText('#025');
     await expect(dexDetail(page)).not.toContainText('Pokémon Ratón'); // sigue esperando
@@ -3345,8 +3334,8 @@ test.describe('Pokédex del jefe', () => {
       failures-- > 0 ? route.fulfill({ status: 500, body: 'error' }) : route.continue(),
     );
     await enterHall(page);
-    await toBossPocket(page);
-    await dexPocketHall(page).click();
+    await openLostBox(page);
+    await dexObject(page).click();
     await expect(dexRetry(page)).toBeVisible();
     await expect(dexDialog(page)).toContainText('No se pudo cargar');
     await expect(dexRows(page)).toHaveCount(0);
@@ -3366,7 +3355,7 @@ test.describe('Pokédex del jefe', () => {
       failures-- > 0 ? route.fulfill({ status: 500, body: 'error' }) : route.continue(),
     );
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     await openSpecies(page, 'pikachu', 'Pikachu');
     await expect(dexRetry(page)).toBeVisible();
     await expect(dexDetail(page).getByRole('heading', { name: 'Pikachu' })).toBeVisible();
@@ -3384,7 +3373,7 @@ test.describe('Pokédex del jefe', () => {
     const errors = collectErrors(page);
     await mockSprites(page, { fail: true });
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     await expect(dexRows(page).first().locator('.dex-silhouette')).toBeVisible();
     await expect(dexRows(page).first()).toContainText('Bulbasaur');
     await openSpecies(page, 'pikachu', 'Pikachu');
@@ -3399,7 +3388,7 @@ test.describe('Pokédex del jefe', () => {
   }) => {
     const sprites = await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     const first = dexRows(page).first().locator('img');
     await expect(first).toHaveAttribute('referrerpolicy', 'no-referrer');
     await expect(first).toHaveAttribute('loading', 'lazy');
@@ -3417,7 +3406,7 @@ test.describe('Pokédex del jefe', () => {
   test('el pie lleva el aviso de derechos tal cual', async ({ page }) => {
     await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     await expect(dexDialog(page).locator('.dex-foot')).toHaveText(
       'Datos de PokéAPI. Pokémon es marca de Nintendo, Creatures y GAME FREAK. Web no oficial',
     );
@@ -3428,7 +3417,7 @@ test.describe('Pokédex del jefe', () => {
   }) => {
     await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     await dexSearch(page).fill('pikachu');
     await dexRows(page).first().getByRole('button').focus();
     await page.keyboard.press('Enter');
@@ -3438,47 +3427,41 @@ test.describe('Pokédex del jefe', () => {
     await expect(dexDialog(page)).toBeVisible();
     await expect(dexRows(page).first().getByRole('button')).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(dexDialog(page)).toBeHidden();
-    await expect(dexButton(page)).toBeFocused(); // el bolsillo ya no existe
-    // Abierta desde los controles, el foco vuelve a ellos; Devolver lo deja en un control útil.
+    // Escape con la Pokédex encima de la caja vuelve a la caja, no cierra las dos.
+    await expectBackInBox(page);
+    // Enter la vuelve a sacar; Escape la guarda otra vez; un Escape más cierra la caja.
     await page.keyboard.press('Enter');
     await expect(dexDialog(page)).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(dexButton(page)).toBeFocused();
-    await dexButton(page).click();
-    await dexBack(page).click();
+    await expectBackInBox(page);
+    await page.keyboard.press('Escape');
+    await expect(lostBox(page)).toBeHidden();
+    await expect(lostButton(page)).toBeFocused();
+  });
+
+  test('una petición de cierre (la de Atrás en Android) cierra solo la Pokédex, no la caja', async ({
+    page,
+  }) => {
+    // Atrás de Android sobre un <dialog> modal llega como petición de cierre (`cancel` y `close`);
+    // `requestClose()` sigue ese mismo camino. Atrás de escritorio es un límite conocido (README).
+    const errors = collectErrors(page);
+    await mockSprites(page);
+    await enterHall(page);
+    await openDex(page);
+    const supported = await dexDialog(page).evaluate((dialog) => {
+      if (typeof dialog.requestClose !== 'function') return false;
+      dialog.requestClose();
+      return true;
+    });
+    test.skip(!supported, 'Este Chromium no tiene HTMLDialogElement.requestClose');
     await expect(dexDialog(page)).toBeHidden();
-    await expect(page.locator('#btn-sound')).toBeFocused();
-  });
-
-  test('devolverla tras sacarla del bolsillo devuelve el foco a ese bolsillo', async ({ page }) => {
-    await mockSprites(page);
-    await enterHall(page);
-    await toBossPocket(page);
-    await dexPocketHall(page).focus();
-    await page.keyboard.press('Enter');
-    await expect(dexDialog(page)).toBeVisible();
-    await dexBack(page).click();
-    await expect(dexPocketHall(page)).toBeFocused();
-  });
-
-  test('con la Pokédex en los controles caben seis botones de 44 px a 360 px', async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 740 });
-    await mockSprites(page);
-    await enterHall(page);
-    await openDexFromPocket(page);
-    await dexClose(page).click();
-    const boxes = await page
-      .locator('#controls > button:visible')
-      .evaluateAll((all) => all.map((b) => b.getBoundingClientRect().toJSON()));
-    expect(boxes).toHaveLength(6);
-    for (const box of boxes) {
-      expect(box.width).toBeGreaterThanOrEqual(43.5);
-      expect(box.height).toBeGreaterThanOrEqual(43.5);
-      expect(box.left).toBeGreaterThanOrEqual(0);
-      expect(box.right).toBeLessThanOrEqual(360);
-    }
-    await expectNoHorizontalOverflow(page);
+    await expect(lostBox(page)).toBeVisible();
+    await expect(dexObject(page)).toBeFocused();
+    // Y otra petición, ya en la caja, la cierra.
+    await lostBox(page).evaluate((dialog) => dialog.requestClose());
+    await expect(lostBox(page)).toBeHidden();
+    await expect(lostButton(page)).toBeFocused();
+    expect(errors).toEqual([]);
   });
 
   for (const size of [
@@ -3493,7 +3476,7 @@ test.describe('Pokédex del jefe', () => {
       await page.setViewportSize(size);
       await mockSprites(page);
       await enterHall(page);
-      await openDexFromPocket(page);
+      await openDex(page);
       await expectNoHorizontalOverflow(page);
       await expectInView(dexSearch(page));
       await expect(dexRows(page).first()).toBeVisible();
@@ -3519,19 +3502,19 @@ test.describe('Pokédex del jefe', () => {
     await page.setViewportSize({ width: 360, height: 400 });
     await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     await expectInView(dexSearch(page));
     await expect(dexRows(page).first()).toBeInViewport();
     await expectNoHorizontalOverflow(page);
   });
 
-  test('con menos movimiento no hay animaciones del diálogo ni de la sujeción', async ({
+  test('con menos movimiento no hay animaciones del diálogo', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     const motion = await dexDialog(page).evaluate((el) => {
       const style = getComputedStyle(el);
       return [style.animationName, style.transitionDuration];
@@ -3539,11 +3522,7 @@ test.describe('Pokédex del jefe', () => {
     expect(motion[0]).toBe('none');
     expect(motion[1].split(',').every((time) => parseFloat(time) === 0)).toBe(true);
     await dexClose(page).click();
-    await dexButton(page).click();
-    await dexBack(page).click();
-    await bossBody(page).click();
-    await dexPocketHall(page).click();
-    await expect(hallBoss(page)).not.toHaveClass(/dex-grab/);
+    await expectBackInBox(page);
   });
 
   test('con el sonido apagado no crea ningún AudioContext al sacarla ni devolverla', async ({
@@ -3561,18 +3540,24 @@ test.describe('Pokédex del jefe', () => {
     });
     await mockSprites(page);
     await enterHall(page);
-    await openDexFromPocket(page);
+    await openDex(page);
     await dexBack(page).click();
+    await expectBackInBox(page);
+    await page.keyboard.press('Escape');
     expect(await page.evaluate(() => globalThis.contexts)).toBe(0);
   });
 
-  test('con el sonido encendido suena pop al sacarla y coin al devolverla', async ({ page }) => {
+  test('con el sonido encendido suena pop al sacarla y coin al guardarla', async ({ page }) => {
     await spyOnSound(page);
     await mockSprites(page);
     await enterHall(page);
     await soundButton(page).click();
+    await openLostBox(page); // la caja suena pop al abrirse: no cuenta
+    await expect.poll(() => page.evaluate(() => globalThis.played.length)).toBeGreaterThan(0);
     await takePlayed(page);
-    await openDexFromPocket(page);
+    await dexObject(page).click();
+    await expect(dexDialog(page)).toBeVisible();
+    await expect(dexCount(page)).toHaveText('1025 Pokémon');
     expect(await takePlayed(page)).toEqual(['sine']); // pop
     await dexBack(page).click();
     // Suena al cerrarse el diálogo, un instante después del clic.
@@ -3583,7 +3568,9 @@ test.describe('Pokédex del jefe', () => {
     }).toPass();
   });
 
-  test('desactivada con la constante: no hay botón, texto ni peticiones', async ({ page }) => {
+  test('desactivada con la constante: ni objeto en la caja, ni texto, ni peticiones', async ({
+    page,
+  }) => {
     const errors = collectErrors(page);
     const requested = [];
     page.on('request', (request) => requested.push(request.url()));
@@ -3596,10 +3583,16 @@ test.describe('Pokédex del jefe', () => {
       }),
     );
     await enterHall(page);
-    await expect(page.locator('.cabinet')).toHaveCount(20);
+    await expect(page.locator('.cabinet')).toHaveCount(hallGames().length);
     await page.waitForLoadState('networkidle');
     await afterFrames(page, 150); // más que el plazo de la carga diferida (1 s)
     await centerOn(hallBoss(page));
+    // La caja abierta: 6 objetos y ningún hueco de la Pokédex.
+    await lostButton(page).click();
+    await expect(lostBox(page)).toBeVisible();
+    await expect(page.locator('.lost-object')).toHaveCount(6);
+    await expect(dexObject(page)).toHaveCount(0);
+    await expect(page.locator('.lost-objects')).toHaveAttribute('data-count', '6');
     const trace = await page.evaluate(() => ({
       html: document.documentElement.outerHTML,
       names: [...document.querySelectorAll('[aria-label], [title]')].map(
@@ -3686,16 +3679,18 @@ test('de la entrada a la Pokédex solo con el teclado', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(bubblesToy(page).locator('[aria-pressed="true"]')).toHaveCount(2);
 
-  // Pokédex: Enter la saca del bolsillo, Escape la cierra y el botón de los controles la abre.
-  await tabTo(page, dexPocketHall(page));
-  await expect(dexPocketHall(page)).toHaveAccessibleName(/^Sacar la Pokédex del bolsillo del jefe/);
-  await expect(dexButton(page)).toHaveCount(0); // aún no es suya
+  // Pokédex: en la caja de objetos perdidos. Enter abre la caja, Tab llega a ella, Enter la saca
+  // y Escape la guarda, con el foco de vuelta en su objeto.
+  await tabTo(page, lostButton(page), { back: true });
+  await page.keyboard.press('Enter');
+  await expect(lostBox(page)).toBeVisible();
+  await tabTo(page, dexObject(page));
+  await expect(dexObject(page)).toHaveAccessibleName('Pokédex. Lo perdió Pablo');
   await page.keyboard.press('Enter');
   await expect(dexDialog(page)).toBeVisible();
   await expect(dexCount(page)).toHaveText('1025 Pokémon');
   await page.keyboard.press('Escape');
-  await expect(dexDialog(page)).toBeHidden();
-  await expect(dexButton(page)).toBeFocused();
+  await expectBackInBox(page);
   await page.keyboard.press('Enter');
   await expect(dexDialog(page)).toBeVisible();
   await tabTo(page, dexSearch(page));
@@ -3706,16 +3701,18 @@ test('de la entrada a la Pokédex solo con el teclado', async ({ page }) => {
   await expect(dexDetail(page)).toBeVisible();
   await expect(dexDetail(page).getByRole('heading', { name: /Pikachu/ })).toBeVisible();
 
-  // Escape de dentro afuera: ficha, lista, cerrada.
+  // Escape de dentro afuera: ficha, lista, caja, salón.
   await page.keyboard.press('Escape');
   await expect(dexDetail(page)).toBeHidden();
   await expect(dexDialog(page)).toBeVisible();
   await expect(dexRows(page).first().getByRole('button')).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(dexDialog(page)).toBeHidden();
-  await expect(dexButton(page)).toBeFocused();
+  await expectBackInBox(page);
+  await page.keyboard.press('Escape');
+  await expect(lostBox(page)).toBeHidden();
+  await expect(lostButton(page)).toBeFocused();
   await page.keyboard.press('Escape'); // sin nada abierto no pasa nada
-  await expect(dexButton(page)).toBeFocused();
+  await expect(lostButton(page)).toBeFocused();
   await expect(overlay(page)).not.toHaveClass(/open/);
   expect(errors).toEqual([]);
 });
@@ -3815,7 +3812,7 @@ for (const size of [
     await expectNoHorizontalOverflow(page);
 
     // Pokédex abierta: el título cabe y Cerrar sigue entero.
-    await openDexFromPocket(page);
+    await openDex(page);
     await expect(dexDialog(page).locator('.dex-title')).toBeVisible();
     expect(await textSpill(dexDialog(page).locator('.dex-title'))).toEqual({
       right: 0,

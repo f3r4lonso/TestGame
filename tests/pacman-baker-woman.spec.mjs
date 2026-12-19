@@ -1,7 +1,7 @@
 /* global PointerEvent -- dentro de evaluate */
 import { test, expect } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
-import { games } from '../games/portal/catalog.js';
+import { hallGames } from '../games/portal/catalog.js';
 import { collectErrors, enterHall, expectNoHorizontalOverflow } from './helpers.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -605,7 +605,7 @@ test.describe('el salón', () => {
       await enterHall(page);
       const machine = page.locator(`.cabinet[data-game="${id}"]`);
       await expect(machine).toHaveCount(1);
-      await expect(page.locator('.cabinet')).toHaveCount(games.length);
+      await expect(page.locator('.cabinet')).toHaveCount(hallGames().length); // sin los de la caja
       await machine.focus();
       await page.keyboard.press('Enter');
       await expect(page.locator('#game-overlay')).toHaveClass(/open/);

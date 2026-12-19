@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { games } from '../games/portal/catalog.js';
+import { games, hallGames } from '../games/portal/catalog.js';
 import {
   attachScreenshot,
   clickCanvas,
@@ -32,7 +32,8 @@ test('playtest del portal: abrir y cerrar un juego', async ({ page }) => {
   const errors = collectErrors(page);
   await enterHall(page);
   await expect(page).toHaveTitle(/.+/);
-  await expect(page.locator('.cabinet')).toHaveCount(games.length);
+  // Truco y Solitario están en la caja de objetos perdidos: en el plano sí, en el pasillo no.
+  await expect(page.locator('.cabinet')).toHaveCount(hallGames().length);
 
   // Búsqueda y filtros, ahora en el plano.
   await page.getByRole('button', { name: 'Plano', exact: true }).click();

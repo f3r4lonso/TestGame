@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { collectErrors, enterHall, expectNoHorizontalOverflow } from './helpers.mjs';
 
-test('se abre desde Cartas y deja elegir 30 puntos y jugar una carta', async ({
+test('se abre desde la caja de objetos perdidos y deja elegir 30 puntos y jugar una carta', async ({
   page,
 }, testInfo) => {
   const errors = collectErrors(page);
@@ -11,7 +11,11 @@ test('se abre desde Cartas y deja elegir 30 puntos y jugar una carta', async ({
     }
   });
   await enterHall(page);
-  await page.getByRole('button', { name: /^Jugar a Truco\b/ }).press('Enter');
+  // Truco ya no tiene máquina en el pasillo: es el «Mazo de truco» de la caja de objetos perdidos.
+  await expect(page.getByRole('button', { name: /^Jugar a Truco\b/ })).toHaveCount(0);
+  await page.locator('#btn-lost').press('Enter');
+  await page.getByRole('button', { name: 'Mazo de truco. Lo perdió el Tato' }).press('Enter');
+  await expect(page.locator('#game-overlay')).toHaveClass(/open/);
   const game = page.frameLocator('#game-container iframe');
   const format = game.getByRole('button', { name: /30 puntos/ });
   if (testInfo.project.name === 'mobile') await format.tap();

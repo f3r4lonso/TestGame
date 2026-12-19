@@ -202,7 +202,6 @@ for (const desk of [true, false]) {
     });
     if (isMobile) {
       await page.setViewportSize({ width: 360, height: 740 });
-      await page.addInitScript(() => sessionStorage.setItem('sma_portal_pokedex', 'taken'));
       await page.route('https://raw.githubusercontent.com/**', (route) =>
         route.fulfill({
           contentType: 'image/svg+xml',
@@ -212,16 +211,24 @@ for (const desk of [true, false]) {
     }
     if (desk) await page.goto('/');
     else await enterHall(page);
-    const cube = page.locator('#btn-cubo');
+    // El cubo está en la caja de objetos perdidos, que se abre desde la barra.
+    const lost = page.locator('#btn-lost');
+    await expect(lost).toBeVisible();
+    await expect(lost).toHaveAccessibleName('Objetos perdidos');
+    await expect(lost).toHaveAttribute('data-at-desk', '');
+    if (isMobile) await lost.tap();
+    else await lost.click();
+    const cube = page.locator('.lost-object[data-object="cubo"]');
     await expect(cube).toBeVisible();
-    await expect(cube).toHaveAccessibleName('Puzles: El cubo del gaspacho');
-    await expect(cube).toHaveAttribute('data-at-desk', '');
+    await expect(cube).toHaveAccessibleName('Cubo del gaspacho. Lo perdió el gaspacho');
     if (isMobile) {
-      await button(page, 'Pokédex').tap();
+      // Antes, la Pokédex abierta y cerrada: el cubo sigue saliendo de la caja.
+      await page.locator('.lost-object[data-object="pokedex"]').tap();
       const dex = page.locator('#pokedex');
       await expect(dex).toBeVisible();
       await dex.getByRole('button', { name: 'Cerrar', exact: true }).tap();
       await expect(dex).toBeHidden();
+      await expect(page.locator('#lost-box')).toBeVisible();
     }
     expect(three).toEqual([]);
     if (isMobile) await cube.tap();
@@ -237,7 +244,8 @@ for (const desk of [true, false]) {
     await expect(game.locator('#moves')).toHaveText('1');
     await page.locator('#btn-back').click();
     await expect(frame).toHaveCount(0);
-    await expect(cube).toBeFocused();
+    await expect(page.locator('#lost-box')).toBeHidden(); // al salón, no a la caja
+    await expect(lost).toBeFocused();
     const hall = page.locator('#hallway');
     await expect(hall).toHaveJSProperty('inert', desk);
     const before = await hall.evaluate((el) => el.scrollLeft);
