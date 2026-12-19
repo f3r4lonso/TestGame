@@ -3,6 +3,7 @@ import { NAME_MAX } from './config.js';
 
 const NAME_KEY = 'sma_player_name'; // compartida con games/scores.js
 const SOUND_KEY = 'sma_portal_sound';
+const MAZE_BEST_KEY = 'sma_portal_maze_best';
 const EXTRA_BEST_PREFIX = 'sma_extra_best_'; // la escribe games/extra-games.js
 
 const SCORES_GAMES = ['tetris', 'arcanoel', 'chess', 'go', 'checkers', 'pacman', 'baker-woman'];
@@ -94,4 +95,14 @@ export function bestScore(gameId) {
   else if (EXTRA_GAMES.includes(gameId)) best = Number(local.get(EXTRA_BEST_PREFIX + gameId));
   else return undefined;
   return Number.isFinite(best) && best > 0 ? best : null;
+}
+
+// Mejor tiempo total del laberinto de bolita, en milisegundos. null si no hay o está dañado.
+export function getMazeBest() {
+  const best = Number(local.get(MAZE_BEST_KEY));
+  return Number.isFinite(best) && best > 0 ? best : null;
+}
+
+export function setMazeBest(ms) {
+  if (Number.isFinite(ms) && ms > 0) local.set(MAZE_BEST_KEY, String(Math.round(ms)));
 }
