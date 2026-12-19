@@ -55,13 +55,34 @@ export function createSound() {
   }
   if (on) for (const type of GESTURES) addEventListener(type, firstGesture, true);
 
+  const listeners = new Set();
+
+  // Lo llama un gesto (el botón del sonido o el play del walkman): encender crea el contexto ahí mismo.
+  function setOn(next) {
+    const changed = next !== on;
+    on = next;
+    setSound(on);
+    if (on) {
+      gestured = true;
+      wake();
+    }
+    if (changed) for (const fn of [...listeners]) fn(on);
+    return on;
+  }
+
   return {
     isOn: () => on,
-    toggle() {
-      on = !on;
-      setSound(on);
-      if (on) wake();
-      return on;
+    setOn: (next) => setOn(Boolean(next)),
+    toggle: () => setOn(!on),
+    onChange(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    // El contexto compartido (el walkman suena en él). Solo existe con el sonido encendido y tras un gesto.
+    context() {
+      if (!on || !(context || gestured)) return null;
+      wake();
+      return context;
     },
     play(name) {
       if (!on || !(context || gestured)) return;

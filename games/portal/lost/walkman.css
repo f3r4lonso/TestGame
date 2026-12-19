@@ -1,0 +1,79 @@
+/* Walkman de la caja de objetos perdidos. Lo carga games/portal/lost/walkman.js al sacarlo.
+   Color, letra y botones: docs/art/style-guide.md. */
+
+.walkman {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.walkman-art {
+  width: 100%;
+}
+
+.walkman-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.walkman-side {
+  fill: var(--ink);
+  font-family: Bungee, sans-serif;
+  font-size: 22px;
+}
+
+/* Las bobinas tienen su 0,0 en el eje: basta con girarlas. La llena va más despacio que la vacía. */
+.walkman [data-reel] {
+  animation: walkman-reel 1.8s linear infinite paused;
+}
+
+.walkman [data-reel='right'] {
+  animation-duration: 1.3s;
+}
+
+.walkman.playing [data-reel] {
+  animation-play-state: running;
+}
+
+@keyframes walkman-reel {
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .walkman [data-reel] {
+    animation: none;
+  }
+}
+
+.walkman-title {
+  min-height: 1.45em;
+  font-family: Bungee, sans-serif;
+  font-size: clamp(0.85rem, 3.5vw, 1rem);
+  text-align: center;
+}
+
+.walkman-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 10px;
+  padding-bottom: 7px; /* sitio para el canto de los botones */
+}
+
+.walkman-key {
+  padding: 10px 14px;
+}
+
+.walkman-play {
+  min-width: 8.5em;
+}
+
+.walkman-mini svg {
+  stroke-width: 3;
+}
