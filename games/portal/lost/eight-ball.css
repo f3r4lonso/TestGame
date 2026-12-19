@@ -1,0 +1,151 @@
+/* bola 8: la bola mágica de la caja de objetos perdidos. La carga eight-ball.js al sacarla. */
+.eight-ball {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  color: var(--cream, #fff1d2);
+}
+
+.eight-ball__ball {
+  width: min(280px, 72vw, 46dvh);
+  aspect-ratio: 1;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: translate 0.25s var(--spring, ease-out);
+}
+
+.eight-ball__ball svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.eight-ball__ball.is-dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.eight-ball__ball.is-shaking {
+  animation: eight-ball-shake 0.3s ease-in-out 3;
+}
+
+.eight-ball__answer {
+  animation: eight-ball-reveal 1.6s ease-out both;
+}
+
+.eight-ball__text {
+  font-family: system-ui, sans-serif;
+  font-weight: 700;
+}
+
+.eight-ball__field {
+  display: grid;
+  gap: 0.25rem;
+  width: min(320px, 100%);
+}
+
+.eight-ball__field label {
+  font-size: 0.9rem;
+}
+
+.eight-ball__input {
+  font: inherit;
+  font-size: 1rem; /* 16 px: iOS no hace zoom al enfocar */
+  padding: 0.45rem 0.6rem;
+  border: 3px solid var(--ink, #201744);
+  border-radius: 8px;
+  background: var(--cream, #fff1d2);
+  color: var(--ink, #201744);
+}
+
+.eight-ball__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.eight-ball__actions button {
+  font: inherit;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0.5rem 1.1rem;
+  border: 3px solid var(--ink, #201744);
+  border-radius: 10px;
+  background: var(--mustard, #f7c23c);
+  color: var(--ink, #201744);
+  box-shadow: 0 4px 0 var(--ink, #201744);
+  cursor: pointer;
+}
+
+.eight-ball__actions button:active:not(:disabled) {
+  translate: 0 3px;
+  box-shadow: 0 1px 0 var(--ink, #201744);
+}
+
+.eight-ball__actions button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.eight-ball__input:focus-visible,
+.eight-ball__actions button:focus-visible {
+  outline: 3px solid var(--cream, #fff1d2);
+  outline-offset: 2px;
+}
+
+.eight-ball__hint {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.85;
+  text-align: center;
+}
+
+/* La respuesta ya se ve en la bola: el texto vivo es para el lector de pantalla. */
+.eight-ball__live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes eight-ball-shake {
+  0%,
+  100% {
+    rotate: 0deg;
+    translate: 0 0;
+  }
+  25% {
+    rotate: -9deg;
+    translate: -10px 3px;
+  }
+  75% {
+    rotate: 8deg;
+    translate: 10px -3px;
+  }
+}
+
+@keyframes eight-ball-reveal {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eight-ball__ball,
+  .eight-ball__ball.is-shaking,
+  .eight-ball__answer {
+    animation: none;
+    transition: none;
+  }
+}
