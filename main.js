@@ -29,15 +29,21 @@ function setHallActive(on) {
   controls.inert = !on;
 }
 
+let box = null; // la caja de objetos perdidos, cargada al primer clic en su botón
+
 const player = createPlayer({
   onClose(game) {
     setHallActive(true);
-    if (game.id !== 'cubo') refreshRecord(hallway.element(game.id), game.id);
+    // Los juegos de la caja (Truco, Solitario, el cubo) no tienen máquina en el pasillo.
+    const cabinet = hallway.element(game.id);
+    if (cabinet) refreshRecord(cabinet, game.id);
+    box?.gameClosed();
   },
 });
 
 function openGame(game, trigger) {
   if (!player.isOpen()) sound.play('coin');
+  box?.gameOpened();
   player.open(game, trigger);
   setHallActive(false);
 }
@@ -105,7 +111,7 @@ if (getSession(INSIDE_KEY) === '1') {
   entrance.show();
 }
 
-const cubeButton = document.getElementById('btn-cubo');
+// El cubo se abre desde la caja de objetos perdidos.
 const cube = {
   id: 'cubo',
   title: 'El cubo del gaspacho',
@@ -116,7 +122,36 @@ const cube = {
       : 'games/cubo/index.html',
   enamel: '#2279c9',
 };
-cubeButton.addEventListener('click', () => openGame(cube, cubeButton));
+
+// La caja queda fuera del camino crítico: se descarga la primera vez que se pulsa su botón.
+const lostButton = document.getElementById('btn-lost');
+let loadingBox = null;
+function loadBox() {
+  loadingBox ??= import('./games/portal/lost/box.js')
+    .then(({ createLostBox }) => {
+      box = createLostBox({
+        brain,
+        sound,
+        controls,
+        openGame,
+        games,
+        cube,
+        pokedex: POKEDEX_ENABLED,
+      });
+      return box;
+    })
+    .catch((error) => {
+      loadingBox = null; // el próximo clic lo reintenta
+      throw error;
+    });
+  return loadingBox;
+}
+lostButton.addEventListener('click', () => {
+  if (player.isOpen()) return;
+  loadBox()
+    .then((lost) => lost.open(lostButton))
+    .catch((error) => console.warn('Sin caja de objetos perdidos:', error));
+});
 
 const planButton = document.getElementById('btn-plan');
 planButton.addEventListener('click', () => {
@@ -129,43 +164,14 @@ document.getElementById('btn-entrance').addEventListener('click', () => {
   entrance.show({ editing: true });
 });
 
-soundButton.setAttribute('aria-pressed', String(sound.isOn()));
+// El sonido también se enciende desde fuera (el play del walkman): el botón sigue lo que diga `sound`.
+const syncSoundButton = (on) => soundButton.setAttribute('aria-pressed', String(on));
+syncSoundButton(sound.isOn());
+sound.onChange?.(syncSoundButton);
 soundButton.addEventListener('click', () => {
-  soundButton.setAttribute('aria-pressed', String(sound.toggle()));
+  syncSoundButton(sound.toggle());
   sound.play('pop');
 });
-
-// La Pokédex del jefe es opcional y queda fuera del camino crítico: se carga con la página ya lista
-// y sin nada que la nombre mientras la constante esté apagada.
-if (POKEDEX_ENABLED) {
-  // Contesta el jefe de donde se sacó; al devolverla, el del lugar donde está quien juega.
-  const bossAnswers = (source, atDesk) => {
-    if (!atDesk) {
-      boss.disturb(source);
-      return;
-    }
-    const line = brain.react(source);
-    if (line) entrance.speak(line);
-  };
-  const mount = () =>
-    import('./games/portal/pokedex/index.js')
-      .then(({ mountPokedex }) =>
-        mountPokedex({
-          pockets: [...document.querySelectorAll('[data-pocket]')],
-          controls,
-          sound,
-          onTake: ({ pocket }) => bossAnswers('pokedex', Boolean(pocket.closest('#entrance'))),
-          onReturn: () => bossAnswers('pokedexBack', document.body.classList.contains('at-desk')),
-        }),
-      )
-      .catch((error) => console.warn('Sin Pokédex:', error));
-  const whenIdle = () =>
-    'requestIdleCallback' in globalThis
-      ? requestIdleCallback(mount, { timeout: 1000 })
-      : setTimeout(mount, 300);
-  if (document.readyState === 'complete') whenIdle();
-  else addEventListener('load', whenIdle, { once: true });
-}
 
 const fullscreen = document.getElementById('btn-fullscreen');
 fullscreen.hidden = !document.fullscreenEnabled; // por ejemplo, en iPhone

@@ -1,50 +1,5 @@
-/* La Pokédex del jefe. Solo se carga si POKEDEX_ENABLED (games/portal/pokedex/index.js).
+/* La Pokédex de Pablo. Solo se carga si POKEDEX_ENABLED, al sacarla de la caja (pokedex/index.js).
    Color, letra y botones: docs/art/style-guide.md. El tomate no lleva texto: va sobre placas. */
-
-/* ===== Bolsillo: el botón va encima del aparato que asoma ===== */
-
-.dex-pocket {
-  position: absolute;
-  z-index: 1;
-  width: max(44px, 12%);
-  height: max(44px, 12%);
-  padding: 0;
-  border: 0;
-  border-radius: 14px;
-  background: none;
-  cursor: pointer;
-  transform: translate(-50%, -50%);
-  touch-action: pan-x; /* un gesto lateral es del pasillo; hacia arriba, de la Pokédex */
-}
-
-/* Con la butaca pequeña (móvil apaisado) 44 px taparían el centro del jefe, que es lo que se toca para
-   despertarlo: el botón se desplaza a la derecha y sigue cubriendo el aparato. */
-.hall-boss .dex-pocket {
-  transform: translate(-20%, -50%);
-}
-
-/* Un jefe despierto intenta sujetarla. Solo `transform`. */
-.boss.dex-grab .boss-art,
-.hall-boss.dex-grab .hall-boss-body {
-  animation: dex-grab 0.45s ease-in-out;
-}
-
-@keyframes dex-grab {
-  20% {
-    transform: translate(-5px, 2px) rotate(-1.5deg);
-  }
-  45% {
-    transform: translate(5px, -1px) rotate(1.5deg);
-  }
-  70% {
-    transform: translate(-3px, 1px) rotate(-1deg);
-  }
-}
-
-/* En la entrada, el botón de los controles se usa igual que el del sonido. */
-.at-desk .dex-button {
-  pointer-events: auto;
-}
 
 /* ===== El aparato: un diálogo con forma de consola de mano ===== */
 

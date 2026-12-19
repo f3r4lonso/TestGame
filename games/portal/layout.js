@@ -7,7 +7,7 @@ const AFTER = {
   tetris: { type: 'toy', id: 'forbidden' },
   2048: { type: 'boss', id: 'boss' }, // última de Puzzle
   checkers: { type: 'toy', id: 'cans' },
-  solitaire: { type: 'about', id: 'about' }, // última del pasillo
+  battleship: { type: 'about', id: 'about' }, // última del pasillo (Truco y Solitario están en la caja)
 };
 
 const tvId = 'mundial-2026';

@@ -13,7 +13,11 @@ const FILTERS = [['all', 'Todos'], ...CATEGORY_ORDER.map((id) => [id, CATEGORY_L
 const DOUBLE_CLICK_MS = 500;
 // Alto que debe asomar bajo el recuento (el nombre del primer juego) al buscar con el teclado abierto.
 const RESULT_PEEK_PX = 90;
-const RANK = new Map(hallGames().map(({ id }, index) => [id, index]));
+// Orden de la lista: el del pasillo y, detrás, los juegos de la caja de objetos perdidos.
+const inBox = (game) => game.place === 'lost';
+const RANK = new Map(
+  [...hallGames(), ...games.filter(inBox)].map(({ id }, index) => [id, index]),
+);
 
 // Todo texto entra con textContent.
 function element(tag, className, text) {
@@ -113,14 +117,19 @@ function playRow(game, { onPick, onPlay }) {
     `${CATEGORY_LABELS[game.category]} · ${playersLabel(game.players)}`,
   );
   if (game.external) meta.append(' · ', element('span', 'plan-ext', 'Web externa'));
+  // Sin máquina en el pasillo: no hay nada que elegir, solo jugar.
+  if (inBox(game)) meta.append(' · ', element('span', 'plan-lost', 'En objetos perdidos'));
   info.append(element('h3', 'plan-name', game.title), meta, element('p', 'plan-desc', game.desc));
 
-  const pick = button('push push-plain plan-pick', 'Elegir', `Elegir ${game.title}`);
   const play = button('push plan-play', 'Jugar', `Jugar ${game.title}`);
-  pick.addEventListener('click', (event) => onPick(game, event));
   play.addEventListener('click', (event) => onPlay(game, event));
   const buttons = element('div', 'plan-buttons');
-  buttons.append(pick, play);
+  if (!inBox(game)) {
+    const pick = button('push push-plain plan-pick', 'Elegir', `Elegir ${game.title}`);
+    pick.addEventListener('click', (event) => onPick(game, event));
+    buttons.append(pick);
+  }
+  buttons.append(play);
   row.append(info, buttons);
   return row;
 }
@@ -208,7 +217,7 @@ export function createFloorPlan({ hallway, openGame, random = Math.random }) {
     list.replaceChildren(...results.map((game) => playRow(game, { onPick: choose, onPlay: play })));
     empty.hidden = results.length > 0;
     list.hidden = results.length === 0;
-    surprise.disabled = results.length === 0;
+    surprise.disabled = !results.some((game) => !inBox(game));
     count.textContent = results.length
       ? `${results.length} ${results.length === 1 ? 'juego' : 'juegos'}`
       : 'Ningún juego';
@@ -259,16 +268,23 @@ export function createFloorPlan({ hallway, openGame, random = Math.random }) {
     hallway.goTo(game.id, { focus: true });
   }
 
+  // Los juegos de la caja se abren directamente: al cerrarlos, el foco vuelve a su botón.
   function play(game, click) {
     dialog.close();
     ignoreDoubleClick(click);
+    if (inBox(game)) {
+      openGame(game, document.getElementById('btn-lost'));
+      return;
+    }
     hallway.goTo(game.id, { focus: true, instant: true });
     openGame(game, hallway.element(game.id));
   }
 
+  // Solo sortea entre las máquinas del pasillo.
   surprise.addEventListener('click', (event) => {
-    if (!results.length) return;
-    const game = results[Math.min(results.length - 1, Math.floor(random() * results.length))];
+    const hall = results.filter((game) => !inBox(game));
+    if (!hall.length) return;
+    const game = hall[Math.min(hall.length - 1, Math.floor(random() * hall.length))];
     choose(game, event);
     mark(game.id);
   });

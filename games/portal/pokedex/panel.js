@@ -70,8 +70,8 @@ function picture(n, { big = false, label = '', tag = 'span', className = '' } = 
   return box;
 }
 
-// `onKeep()` al cerrarla (se la queda el visitante) y `onGiveBack()` al devolverla al jefe.
-export function createPanel({ onKeep, onGiveBack }) {
+// `onClose()` al cerrarla de cualquier forma (botón, Escape o «Guardar en la caja»): vuelve a la caja.
+export function createPanel({ onClose }) {
   let ui = null;
   let species = [];
   let byNumber = new Map();
@@ -84,7 +84,6 @@ export function createPanel({ onKeep, onGiveBack }) {
   let token = 0; // cada ficha pedida lo sube: una respuesta tardía de otra no cuenta
   let savedTop = 0;
   let frame = 0;
-  let giving = false;
   const rows = new Map(); // posición -> <li class="dex-row">
 
   const typeName = (slug) => types[slug] ?? slug;
@@ -473,7 +472,7 @@ export function createPanel({ onKeep, onGiveBack }) {
     const screen = el('div', 'dex-screen');
     screen.append(listPane, detail);
 
-    const give = button('push dex-give', 'Devolver al jefe');
+    const give = button('push dex-give', 'Guardar en la caja');
     const foot = el('p', 'dex-foot', FOOTER);
     const bottom = el('div', 'dex-bottom');
     bottom.append(give, foot);
@@ -502,15 +501,10 @@ export function createPanel({ onKeep, onGiveBack }) {
     };
 
     close.addEventListener('click', () => dialog.close());
-    give.addEventListener('click', () => {
-      giving = true;
-      dialog.close();
-    });
+    give.addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => {
-      const back = giving;
-      giving = false;
       token++;
-      (back ? onGiveBack : onKeep)();
+      onClose();
     });
     // Escape en la ficha vuelve a la lista; en la lista cierra. Se corta aquí el cierre nativo.
     dialog.addEventListener('keydown', (event) => {

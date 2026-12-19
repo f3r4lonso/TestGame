@@ -239,6 +239,7 @@ export const games = [
     featured: false,
     external: false,
     path: 'games/truco/index.html',
+    place: 'lost', // en la caja de objetos perdidos, no en el pasillo
     tags: ['truco', 'envido', 'baraja española'],
   },
   {
@@ -251,12 +252,16 @@ export const games = [
     featured: false,
     external: false,
     path: 'games/solitaire/index.html',
+    place: 'lost',
     tags: ['cartas', 'paciencia', 'clasico'],
   },
 ];
 
+// Máquinas del pasillo, por zonas. Los juegos con `place: 'lost'` están en la caja de objetos perdidos.
 export function hallGames() {
-  return CATEGORY_ORDER.flatMap((category) => games.filter((game) => game.category === category));
+  return CATEGORY_ORDER.flatMap((category) =>
+    games.filter((game) => game.category === category && game.place !== 'lost'),
+  );
 }
 
 export function playersLabel(players) {

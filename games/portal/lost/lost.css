@@ -1,0 +1,508 @@
+/* La caja de objetos perdidos (games/portal/lost/box.js). La carga la caja al abrirse por primera vez.
+   Color, letra y botones: docs/art/style-guide.md. Cada juguete trae su propia hoja. */
+
+.lost-box {
+  --card-light: #dba566;
+  --tomato: #e9472f;
+  width: min(760px, 100vw - 24px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 6px solid var(--ink);
+  border-radius: 4px;
+  background: var(--card-light);
+  color: var(--ink);
+  font: inherit;
+}
+
+.lost-box[open] {
+  display: flex;
+  flex-direction: column;
+  animation: lost-in 0.24s var(--spring);
+}
+
+@keyframes lost-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.97);
+  }
+}
+
+.lost-box::backdrop {
+  background: rgb(21 14 48 / 0.85);
+}
+
+.lost-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px 8px;
+}
+
+.lost-title {
+  font:
+    400 1.5rem/1.1 Bungee,
+    sans-serif;
+}
+
+/* Sobre el cartón el anillo blanco no se vería: el de tinta va por dentro. */
+.lost-box .push:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: 2px;
+}
+
+.lost-stage {
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  container: lost-stage / inline-size;
+}
+
+/* ===== La caja ===== */
+
+.lost-crate {
+  --objects-x: 14%;
+  position: relative;
+  /* Cabe entera a lo alto: la cabecera y los márgenes se llevan unos 110 px. */
+  width: min(100%, (100dvh - 110px) * 4 / 3);
+  margin: 0 auto;
+  aspect-ratio: 4 / 3;
+}
+
+.lost-crate[hidden] {
+  display: none;
+}
+
+.lost-crate-art,
+.lost-crate-art svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* El suelo de la caja: x 60–340 e y 80–270 de 400 x 300. Los objetos caen ahí, revueltos. */
+.lost-objects {
+  position: absolute;
+  inset: 25% var(--objects-x) 6%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 2%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lost-objects[data-count='6'] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.lost-item {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+
+.lost-object {
+  --tilt: 0deg;
+  --dx: 0%;
+  --dy: 0%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 2px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transform: translate(var(--dx), var(--dy)) rotate(var(--tilt));
+  transition: transform 0.18s var(--spring);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lost-object:hover,
+.lost-object:focus-visible {
+  transform: translate(var(--dx), calc(var(--dy) - 4%)) rotate(calc(var(--tilt) / 3)) scale(1.05);
+}
+
+.lost-object:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 8px var(--cream);
+}
+
+.lost-object:active {
+  transform: translate(var(--dx), var(--dy)) rotate(var(--tilt)) scale(0.96);
+}
+
+/* Revueltos: cada uno cae a su manera. */
+.lost-object[data-object='truco'] {
+  --tilt: -8deg;
+  --dy: 4%;
+}
+.lost-object[data-object='solitaire'] {
+  --tilt: 7deg;
+  --dx: -4%;
+  --dy: -3%;
+}
+.lost-object[data-object='cubo'] {
+  --tilt: -4deg;
+  --dy: 6%;
+}
+.lost-object[data-object='pokedex'] {
+  --tilt: 11deg;
+  --dx: 3%;
+  --dy: -2%;
+}
+.lost-object[data-object='eight'] {
+  --tilt: -3deg;
+  --dx: 6%;
+}
+.lost-object[data-object='maze'] {
+  --tilt: 6deg;
+  --dy: -5%;
+}
+.lost-object[data-object='walkman'] {
+  --tilt: -10deg;
+  --dx: -3%;
+  --dy: 3%;
+}
+
+.lost-object-art {
+  display: block;
+  flex: 1 1 62%;
+  width: 100%;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.lost-object-art svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 4px 0 rgb(32 23 68 / 0.35));
+}
+
+/* Etiqueta escrita a mano: el texto va en el hueco x 28–114 de 120 x 40. */
+.lost-tag {
+  position: relative;
+  flex: none;
+  width: min(100%, 130px);
+  margin-top: -4%;
+  aspect-ratio: 3;
+  container-type: inline-size;
+  pointer-events: none;
+  transform: rotate(calc(var(--tilt) * -0.6));
+}
+
+.lost-tag svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.lost-tag-text {
+  position: absolute;
+  inset: 0 4% 0 23%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.02;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.lost-tag-by {
+  font-size: clamp(7px, 8.5cqi, 12px);
+}
+
+.lost-tag-owner {
+  font-size: clamp(8px, 10.5cqi, 14px);
+  font-weight: 700;
+}
+
+/* Etiqueta muy pequeña: solo el nombre (el botón lo dice entero). */
+@container (max-width: 84px) {
+  .lost-tag-by {
+    display: none;
+  }
+}
+
+/* Al sacar un juego, sube un momento antes de abrirse. */
+.lost-leaving .lost-objects {
+  pointer-events: none;
+}
+
+.lost-object.taken {
+  z-index: 1;
+  transform: translate(var(--dx), -14%) rotate(0deg) scale(1.18);
+  transition-duration: 0.4s;
+}
+
+/* ===== El jefe asomado ===== */
+
+.lost-speech {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+/* En la caja: por encima de la pared del fondo, sin tapar los objetos. */
+.lost-crate .lost-speech {
+  position: absolute;
+  inset: 1% 3% auto 14%;
+  height: 24%;
+}
+
+.lost-boss {
+  flex: none;
+  height: 100%;
+  aspect-ratio: 380 / 300;
+}
+
+.lost-boss svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lost-boss [data-part='lid'] {
+  transition: transform 0.2s;
+}
+
+.lost-boss.talking [data-part='lid'] {
+  transform: translateY(-30px);
+}
+
+.lost-boss.talking [data-part='sleep'] {
+  visibility: hidden;
+}
+
+.lost-bubble {
+  flex: 0 1 auto;
+  max-width: 34em;
+  padding: 6px 12px;
+  border: 4px solid var(--tomato);
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: clamp(0.8125rem, 2.4cqi, 1rem);
+  font-weight: 700;
+  line-height: 1.3;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(0.85);
+  transform-origin: 100% 0;
+  transition:
+    opacity 0.15s,
+    transform 0.2s var(--spring),
+    visibility 0s 0.2s;
+}
+
+.lost-bubble.show {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
+
+/* La única región que lee el lector de pantalla. */
+.lost-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+/* ===== Un juguete fuera de la caja ===== */
+
+.lost-toy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: min(560px, 100dvh - 110px);
+}
+
+.lost-toy[hidden] {
+  display: none;
+}
+
+.lost-toy-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.lost-toy-title {
+  font:
+    400 1.25rem/1.1 Bungee,
+    sans-serif;
+}
+
+.lost-toy-title:focus {
+  outline: none;
+}
+
+.lost-toy-title:focus-visible {
+  outline: 4px solid var(--ink);
+  outline-offset: 4px;
+  box-shadow: none;
+}
+
+.lost-toy-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 12px;
+  border: 4px solid var(--ink);
+  border-radius: 12px;
+  background: var(--cream);
+}
+
+.lost-toy-mount {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.lost-toy-mount:focus {
+  outline: none;
+}
+
+.lost-toy-note {
+  margin: auto;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Con un juguete fuera, el jefe comenta desde el pie. */
+.lost-toy .lost-speech {
+  align-items: center;
+  min-height: 56px;
+}
+
+.lost-toy .lost-boss {
+  height: 56px;
+}
+
+.lost-toy .lost-bubble {
+  transform-origin: 100% 50%;
+}
+
+/* ===== Vertical y estrecho: la caja se estira a lo alto y los objetos van en dos columnas ===== */
+
+@container lost-stage (max-width: 520px) {
+  .lost-crate {
+    --objects-x: 9%;
+    width: min(100%, (100dvh - 110px) * 2 / 3);
+    aspect-ratio: 2 / 3;
+  }
+
+  .lost-objects {
+    inset: 21% var(--objects-x) 4%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+  }
+
+  .lost-objects[data-count='6'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+
+  /* Celdas anchas y bajas: la etiqueta, más pequeña y montada sobre el dibujo, le deja sitio. */
+  .lost-tag {
+    width: min(80%, 116px);
+    margin-top: -10%;
+  }
+
+  .lost-crate .lost-speech {
+    inset: 1% 3% auto 10%;
+    height: 19%;
+  }
+}
+
+/* Apaisado y bajo (móvil girado): la caja se estira a lo ancho para que quepan los objetos. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .lost-head {
+    padding: 6px 12px 4px;
+  }
+
+  .lost-title {
+    font-size: 1.125rem;
+  }
+
+  .lost-crate {
+    width: min(100%, (100dvh - 90px) * 2);
+    aspect-ratio: 2 / 1;
+  }
+
+  .lost-objects {
+    inset: 27% var(--objects-x) 5%;
+  }
+
+  .lost-toy {
+    min-height: calc(100dvh - 90px);
+  }
+}
+
+@media (max-width: 560px) {
+  .lost-box {
+    width: calc(100vw - 12px);
+    max-height: calc(100dvh - 12px);
+  }
+
+  .lost-head {
+    padding: 8px 10px 6px;
+  }
+
+  .lost-title {
+    font-size: 1.25rem;
+  }
+
+  .lost-stage {
+    padding: 0 6px 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lost-box[open] {
+    animation: none;
+  }
+
+  .lost-object,
+  .lost-object:hover,
+  .lost-object:focus-visible,
+  .lost-object:active,
+  .lost-object.taken {
+    transform: translate(var(--dx), var(--dy)) rotate(var(--tilt));
+    transition: none;
+  }
+
+  .lost-bubble,
+  .lost-boss [data-part='lid'] {
+    transition: none;
+  }
+}
