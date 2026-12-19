@@ -345,6 +345,12 @@
   min-height: min(560px, 100dvh - 110px);
 }
 
+/* El laberinto se mide con el hueco que le dejan: la vista llega hasta donde cabe la caja sin scroll
+   (la caja se lleva unos 120 px fuera de la vista) y no más de lo que pide un laberinto a todo lo ancho. */
+.lost-toy:has(> .lost-toy-body > .lost-toy-mount[data-toy='maze']) {
+  min-height: min(100dvh - 120px, 940px);
+}
+
 .lost-toy[hidden] {
   display: none;
 }
@@ -468,6 +474,25 @@
 
   .lost-toy {
     min-height: calc(100dvh - 90px);
+  }
+
+  /* El laberinto necesita alto: el jefe comenta a su lado en vez de debajo, y la vista llena la caja. */
+  .lost-toy:has(> .lost-toy-body > .lost-toy-mount[data-toy='maze']) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 10rem);
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+    height: calc(100dvh - 106px); /* márgenes, bordes y cabecera de la caja: 105 px */
+  }
+
+  .lost-toy:has(> .lost-toy-body > .lost-toy-mount[data-toy='maze']) > .lost-toy-bar {
+    grid-column: 1 / -1;
+  }
+
+  .lost-toy:has(> .lost-toy-body > .lost-toy-mount[data-toy='maze']) > .lost-speech {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    justify-content: flex-end;
   }
 }
 
