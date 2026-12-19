@@ -15,6 +15,7 @@ const SHAKE_PX = 3; // sacudida en golpes fuertes (nunca con reduced motion)
 const SHAKE_S = 0.12;
 const STRONG_IMPACT = 7;
 const TIMER_REFRESH_S = 0.1;
+const GYRO_WAIT_S = 1; // espera a la primera lectura del giroscopio antes de rendirse
 const FRAME_PX = 20; // borde y contorno de foco del canvas, que deben caber en el escenario
 
 const KEYS = {
@@ -121,6 +122,10 @@ export function mount(container, { sound } = {}) {
   // Medidas del dibujo.
   let cell = 0;
   let dpr = 1;
+  let wallCells = []; // [x, y, ...] de cada pared
+  let shadowCells = []; // [x, y, ...] del suelo justo bajo una pared
+  let dprQuery = null;
+  let destroyed = false;
 
   function showBest() {
     bestText.textContent = best ? `Récord: ${formatTime(best)}` : 'Récord: ninguno';
@@ -130,6 +135,14 @@ export function mount(container, { sound } = {}) {
     levelIndex = index;
     maze = createMaze(LEVELS[index]);
     ball = createBall(maze);
+    // Celdas a dibujar como [x, y, x, y, ...]: así el fotograma no parte cadenas.
+    wallCells = [];
+    shadowCells = [];
+    for (const k of maze.walls) {
+      const [x, y] = k.split(',').map(Number);
+      wallCells.push(x, y);
+      if (y + 1 < maze.rows && !maze.walls.has(`${x},${y + 1}`)) shadowCells.push(x, y + 1);
+    }
     phase = 'play';
     levelText.textContent = `Nivel ${index + 1} de ${LEVELS.length}`;
     canvas.dataset.level = String(index + 1);
@@ -246,16 +259,12 @@ export function mount(container, { sound } = {}) {
 
     // Paredes, con un canto oscuro abajo para dar relieve.
     ctx.fillStyle = MAZE_COLORS.wall;
-    for (const k of maze.walls) {
-      const [x, y] = k.split(',').map(Number);
-      ctx.fillRect(x * cell, y * cell, cell + 0.5, cell + 0.5);
+    for (let i = 0; i < wallCells.length; i += 2) {
+      ctx.fillRect(wallCells[i] * cell, wallCells[i + 1] * cell, cell + 0.5, cell + 0.5);
     }
     ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
-    for (const k of maze.walls) {
-      const [x, y] = k.split(',').map(Number);
-      if (y + 1 < maze.rows && !maze.walls.has(`${x},${y + 1}`)) {
-        ctx.fillRect(x * cell, (y + 1) * cell, cell, cell * 0.1);
-      }
+    for (let i = 0; i < shadowCells.length; i += 2) {
+      ctx.fillRect(shadowCells[i] * cell, shadowCells[i + 1] * cell, cell, cell * 0.1);
     }
 
     // Bola: encoge al caer por el agujero.
@@ -301,7 +310,10 @@ export function mount(container, { sound } = {}) {
     frame = requestAnimationFrame(tick);
     const dt = last === null ? 0 : Math.min(MAX_FRAME_S, (now - last) / 1000);
     last = now;
-    if (dt > 0) update(dt);
+    if (dt > 0) {
+      waitGyro(dt);
+      update(dt);
+    }
     draw();
   }
   function startLoop() {
@@ -355,37 +367,57 @@ export function mount(container, { sound } = {}) {
       180: [-gamma, -beta],
       270: [-beta, gamma],
     }[angle] ?? [gamma, beta];
+    if (!gyro.confirmed) {
+      gyro.confirmed = true;
+      status.textContent = 'Inclinación activada: la postura actual cuenta como plano.';
+    }
     gyro.base ??= { x: sx, y: sy }; // la postura al activarlo cuenta como plano
     gyro.tx = clamp((sx - gyro.base.x) / GYRO_FULL_DEG);
     gyro.ty = clamp((sy - gyro.base.y) / GYRO_FULL_DEG);
   };
 
+  function stopGyro() {
+    gyro = null;
+    window.removeEventListener('deviceorientation', onOrientation);
+    gyroButton.setAttribute('aria-pressed', 'false');
+    gyroButton.textContent = 'Usar inclinación del móvil';
+  }
+
+  // Si tras activarlo no llega ninguna lectura de verdad, el dispositivo no informa de la inclinación.
+  function waitGyro(dt) {
+    if (!gyro || gyro.confirmed) return;
+    gyro.wait -= dt;
+    if (gyro.wait > 0) return;
+    stopGyro();
+    status.textContent = 'Este dispositivo no informa de la inclinación.';
+  }
+
   async function toggleGyro() {
     if (gyro) {
-      gyro = null;
-      window.removeEventListener('deviceorientation', onOrientation);
-      gyroButton.setAttribute('aria-pressed', 'false');
-      gyroButton.textContent = 'Usar inclinación del móvil';
+      stopGyro();
+      status.textContent = '';
       return;
     }
     try {
       // iOS pide permiso, y solo dentro del gesto: va antes de cualquier otro await.
       if (typeof DeviceOrientationEvent.requestPermission === 'function') {
         const answer = await DeviceOrientationEvent.requestPermission();
+        if (destroyed) return; // se guardó el juguete mientras se pedía el permiso
         if (answer !== 'granted') {
           status.textContent = 'Sin permiso para usar la inclinación del móvil.';
           return;
         }
       }
     } catch {
+      if (destroyed) return;
       status.textContent = 'Este navegador no deja usar la inclinación del móvil.';
       return;
     }
-    gyro = { tx: 0, ty: 0, base: null };
+    gyro = { tx: 0, ty: 0, base: null, confirmed: false, wait: GYRO_WAIT_S };
     window.addEventListener('deviceorientation', onOrientation);
     gyroButton.setAttribute('aria-pressed', 'true');
     gyroButton.textContent = 'Dejar de usar la inclinación';
-    status.textContent = 'Inclinación activada: la postura actual cuenta como plano.';
+    status.textContent = 'Esperando la inclinación del móvil…';
     canvas.focus({ preventScroll: true });
   }
 
@@ -420,6 +452,18 @@ export function mount(container, { sound } = {}) {
   observer?.observe(stage);
   if (!observer) window.addEventListener('resize', resize);
 
+  // Al cambiar de pantalla o de zoom cambia devicePixelRatio sin que cambie el tamaño del escenario.
+  function onDprChange() {
+    watchDpr();
+    resize();
+  }
+  function watchDpr() {
+    dprQuery?.removeEventListener('change', onDprChange);
+    dprQuery = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    dprQuery.addEventListener('change', onDprChange);
+  }
+  watchDpr();
+
   showBest();
   restart();
   startLoop();
@@ -427,7 +471,9 @@ export function mount(container, { sound } = {}) {
 
   return {
     destroy() {
+      destroyed = true;
       stopLoop();
+      dprQuery?.removeEventListener('change', onDprChange);
       observer?.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('deviceorientation', onOrientation);
