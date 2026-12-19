@@ -15,6 +15,13 @@ test('las máquinas siguen el orden del pasillo y ningún id se repite', () => {
   assert.equal(new Set(ids).size, ids.length);
 });
 
+test('Mundial 2026 cierra Arcade antes de Puzzle', () => {
+  const index = ids.indexOf('mundial-2026');
+  assert.equal(stations[index]?.type, 'cabinet');
+  assert.equal(categoryOf(ids[index - 1]), 'arcade');
+  assert.equal(categoryOf(ids[index + 1]), 'puzzle');
+});
+
 test('el jefe separa Puzzle y Mesa, y Nosotros cierra el pasillo', () => {
   const boss = stations.findIndex((station) => station.type === 'boss');
   assert.equal(categoryOf(ids[boss - 1]), 'puzzle');

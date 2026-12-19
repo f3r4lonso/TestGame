@@ -33,6 +33,7 @@ export const cabinetColors = {
   truco: '#a4523b',
   pacman: '#e3dc3b',
   'baker-woman': '#ff8a3d',
+  'mundial-2026': '#158850',
 };
 
 const rect = (x, y, w, h, fill, rx = 0) =>
@@ -680,6 +681,30 @@ function bakerWoman() {
   );
 }
 
+function mundial2026() {
+  const head =
+    dot(48, 65, 33, INK) +
+    dot(48, 65, 29, '#efaa70') +
+    shape('M17 72Q3 45 26 34L18 24L40 30L45 18L60 30Q77 29 79 49L54 44L38 57L36 73Z', INK) +
+    dot(32, 71, 8, '#efaa70') +
+    dot(65, 60, 5, INK) +
+    line('M56 50l13 3M58 81q8 1 13-6', INK, 4);
+  const ball =
+    dot(104, 32, 25, INK) +
+    dot(104, 32, 22, CREAM) +
+    shape('M104 22l10 7-4 11h-12l-4-11zM96 11h16l-8 6zM82 23l8 4-8 10zM126 23l-8 4 8 10zM86 47l8-2 2 9zM122 47l-8-2-2 9z', INK) +
+    line('M104 14v10M87 26l9 4M112 30l9-4M100 38l-8 10M108 38l8 10', INK, 2);
+  return (
+    backdrop('#2859a9') +
+    rect(0, 76, 140, 34, '#269959') +
+    line('M0 94h140M108 76l22 34', CREAM, 3) +
+    shape('M7 110Q42 69 84 110Z', MUSTARD) +
+    `<g data-part="head">${head}</g>` +
+    line('M81 22l-5-7M86 56l-4 8M96 61v8', MUSTARD, 3) +
+    loop('mundial-ball', ball)
+  );
+}
+
 const drawings = {
   mago,
   'element-td': elementTd,
@@ -700,6 +725,7 @@ const drawings = {
   solitaire,
   pacman,
   'baker-woman': bakerWoman,
+  'mundial-2026': mundial2026,
 };
 
 export function cabinetArt(gameId) {

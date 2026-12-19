@@ -181,6 +181,18 @@ export const games = [
     tags: ['reposteria', 'laberinto', 'explosiones'],
   },
   {
+    id: 'mundial-2026',
+    title: 'Mundial 2026',
+    desc: 'Fútbol uno contra uno. Remata de cabeza contra el bot o comparte teclado con otra persona. En móvil, en horizontal y solo contra el bot.',
+    category: 'arcade',
+    players: '1-2',
+    accent: '#4dc9b8',
+    featured: false,
+    external: true,
+    path: 'https://f3r4lonso.github.io/mundial-2026/',
+    tags: ['balón', 'gol', 'deportes'],
+  },
+  {
     id: 'tictactoe',
     title: 'Tres en raya',
     desc: 'Alinea tres símbolos antes que tu rival. Juega contra la CPU o con otra persona.',

@@ -12,9 +12,9 @@ import {
 
 const ids = (list) => list.map((game) => game.id);
 
-test('el catálogo tiene 19 juegos únicos, sin icono y con categoría conocida', () => {
-  assert.equal(games.length, 19);
-  assert.equal(new Set(ids(games)).size, 19);
+test('el catálogo tiene 20 juegos únicos, sin icono y con categoría conocida', () => {
+  assert.equal(games.length, 20);
+  assert.equal(new Set(ids(games)).size, 20);
   const local = (id) => games.find((game) => game.id === id);
   assert.equal(local('pacman')?.path, 'games/pacman/index.html');
   assert.equal(local('baker-woman')?.path, 'games/baker-woman/index.html');
@@ -36,9 +36,20 @@ test('Element TD aparece como juego Arcade para hasta cuatro personas', () => {
   assert.equal(game.external, true);
 });
 
-test('los cinco juegos externos tienen una dirección https y los demás una ruta del portal', () => {
+test('Mundial 2026 aparece en Arcade por fútbol y avisa del modo móvil', () => {
+  const [game] = searchGames({ filter: 'arcade', query: 'futbol mundial' });
+  assert.equal(game?.id, 'mundial-2026');
+  assert.equal(game.title, 'Mundial 2026');
+  assert.equal(game.players, '1-2');
+  assert.equal(game.path, 'https://f3r4lonso.github.io/mundial-2026/');
+  assert.match(game.desc, /móvil.*horizontal.*solo contra el bot/i);
+});
+
+test('los seis juegos externos tienen una dirección https y los demás una ruta del portal', () => {
   const external = games.filter((game) => game.external).map((game) => game.id);
-  assert.deepEqual(external.sort(), ['chess', 'element-td', 'fruitninja', 'mago', 'memory']);
+  assert.deepEqual(external.sort(), [
+    'chess', 'element-td', 'fruitninja', 'mago', 'memory', 'mundial-2026',
+  ]);
   for (const game of games) {
     assert.equal(/^https:\/\//.test(game.path), !!game.external, game.id);
   }
@@ -77,10 +88,10 @@ test('busca en título, descripción, categoría y jugadores', () => {
 });
 
 test('filtra por categoría y combina filtro con búsqueda', () => {
-  assert.equal(searchGames({ filter: 'arcade' }).length, 7);
+  assert.equal(searchGames({ filter: 'arcade' }).length, 8);
   assert.equal(searchGames({ filter: 'arcade', query: 'logica' }).length, 0);
-  assert.equal(searchGames({}).length, 19);
-  assert.equal(searchGames().length, 19);
+  assert.equal(searchGames({}).length, 20);
+  assert.equal(searchGames().length, 20);
 });
 
 test('etiqueta de jugadores en singular y plural', () => {

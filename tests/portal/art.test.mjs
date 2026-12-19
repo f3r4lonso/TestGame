@@ -34,6 +34,12 @@ test('cada juego tiene un dibujo propio, con partes móviles y sin emojis', () =
   }
 });
 
+test('Mundial 2026 tiene un balón animado independiente de la cabeza', () => {
+  const svg = cabinetArt('mundial-2026');
+  assert.match(svg, /<g class="loop-mundial-ball"><circle/);
+  assert.match(svg, /<g data-part="head">/);
+});
+
 test('las clases loop-* no se comparten entre juegos', () => {
   const classes = games.flatMap(({ id }) => [
     ...new Set([...cabinetArt(id).matchAll(/class="(loop-[^"]+)"/g)].map((match) => match[1])),
