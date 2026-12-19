@@ -209,3 +209,34 @@ sin logotipos ni marcas.
 - **Sin imagen:** la silueta propia (un bicho de tinta con ojos crema), nunca un personaje.
 - **Movimiento:** el diálogo entra con `transform` y `opacity`; el jefe despierto sujeta el aparato con una sacudida de
   `transform` (`.dex-grab`). Con menos movimiento no hay ninguna de las dos.
+
+## La caja de objetos perdidos
+
+Dibujos en `games/portal/lost/assets/lost-art.js`: cadenas SVG completas, sin nombre accesible (lo pone quien las
+inserta). Todo es genérico y propio: ni el walkman, ni la bola ni el laberinto copian una marca.
+
+- **Botón de la barra (`#btn-lost`):** `lostIcon`, una caja abierta de 24 x 24 dibujada solo con trazos. La pinta
+  `.push-icon svg`, igual que los demás iconos.
+- **Caja (`boxArt`, 400 x 300):** cartón visto desde arriba, en cuatro tonos de `#9c6a36` (fondo en sombra) a
+  `#dba566` (canto delantero), sin degradados. Los objetos caen en el suelo libre: x 60–340, y 80–270.
+- **Objetos (`objectArt`, 120 x 120 cada uno):** `truco`, `solitaire`, `cubo`, `pokedex`, `eight`, `maze` y `walkman`.
+  Se dibujan rectos y el CSS los gira para revolverlos. El cubo repite los colores del antiguo icono del gaspacho
+  (`#ffda54`, `#ff5949`, `#39b9fa`).
+- **Etiqueta (`tagArt`, 120 x 40):** cartón crema con cordel y texto tinta del DOM encima, entre x 28 y 114.
+- **Walkman grande (`walkmanArt`, 320 x 200):** cada `[data-reel]` va dentro de un `<g>` trasladado y no lleva
+  `transform` propio, así que su 0,0 es su eje. Gira con `transform: rotate()` y el origen por defecto, sin
+  `transform-box: fill-box` (los dientes no son simétricos). Los ejes están en (120, 128) a la izquierda y (200, 128) a
+  la derecha. `[data-tape-side]` está vacío y su 0,0 es el centro del óvalo blanco (236, 74, radio 14): cabe una letra
+  Bungee tinta de unos 22 px.
+- **Bola mágica (`eightBallArt`, 240 x 240):** tinta con borde lila `#6a5cb0`, para que se vea sobre el fondo de la
+  página. `[data-window]` está vacío y su 0,0 es el centro del líquido `#1d3f8f` (120, 128): el triángulo de la
+  respuesta cabe en un círculo de radio 44.
+- **Laberinto:** el canvas toma sus colores de `MAZE_COLORS`:
+
+  | Clave   | Valor     | Uso               |
+  | ------- | --------- | ----------------- |
+  | `board` | `#e8c48a` | Tablero de madera |
+  | `wall`  | `#8a5a33` | Paredes           |
+  | `hole`  | `#201744` | Agujeros          |
+  | `ball`  | `#c9d3e0` | Bola de acero     |
+  | `shine` | `#ffffff` | Brillo de la bola |

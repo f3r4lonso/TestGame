@@ -128,13 +128,6 @@ body {
   stroke-linejoin: round;
 }
 
-#btn-cubo svg {
-  width: 30px;
-  height: 30px;
-  stroke: none;
-  fill: none;
-}
-
 #btn-sound[aria-pressed='true'] .when-off,
 #btn-sound[aria-pressed='false'] .when-on {
   display: none;
@@ -169,8 +162,9 @@ body {
   pointer-events: none;
 }
 
+/* En el mostrador solo se pulsan el sonido y los controles marcados con `data-at-desk`. */
 .at-desk #btn-sound,
-.at-desk #btn-cubo {
+.at-desk [data-at-desk] {
   pointer-events: auto;
 }
 
