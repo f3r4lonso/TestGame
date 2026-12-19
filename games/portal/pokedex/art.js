@@ -1,27 +1,8 @@
-// Dibujos propios de la Pokédex del jefe. Planos y gruesos, sin marcas ni nada copiado de ningún juego.
+// Dibujos propios de la Pokédex de Pablo. Planos y gruesos, sin marcas ni nada copiado de ningún juego.
+// El aparato de la caja está en lost/assets/lost-art.js.
 
 const INK = '#201744';
-const SHELL = '#e9472f';
-const SCREEN = '#8fe3ee';
-const MUSTARD = '#f7c23c';
 const CREAM = '#fff1d2';
-
-// El aparato dentro de <g data-pocket>: su 0,0 es el centro de la boca del bolsillo y el frente del
-// bolsillo tapa lo que queda por debajo de y 0. `scale` compensa el bolsillo de la butaca, que va a 0,8.
-export function deviceArt(scale = 1) {
-  return `<g transform="rotate(-5) scale(${scale})">
-<rect x="-24" y="-44" width="48" height="94" rx="9" fill="${SHELL}" stroke="${INK}" stroke-width="4"/>
-<path d="M-17 -36h34" stroke="#f26b54" stroke-width="3" stroke-linecap="round"/>
-<rect x="-17" y="-30" width="34" height="30" rx="4" fill="${SCREEN}" stroke="${INK}" stroke-width="3"/>
-<path d="M-11 -23h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-<circle cx="-9" cy="16" r="6" fill="${MUSTARD}" stroke="${INK}" stroke-width="3"/>
-<circle cx="9" cy="16" r="6" fill="${CREAM}" stroke="${INK}" stroke-width="3"/>
-</g>`;
-}
-
-// Icono del botón de los controles (mismo trazo que los demás: ver `.push-icon svg`).
-export const buttonIcon = `<svg viewBox="0 0 24 24" aria-hidden="true">
-<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M9.5 6.5h5v4.5h-5z"/><path d="M9.5 16h.01M14.5 16h.01"/></svg>`;
 
 // Lo que sale cuando una imagen no llega: un bicho cualquiera, de tinta. Nunca es un personaje.
 export function silhouette(label) {

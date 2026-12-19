@@ -149,7 +149,10 @@ function loadBox() {
 lostButton.addEventListener('click', () => {
   if (player.isOpen()) return;
   loadBox()
-    .then((lost) => lost.open(lostButton))
+    .then((lost) => {
+      // Mientras se descargaba pudo abrirse un juego (por ejemplo, desde el plano).
+      if (!player.isOpen()) lost.open(lostButton);
+    })
     .catch((error) => console.warn('Sin caja de objetos perdidos:', error));
 });
 

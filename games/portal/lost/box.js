@@ -56,9 +56,15 @@ function button(className, text) {
 }
 
 // El jefe del mostrador recortado a la cabeza, con ids propios para no chocar con los de la entrada.
+// Depende del viewBox de `bossArt`: si cambia, el jefe sale entero (y se avisa) en vez de recortado.
+const BOSS_VIEWBOX = 'viewBox="0 -40 500 460"';
 function peekingBoss() {
-  return bossArt({ body: 'counter' })
-    .replace('viewBox="0 -40 500 460"', 'viewBox="60 -10 380 300" aria-hidden="true" focusable="false"')
+  const art = bossArt({ body: 'counter' });
+  if (!art.includes(BOSS_VIEWBOX)) {
+    console.warn('El dibujo del jefe cambió de viewBox: la caja no puede recortarlo a la cabeza.');
+  }
+  return art
+    .replace(BOSS_VIEWBOX, 'viewBox="60 -10 380 300" aria-hidden="true" focusable="false"')
     .replaceAll('boss-counter-eyes', 'boss-lost-eyes');
 }
 
@@ -280,9 +286,11 @@ export function createLostBox({ brain, sound, controls, openGame, games, cube, p
   }
 
   async function takePokedex(take) {
+    const mine = token; // sacar otro juguete o cerrar la caja lo sube
     try {
       const panel = await getPokedex();
-      if (!dialog.open) return;
+      // Mientras se descargaba, se sacó otro juguete o se cerró la caja: ya no toca abrirla.
+      if (!dialog.open || mine !== token || current || crate.hidden) return;
       panel.open(take, () => {
         speak('pokedexBack');
         if (dialog.open) take.focus({ preventScroll: true });
@@ -352,8 +360,12 @@ export function createLostBox({ brain, sound, controls, openGame, games, cube, p
     putAway();
     showCrate(null);
     hush();
-    const lost = !document.activeElement || document.activeElement === document.body;
-    if (lost && opener?.isConnected) opener.focus({ preventScroll: true });
+    // Si quien la abrió ya no está (el minirreproductor se quita al pausar), el foco va a su botón.
+    // Con el que la abrió ya quitado, el foco aún puede seguir en un objeto de la caja cerrada.
+    const active = document.activeElement;
+    const lost = !active || active === document.body || dialog.contains(active);
+    const back = opener?.isConnected ? opener : document.getElementById('btn-lost');
+    if (lost) back?.focus({ preventScroll: true });
     opener = null;
   });
 
