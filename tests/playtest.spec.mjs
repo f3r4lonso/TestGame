@@ -180,5 +180,8 @@ test('juegos de puntero permiten reinicio', async ({ page }) => {
     });
 
   await gotoGame(page, 'fruitninja');
+  await page.getByRole('button', { name: 'Jugar', exact: true }).click();
+  await expect(page.locator('#start')).toBeHidden();
   await page.locator('#game').hover({ position: { x: 180, y: 250 } });
+  await expect(page.locator('#time-val')).not.toHaveText('60', { timeout: 3000 });
 });
