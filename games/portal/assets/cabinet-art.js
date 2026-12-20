@@ -34,6 +34,7 @@ export const cabinetColors = {
   pacman: '#e3dc3b',
   'baker-woman': '#ff8a3d',
   'mundial-2026': '#158850',
+  'bad-education': '#7a4a35',
 };
 
 const rect = (x, y, w, h, fill, rx = 0) =>

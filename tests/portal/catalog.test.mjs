@@ -12,9 +12,9 @@ import {
 
 const ids = (list) => list.map((game) => game.id);
 
-test('el catálogo tiene 20 juegos únicos, sin icono y con categoría conocida', () => {
-  assert.equal(games.length, 20);
-  assert.equal(new Set(ids(games)).size, 20);
+test('el catálogo tiene 21 juegos únicos, sin icono y con categoría conocida', () => {
+  assert.equal(games.length, 21);
+  assert.equal(new Set(ids(games)).size, 21);
   const local = (id) => games.find((game) => game.id === id);
   assert.equal(local('pacman')?.path, 'games/pacman/index.html');
   assert.equal(local('baker-woman')?.path, 'games/baker-woman/index.html');
@@ -105,10 +105,10 @@ test('busca en título, descripción, categoría y jugadores', () => {
 });
 
 test('filtra por categoría y combina filtro con búsqueda', () => {
-  assert.equal(searchGames({ filter: 'arcade' }).length, 8);
+  assert.equal(searchGames({ filter: 'arcade' }).length, 9);
   assert.equal(searchGames({ filter: 'arcade', query: 'logica' }).length, 0);
-  assert.equal(searchGames({}).length, 20);
-  assert.equal(searchGames().length, 20);
+  assert.equal(searchGames({}).length, 21);
+  assert.equal(searchGames().length, 21);
 });
 
 test('etiqueta de jugadores en singular y plural', () => {
