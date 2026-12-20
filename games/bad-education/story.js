@@ -625,6 +625,36 @@ globalThis.Story = {
     "en": "Education is not the same as obedience.",
     "es": "Educar no es enseñar a obedecer."
   },
+  "TO.01": {
+    "voice": "FX",
+    "en": "[A bell rings. Too early.]",
+    "es": "[Suena la campana. Demasiado pronto.]"
+  },
+  "TO.02": {
+    "voice": "A",
+    "en": "Wait. I haven't answered yet.",
+    "es": "Espera. Todavía no he contestado."
+  },
+  "TO.03": {
+    "voice": "S",
+    "en": "The time is mine, Andrin.",
+    "es": "El tiempo es mío, Andrin."
+  },
+  "TO.04": {
+    "voice": "N",
+    "en": "Behind the door, someone counts the seconds out loud.",
+    "es": "Detrás de la puerta, alguien cuenta los segundos en voz alta."
+  },
+  "TO.05": {
+    "voice": "A",
+    "en": "That's my voice.",
+    "es": "Esa es mi voz."
+  },
+  "TO.06": {
+    "voice": "S",
+    "en": "Pencils down. See me after class.",
+    "es": "Lápices fuera. Ven a verme después de clase."
+  },
   "D.01": {
     "voice": "N",
     "en": "There's a note on the desk.",
@@ -712,8 +742,8 @@ globalThis.Story = {
   },
   "MOTION": {
     "voice": "",
-    "en": "Reduce motion",
-    "es": "Reducir movimiento"
+    "en": "Camera shake",
+    "es": "Movimiento"
   },
   "ON": {
     "voice": "",
@@ -799,6 +829,11 @@ globalThis.Story = {
     "voice": "",
     "en": "{name}: {n}/5 hearts",
     "es": "{name}: {n}/5 corazones"
+  },
+  "CLOCK": {
+    "voice": "",
+    "en": "Time left: {n} s",
+    "es": "Tiempo restante: {n} s"
   },
   "CORRECT": {
     "voice": "",

@@ -1,4 +1,5 @@
 globalThis.Exam = (() => {
+  const CLOCK = 120000;
   const scene = (name) =>
     Object.keys(Story).filter((id) => id.startsWith(name + "."));
   const bank = (version) =>
@@ -10,7 +11,7 @@ globalThis.Exam = (() => {
   }
   function validDeck(version, deck) {
     if (
-      ![1, 2].includes(version) ||
+      ![1, 2, 3].includes(version) ||
       !Array.isArray(deck) ||
       deck.length !== 9 ||
       new Set(deck).size !== 9
@@ -38,7 +39,8 @@ globalThis.Exam = (() => {
       deck.push(candidates[Math.floor(random() * candidates.length)]);
     }
     return advance({
-      version: 2,
+      version: 3,
+      left: CLOCK,
       deck,
       a: 0,
       f: 0,
@@ -71,12 +73,29 @@ globalThis.Exam = (() => {
       line: Story[id] ? id : null,
     };
   }
-  function step(s, action) {
+  function step(s, action, elapsedMs = 0) {
     if (action === "skip" && /^0[12]\./.test(s.line))
       return advance({ ...s, queue: ["RULES", "turn"] });
     if (action === "next" && ["story", "correction"].includes(s.phase))
       return advance(s);
-    if (s.phase !== "question" || ![0, 1, 2, 3].includes(action)) return s;
+    if (s.phase !== "question") return s;
+    // Reloj: solo en v3 y solo mientras la pregunta está a la vista.
+    if (
+      s.version === 3 &&
+      (action === "expire" || [0, 1, 2, 3].includes(action))
+    ) {
+      const left = Math.max(0, s.left - Math.max(0, Number(elapsedMs) || 0));
+      if (action === "expire" || left <= 0)
+        return advance({
+          ...s,
+          left: 0,
+          timedOut: true,
+          choice: null,
+          queue: [...scene("TO"), ...scene("D"), "result"],
+        });
+      s = { ...s, left };
+    }
+    if (![0, 1, 2, 3].includes(action)) return s;
     const ok = bank(s.version)[s.deck[s.a + s.f]].key === action;
     const a = s.a + Number(ok),
       f = s.f + Number(!ok),
@@ -100,5 +119,5 @@ globalThis.Exam = (() => {
   function score(s) {
     return 100 * s.a + s.bonus + (s.a === 5 ? 25 * (5 - s.f) : 0);
   }
-  return { newGame, step, score, bank, validDeck };
+  return { newGame, step, score, bank, validDeck, CLOCK };
 })();

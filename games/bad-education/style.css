@@ -6,6 +6,9 @@
   --paper: #fff1cf;
   --gold: #ffda8b;
   --ink: #171226;
+  /* Letra de tiza: fuentes manuscritas del sistema, sin descargas. */
+  --chalk: "Segoe Print", "Chalkboard SE", "Bradley Hand", "Comic Sans MS",
+    Georgia, serif;
 }
 body {
   margin: 0;
@@ -274,9 +277,7 @@ main:has(.board) section {
   margin-bottom: 2%;
   color: #fffcee;
   font:
-    600 clamp(17px, min(2.15vw, 3.8svh), 36px)/1.45 "Segoe Print",
-    Georgia,
-    serif;
+    600 clamp(17px, min(2.15vw, 3.8svh), 36px)/1.45 var(--chalk);
   background:
     linear-gradient(#12232099, #142527ba),
     url(assets/chalk.webp) center/cover;
@@ -285,11 +286,191 @@ main:has(.board) section {
   box-shadow:
     0 6px 12px #100908,
     inset 0 0 24px #020911ab;
-  text-shadow: 1px 1px #131c1c;
+  /* Tiza: halo desigual de polvo y una sombra oscura que mantiene el contraste. */
+  text-shadow:
+    0.6px 0.4px 0 #fffcee59,
+    -0.7px 0.2px 1px #e6f0dc47,
+    0.3px -0.6px 1.6px #fffcee38,
+    1px 1.5px 1px #0a1312d9;
+}
+/* Fuera del flujo: solo define los filtros #chalk-text y #chalk-line. */
+.chalk-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.board p {
+  filter: url(#chalk-text);
+}
+/* Enunciado con figura: a la izquierda en escritorio, debajo en móvil. */
+.prompt {
+  display: flex;
+  align-items: center;
+  gap: 3%;
+}
+.prompt p {
+  flex: 1;
+}
+.figure {
+  order: -1;
+  flex: 0 0 34%;
+}
+.figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 240/140;
 }
 .board .bar {
   font: 600 max(16px, 0.82em) Georgia;
   color: #e3ddc7;
+}
+.clock {
+  font: 700 max(16px, 0.9em) Georgia;
+  font-variant-numeric: tabular-nums;
+  color: #fffcee;
+  background: #0b1514;
+  border: 2px solid #916544;
+  padding: 1px 10px;
+  text-shadow: none;
+}
+.clock.low {
+  color: #ffb09c;
+  border-color: #e0533d;
+  animation: low 1s steps(2) infinite;
+}
+@keyframes low {
+  50% {
+    background: #3a1510;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clock.low {
+    animation: none;
+  }
+}
+/* Cámara en los golpes: game.js pone .shake-fN en main y la quita en animationend. */
+main[class*="shake-"] #scene {
+  animation-fill-mode: none;
+  animation-timing-function: linear;
+  transform-origin: 50% 50%;
+}
+.shake-f1 #scene {
+  animation: shake-f1 0.32s;
+}
+.shake-f2 #scene {
+  animation: shake-f2 0.6s;
+}
+.shake-f3 #scene {
+  animation: shake-f3 0.9s;
+}
+.shake-f4 #scene {
+  animation: shake-f4 0.7s;
+}
+.shake-f5 #scene {
+  animation: shake-f5 1.4s;
+}
+/* F1: golpe seco y corto. */
+@keyframes shake-f1 {
+  0% {
+    transform: translate(0, 0) scale(1.08) rotate(0);
+  }
+  20% {
+    transform: translate(-3%, 1%) scale(1.06) rotate(-1.2deg);
+  }
+  45% {
+    transform: translate(2%, -1%) scale(1.04) rotate(0.8deg);
+  }
+  100% {
+    transform: translate(0, 0) scale(1) rotate(0);
+  }
+}
+/* F2: salto de páginas, dos sacudidas verticales. */
+@keyframes shake-f2 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1) rotate(0);
+  }
+  15% {
+    transform: translate(1%, -4%) scale(1.07) rotate(1.5deg);
+  }
+  35% {
+    transform: translate(-1%, 3%) scale(1.04) rotate(-1deg);
+  }
+  55% {
+    transform: translate(1%, -2.5%) scale(1.05) rotate(0.8deg);
+  }
+  75% {
+    transform: translate(0, 1%) scale(1.02) rotate(-0.3deg);
+  }
+}
+/* F3: en la oscuridad, vibración baja y sostenida. */
+@keyframes shake-f3 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1.03);
+  }
+  10%,
+  50%,
+  90% {
+    transform: translate(-0.8%, 0.4%) scale(1.03) rotate(-0.3deg);
+  }
+  30%,
+  70% {
+    transform: translate(0.8%, -0.4%) scale(1.03) rotate(0.3deg);
+  }
+}
+/* F4: temblor con parpadeo (opacity, para no pisar el brillo de la escena). */
+@keyframes shake-f4 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1.02);
+    opacity: 1;
+  }
+  15% {
+    transform: translate(-2%, 1%) scale(1.06) rotate(-1deg);
+    opacity: 0.35;
+  }
+  30% {
+    transform: translate(1.5%, -1%) scale(1.04) rotate(0.8deg);
+    opacity: 1;
+  }
+  45% {
+    transform: translate(-1%, 0.5%) scale(1.04);
+    opacity: 0.5;
+  }
+  60% {
+    transform: translate(1%, 0) scale(1.03) rotate(-0.4deg);
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.7;
+  }
+}
+/* F5: más largo, con el golpe de campana y un rebote que se apaga. */
+@keyframes shake-f5 {
+  0% {
+    transform: translate(0, 0) scale(1.14) rotate(0);
+  }
+  8% {
+    transform: translate(-3.5%, 2%) scale(1.12) rotate(-2deg);
+  }
+  16% {
+    transform: translate(3%, -2%) scale(1.1) rotate(1.6deg);
+  }
+  30% {
+    transform: translate(-2%, 1.5%) scale(1.08) rotate(-1deg);
+  }
+  50% {
+    transform: translate(1.2%, -0.8%) scale(1.05) rotate(0.5deg);
+  }
+  75% {
+    transform: translate(-0.5%, 0.3%) scale(1.02) rotate(-0.2deg);
+  }
+  100% {
+    transform: translate(0, 0) scale(1) rotate(0);
+  }
 }
 .board strong {
   text-decoration: underline;
@@ -362,6 +543,20 @@ main:has(.board) section {
   }
   .board p {
     margin: 8px 0;
+    font: 600 17px/1.4 var(--chalk);
+  }
+  .prompt {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .figure {
+    order: 0;
+    flex: none;
+  }
+  .figure svg {
+    width: 192px;
+    height: 112px;
+    margin: 0 auto 4px;
   }
   .answers button {
     font-size: 16px;

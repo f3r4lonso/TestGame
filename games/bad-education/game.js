@@ -24,9 +24,27 @@
     captions: saved?.captions !== false,
     sound: saved?.sound !== false,
     music: saved?.music !== false,
+    // Sin preferencia guardada, respeta prefers-reduced-motion del sistema.
+    motion:
+      typeof saved?.motion === "boolean"
+        ? saved.motion
+        : !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+  };
+  // Golpes con cámara: línea de la historia -> clase de `main`.
+  const shakes = {
+    "F1.02": "shake-f1",
+    "F2.03": "shake-f2",
+    "F3.09": "shake-f3",
+    "F4.04": "shake-f4",
+    "F5.04": "shake-f5",
   };
   // Replay inputs instead of trusting a stored score, line or life count.
   let moves = [];
+  // Reloj de la partida (v3): `spent` son los ms gastados en la pregunta abierta
+  // y `mark` el último instante contado. Solo corre con la pregunta a la vista.
+  let spent = 0,
+    mark = globalThis.performance.now(),
+    lastSave = mark;
   function loadGame() {
     const run = read("run");
     if (
@@ -35,13 +53,34 @@
       run.moves.length > 300
     )
       return null;
-    let s = { ...Exam.newGame(), version: run.version, deck: run.deck };
-    for (const action of run.moves) {
-      const after = Exam.step(s, action);
+    const timed = run.version === 3;
+    // v1 y v2 no tienen reloj.
+    let s = {
+      ...Exam.newGame(),
+      version: run.version,
+      deck: run.deck,
+      left: timed ? Exam.CLOCK : null,
+    };
+    for (const entry of run.moves) {
+      const [action, ms] = timed && Array.isArray(entry) ? entry : [entry, 0];
+      if (!Number.isFinite(ms) || ms < 0 || ms > s.left) return null;
+      const after = Exam.step(s, action, ms);
       if (after === s || after.phase === "result") return null;
       s = after;
     }
-    moves = run.moves;
+    let partial = 0;
+    if (timed && run.partial !== undefined) {
+      partial = run.partial;
+      if (
+        !Number.isFinite(partial) ||
+        partial < 0 ||
+        partial > s.left ||
+        (s.phase !== "question" && partial > 0)
+      )
+        return null;
+    }
+    moves = run.moves.map((m) => (timed && !Array.isArray(m) ? [m, 0] : m));
+    spent = partial;
     return s;
   }
   let state = loadGame(),
@@ -180,6 +219,13 @@
     return `<div class="dialogue">${speaker ? portrait(id, voice) : ""}<div class="copy">
       ${speaker || mark ? `<strong>${speaker || mark}</strong>` : ""}<p>${t(id)}</p></div>${next()}</div>`;
   }
+  const secondsLeft = () => Math.ceil(Math.max(0, state.left - spent) / 1000);
+  const clockText = (n) =>
+    `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
+  const clock = () => {
+    const n = secondsLeft();
+    return `<span class="clock${n < 30 ? " low" : ""}" role="timer" aria-label="${t("CLOCK", { n })}">${clockText(n)}</span>`;
+  };
   const option = (value) => {
     const v = value.split(" / ").at(pref.lang === "en" ? 0 : -1);
     return pref.lang === "es"
@@ -191,8 +237,8 @@
     const n = s.a + s.f - Number(reviewing),
       id = s.deck[n],
       q = Exam.bank(s.version)[id];
-    const top = `<div class="bar" data-id="${id}"><strong>${t("SUBJECT." + id[0])}</strong>${t("ROUND", { n: n + 1 })}</div>`;
-    const board = `<div class="board"><img class="examiner ${attitude()}" src="${img(attitude())}" alt="Steiner">${top}<p>${q[pref.lang]}</p></div>`;
+    const top = `<div class="bar" data-id="${id}"><strong>${t("SUBJECT." + id[0])}</strong>${t("ROUND", { n: n + 1 })}${s.left != null && !reviewing ? clock() : ""}</div>`;
+    const board = `<div class="board"><img class="examiner ${attitude()}" src="${img(attitude())}" alt="Steiner">${top}<div class="prompt"><p>${q[pref.lang]}</p>${Figures.for(id, pref.lang) ?? ""}</div></div>`;
     if (reviewing)
       return `${board}<div class="review"><div class="bar"><span>✗ ${option(q.options[s.choice])}</span><strong>✓ ${t("ANSWER", { answer: option(q.options[q.key]) })}</strong></div>
        <div class="bar"><p>${q.why[pref.lang]}</p>${next()}</div></div>`;
@@ -243,7 +289,7 @@
         return (
           `<h2>${t("LANGUAGE")}</h2>` +
           languages +
-          ["sound", "music", "captions"]
+          ["sound", "music", "captions", "motion"]
             .map((k) =>
               button(k, t(k.toUpperCase()) + ": " + t(pref[k] ? "ON" : "OFF")),
             )
@@ -263,12 +309,17 @@
   let autoAdvance;
   function render() {
     globalThis.clearTimeout(autoAdvance);
+    const prevShot = main.dataset.shot;
+    const shaking = [...main.classList].find((c) => c.startsWith("shake-"));
     document.documentElement.lang = pref.lang;
+    tune();
     const playing = screen === "play";
     const id = state?.line || "";
     const intro = /^0[12]\./.test(id);
     main.dataset.phase = playing ? state.phase : screen;
     main.dataset.shot = playing ? id : "";
+    if (playing && state.left != null) main.dataset.left = secondsLeft();
+    else delete main.dataset.left;
     main.className =
       id === "A5.08" && playing
         ? "detail"
@@ -276,6 +327,17 @@
             ["F5.04", "A5.04", "V.10", "F3.09", "F4.05", "F4.06"].includes(id)
           ? "dark"
           : "";
+    // La cámara solo tiembla al entrar en el golpe; la clase se quita en
+    // `animationend`, así que un render que no cambia de línea la conserva.
+    const shake = playing && pref.motion ? shakes[id] : undefined;
+    if (shake) {
+      if (shaking === shake && prevShot === id) main.classList.add(shake);
+      else {
+        // Reentrar en la misma línea reinicia la animación desde cero.
+        void main.offsetWidth;
+        main.classList.add(shake);
+      }
+    }
     const src = playing
       ? background(id)
       : screen === "result" ||
@@ -320,7 +382,46 @@
     const content = playing ? (id ? dialogue(id) : exam(state)) : menu();
     section.innerHTML = `<div class="panel">${content}</div>`;
   }
+  const ticking = (ignoreHidden = false) =>
+    screen === "play" &&
+    state?.left != null &&
+    state.phase === "question" &&
+    (ignoreHidden || !document.hidden);
+  // Suma al reloj el tiempo transcurrido desde `mark` si la pregunta está a la vista.
+  function lap(ignoreHidden = false) {
+    const now = globalThis.performance.now();
+    if (ticking(ignoreHidden)) spent += now - mark;
+    mark = now;
+  }
+  function persist() {
+    lap();
+    lastSave = mark;
+    if (!state || screen === "result" || state.phase === "result") return;
+    const run = { version: state.version, deck: state.deck, moves };
+    if (state.version === 3)
+      run.partial = Math.round(Math.min(spent, state.left));
+    store("run", run);
+  }
+  // Tensión musical: solo con reloj y pregunta a la vista; cualquier diálogo la baja a 0.
+  function tune() {
+    const live =
+      screen === "play" && state?.left != null && state.phase === "question";
+    Sound.setTension(
+      live && !state.line ? 1 - (state.left - spent) / Exam.CLOCK : 0,
+    );
+  }
+  function showClock() {
+    tune();
+    const el = section.querySelector(".clock");
+    if (!el || state?.left == null) return;
+    const n = secondsLeft();
+    main.dataset.left = n;
+    el.textContent = clockText(n);
+    el.setAttribute("aria-label", t("CLOCK", { n }));
+    el.classList.toggle("low", n < 30);
+  }
   function act(action) {
+    lap();
     switch (action) {
       case "es":
       case "en":
@@ -337,11 +438,13 @@
       case "again":
         state = Exam.newGame();
         moves = [];
+        spent = 0;
         screen = "play";
         break;
       case "sound":
       case "music":
       case "captions":
+      case "motion":
         pref[action] = !pref[action];
         break;
       case "resume":
@@ -371,18 +474,24 @@
     if (pref.sound && action === "start") Sound.playCue("start");
     if (screen !== "language") store("options", pref);
     if (screen === "result") store("run", null);
-    if (screen === "play")
-      store("run", { version: state.version, deck: state.deck, moves });
+    if (screen === "play" || screen === "pause") persist();
     render();
   }
   function move(action) {
-    const after = Exam.step(state, action);
+    // `act` ya sumó el tiempo; una respuesta que llega antes que "expire" gana.
+    const ms = Math.round(Math.min(spent, state.left));
+    const after = Exam.step(state, action, ms);
     if (after === state) return false;
     state = after;
-    moves.push(action);
+    moves.push(state.version === 3 ? [action, ms] : action);
+    spent = 0;
     if (pref.sound) Sound.playCue(state.line || state.phase);
     return true;
   }
+  main.addEventListener("animationend", (e) => {
+    if (e.target === scene && e.animationName.startsWith("shake-"))
+      main.classList.remove(...Object.values(shakes));
+  });
   main.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (b) act(b.dataset.action ?? Number(b.dataset.choice));
@@ -410,4 +519,19 @@
     }
   });
   render();
+  // Un solo intervalo: cuenta, actualiza el reloj, caduca y guarda cada 1000 ms.
+  setInterval(() => {
+    lap();
+    if (!ticking()) return;
+    if (spent >= state.left) return act("expire");
+    showClock();
+    if (mark - lastSave >= 1000) persist();
+  }, 250);
+  globalThis.addEventListener("pagehide", persist);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      lap(true);
+      persist();
+    } else mark = globalThis.performance.now();
+  });
 })();

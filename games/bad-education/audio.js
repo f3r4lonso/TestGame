@@ -5,7 +5,8 @@ globalThis.Sound = (() => {
     noise,
     musicOn,
     timer,
-    beat = 0;
+    beat = 0,
+    tension = 0;
   function tone(
     hz,
     duration,
@@ -34,6 +35,41 @@ globalThis.Sound = (() => {
     ];
     tone(note, 3, 0.035, "sine", 0, note, music);
     tone(note * 3, 2, 0.014, "triangle", 0.38, note * 3, music);
+    // Disonancia: un segundo de menor por encima de la nota, cada vez más fuerte.
+    if (tension > 0)
+      tone(
+        note * 1.0595,
+        3,
+        0.03 * tension,
+        "sine",
+        0.05,
+        note * 1.0595,
+        music,
+      );
+    if (tension >= 0.5) {
+      thump(0);
+      thump(0.2);
+    }
+  }
+  // Latido de graves: seno corto pasado por un filtro paso bajo.
+  function thump(delay) {
+    const filter = context.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 140;
+    filter.connect(music);
+    tone(62, 0.22, 0.09 * tension, "sine", delay, 38, filter);
+  }
+  const period = () => 1750 / (1 + 0.8 * tension);
+  function schedule() {
+    clearInterval(timer);
+    timer = setInterval(bar, period());
+  }
+  // t en [0, 1]: 0 es la música base; 1, tempo x1,8 con latido.
+  function setTension(t) {
+    const next = Math.round(Math.min(1, Math.max(0, Number(t) || 0)) * 20) / 20;
+    if (next === tension) return;
+    tension = next;
+    if (timer) schedule();
   }
   function configure(enabled, sound) {
     if (!globalThis.AudioContext) return;
@@ -57,7 +93,7 @@ globalThis.Sound = (() => {
     }
     if (enabled && !timer) {
       bar();
-      timer = setInterval(bar, 1750);
+      schedule();
     }
     if (!enabled) {
       clearInterval(timer);
@@ -174,5 +210,5 @@ globalThis.Sound = (() => {
     }
     cues[id]();
   }
-  return { configure, playCue };
+  return { configure, playCue, setTension };
 })();

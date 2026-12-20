@@ -56,6 +56,7 @@ export default [
         LegacyQuestions: 'readonly',
         Exam: 'readonly',
         Sound: 'readonly',
+        Figures: 'readonly',
       },
     },
   },
