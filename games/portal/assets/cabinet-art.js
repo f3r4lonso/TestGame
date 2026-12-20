@@ -705,8 +705,48 @@ function mundial2026() {
   );
 }
 
+function badEducation() {
+  const wood = '#b9774a';
+  const chalk = '#e9e2cf';
+  const board =
+    rect(5, 5, 130, 76, '#6e4326', 4) +
+    rect(8, 8, 124, 70, '#1d3a36', 2) +
+    rect(8, 8, 124, 18, '#ffffff0d') +
+    rect(12, 79, 116, 4, wood, 2);
+  const scribbles =
+    line('M16 20h34M16 29h22M16 38h40', chalk, 2.2) +
+    line('M92 18l8 8M100 18l-8 8', TOMATO, 2.5) +
+    line('M104 38q4-8 10-2t8 4', chalk, 2.2) +
+    loop('chalk', text(118, 30, '?', 17, chalk));
+  // El profesor: ojos entre sombras, bigote grande y pajarita.
+  const teacher =
+    shape('M42 110V84q0-12 28-12t28 12v26z', '#0f0a24') +
+    dot(70, 62, 17, '#e7b38e') +
+    shape('M53 58q0-18 17-18t17 18q-9-8-17-8t-17 8z', '#2a1d4d') +
+    rect(55, 55, 11, 4, INK, 2) +
+    rect(74, 55, 11, 4, INK, 2) +
+    dot(60, 60, 2.6, CREAM) +
+    dot(80, 60, 2.6, CREAM) +
+    dot(60, 60, 1.2, INK) +
+    dot(80, 60, 1.2, INK) +
+    shape('M70 66q-6-4-15 0 -3 4 3 4 8 0 12-4 4 4 12 4 6 0 3-4-9-4-15 0z', INK) +
+    shape('M58 82l12 5 12-5v10l-12-5-12 5z', TOMATO) +
+    dot(70, 87, 3, '#b8301c');
+  const ruler =
+    at(
+      'translate(122 108)',
+      loop(
+        'ruler',
+        rect(-4, -62, 8, 66, wood, 1) +
+          line('M-4 -52h4M-4 -42h4M-4 -32h4M-4 -22h4M-4 -12h4', INK, 1.4),
+      ),
+    );
+  return backdrop('#2a1b12') + board + scribbles + teacher + ruler;
+}
+
 const drawings = {
   mago,
+  'bad-education': badEducation,
   'element-td': elementTd,
   fruitninja,
   arcanoel,
