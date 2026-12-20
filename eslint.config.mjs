@@ -47,6 +47,19 @@ export default [
     },
   },
   {
+    // Bad Education: globales compartidas entre sus scripts
+    files: ['games/bad-education/*.js'],
+    languageOptions: {
+      globals: {
+        Story: 'readonly',
+        Questions: 'readonly',
+        LegacyQuestions: 'readonly',
+        Exam: 'readonly',
+        Sound: 'readonly',
+      },
+    },
+  },
+  {
     // Web Worker de la IA de Go
     files: ['games/**/ai-worker.js'],
     languageOptions: {
