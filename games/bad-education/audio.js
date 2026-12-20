@@ -60,16 +60,21 @@ globalThis.Sound = (() => {
     tone(62, 0.22, 0.09 * tension, "sine", delay, 38, filter);
   }
   const period = () => 1750 / (1 + 0.8 * tension);
+  // Compás autoprogramado: el periodo nuevo vale desde el siguiente compás.
+  function tick() {
+    bar();
+    timer = setTimeout(tick, period());
+  }
   function schedule() {
-    clearInterval(timer);
-    timer = setInterval(bar, period());
+    clearTimeout(timer);
+    timer = setTimeout(tick, period());
   }
   // t en [0, 1]: 0 es la música base; 1, tempo x1,8 con latido.
   function setTension(t) {
     const next = Math.round(Math.min(1, Math.max(0, Number(t) || 0)) * 20) / 20;
     if (next === tension) return;
     tension = next;
-    if (timer) schedule();
+    // Sin reprogramar: el siguiente compás ya usa el periodo nuevo.
   }
   function configure(enabled, sound) {
     if (!globalThis.AudioContext) return;
@@ -96,7 +101,7 @@ globalThis.Sound = (() => {
       schedule();
     }
     if (!enabled) {
-      clearInterval(timer);
+      clearTimeout(timer);
       timer = null;
     }
   }
@@ -133,6 +138,7 @@ globalThis.Sound = (() => {
   const cues = {
     start: bell,
     "A5.17": bell,
+    "TO.01": bell,
     "F5.04": () => {
       knock(85);
       bell(0.19);

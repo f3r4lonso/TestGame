@@ -24,12 +24,17 @@
     captions: saved?.captions !== false,
     sound: saved?.sound !== false,
     music: saved?.music !== false,
-    // Sin preferencia guardada, respeta prefers-reduced-motion del sistema.
-    motion:
-      typeof saved?.motion === "boolean"
-        ? saved.motion
-        : !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+    motion: typeof saved?.motion === "boolean" ? saved.motion : systemMotion(),
   };
+  // Sin preferencia elegida por el jugador, manda prefers-reduced-motion del sistema.
+  let motionSet = typeof saved?.motion === "boolean";
+  function systemMotion() {
+    return !globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  }
+  function saveOptions() {
+    const { motion, ...rest } = pref;
+    store("options", motionSet ? { ...rest, motion } : rest);
+  }
   // Golpes con cámara: línea de la historia -> clase de `main`.
   const shakes = {
     "F1.02": "shake-f1",
@@ -238,7 +243,7 @@
       id = s.deck[n],
       q = Exam.bank(s.version)[id];
     const top = `<div class="bar" data-id="${id}"><strong>${t("SUBJECT." + id[0])}</strong>${t("ROUND", { n: n + 1 })}${s.left != null && !reviewing ? clock() : ""}</div>`;
-    const board = `<div class="board"><img class="examiner ${attitude()}" src="${img(attitude())}" alt="Steiner">${top}<div class="prompt"><p>${q[pref.lang]}</p>${Figures.for(id, pref.lang) ?? ""}</div></div>`;
+    const board = `<div class="board"><img class="examiner ${attitude()}" src="${img(attitude())}" alt="Steiner">${top}<div class="prompt"><p>${q[pref.lang]}</p>${s.version === 1 ? "" : (Figures.for(id, pref.lang) ?? "")}</div></div>`;
     if (reviewing)
       return `${board}<div class="review"><div class="bar"><span>✗ ${option(q.options[s.choice])}</span><strong>✓ ${t("ANSWER", { answer: option(q.options[q.key]) })}</strong></div>
        <div class="bar"><p>${q.why[pref.lang]}</p>${next()}</div></div>`;
@@ -446,6 +451,7 @@
       case "captions":
       case "motion":
         pref[action] = !pref[action];
+        if (action === "motion") motionSet = true;
         break;
       case "resume":
         screen = "play";
@@ -472,7 +478,8 @@
     }
     Sound.configure(pref.music, pref.sound);
     if (pref.sound && action === "start") Sound.playCue("start");
-    if (screen !== "language") store("options", pref);
+    if (!motionSet) pref.motion = systemMotion();
+    if (screen !== "language") saveOptions();
     if (screen === "result") store("run", null);
     if (screen === "play" || screen === "pause") persist();
     render();
@@ -528,6 +535,10 @@
     if (mark - lastSave >= 1000) persist();
   }, 250);
   globalThis.addEventListener("pagehide", persist);
+  // Restaurar desde bfcache no debe sumar el tiempo congelado.
+  globalThis.addEventListener("pageshow", () => {
+    mark = globalThis.performance.now();
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       lap(true);

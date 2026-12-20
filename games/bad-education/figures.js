@@ -195,7 +195,8 @@
       // El más grande flota sobre su lado: aún no se sabe dónde sentarlo.
       person(178, 78, 1.1) +
       dim(34, 131, 120, 131) +
-      arrow(130, 131, 214, 131, { dash: ' stroke-dasharray="4 6"', both: true }),
+      // Llave punteada sobre toda la mitad derecha: su longitud no mide nada.
+      `<path d="M124 126 Q124 138 140 138 L176 138 Q184 138 184 144 Q184 138 192 138 L206 138 Q222 138 222 126"${thin} stroke-dasharray="3 6"/>`,
     // Pelota por una rampa y luego por el suelo, cada vez más lenta.
     "P1-4": () => {
       let hatch = "";
