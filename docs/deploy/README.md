@@ -17,6 +17,29 @@ Pages solo sirve archivos estáticos: no ejecuta Node ni proporciona `PORT`, `HO
 
 El artefacto incluye Stockfish WASM (~1,8 MB), pero el motor se carga al usar esa función; el usuario lo descarga desde el mismo origen. Las respuestas estáticas de Pages se entregan por CDN con compresión y caché administradas por GitHub; no se puede establecer reglas `Cache-Control` personalizadas desde este workflow. Se recomienda probar Lighthouse en móvil tras publicar, verificando primero la carga inicial del salón y luego medir por separado los juegos pesados.
 
+## Ajedrez online en Railway
+
+El servidor Node (`npm start`, `server/chess.mjs`) sirve el portal completo, la API del ajedrez y el chat
+desde el mismo origen, que es lo que exige el cliente (`games/chess/online.js` usa rutas relativas y guarda el
+token de asiento en ese origen). `railway.json` fija el arranque, una sola réplica y la comprobación de salud
+en `/`.
+
+1. En Railway (plan Free, sin tarjeta): **New Project → Deploy from GitHub repo → `TestGame`**. Rama `main`.
+   Limita el acceso de la integración de GitHub a este repositorio.
+2. En el servicio, **Settings → Volumes → New Volume**, punto de montaje `/data`.
+3. **Variables**: `CHESS_DB=/data/chess.sqlite`. `PORT` lo inyecta Railway; no lo fijes.
+4. **Settings → Networking → Generate Domain**. Railway da una URL `https://<algo>.up.railway.app`.
+5. Comprueba `https://<url>/games/chess/online.html` en dos navegadores: crear sala, abrir la invitación,
+   mover, escribir en el chat y recargar ambos.
+
+Limitaciones del plan Free: 5 USD de uso al mes, no acumulables; al agotarse el servicio se para hasta el
+siguiente ciclo, pero no cobra y conserva el volumen. El proceso duerme tras 5-10 minutos sin tráfico, así que
+la primera visita puede tardar. SQLite usa WAL: el volumen guarda todo el directorio, con los archivos `-wal`
+y `-shm`.
+
+Para revertir, usa **Deployments → Redeploy** sobre un despliegue anterior. Para copiar la base, descarga
+`/data` desde el volumen antes de cambios grandes.
+
 ## Validación, seguridad y rollback
 
 Localmente se puede reproducir la selección de archivos desde la raíz:

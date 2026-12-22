@@ -127,7 +127,7 @@ test('bestScore pide a Scores justo los siete juegos que comparten tabla', () =>
   assert.equal(bestScore('element-td'), undefined);
   assert.equal(bestScore('truco'), undefined);
   assert.equal(bestScore('mundial-2026'), undefined);
-  assert.equal(games.filter(({ id }) => bestScore(id) === undefined).length, 11);
+  assert.equal(games.filter(({ id }) => bestScore(id) === undefined).length, 12);
   globalThis.Scores = { best: () => 0 };
   assert.equal(bestScore('tetris'), null);
 });
