@@ -45,10 +45,10 @@ test('Mundial 2026 aparece en Arcade por fútbol y avisa del modo móvil', () =>
   assert.match(game.desc, /móvil.*horizontal.*solo contra el bot/i);
 });
 
-test('los seis juegos externos tienen una dirección https y los demás una ruta del portal', () => {
+test('los siete juegos externos tienen una dirección https y los demás una ruta del portal', () => {
   const external = games.filter((game) => game.external).map((game) => game.id);
   assert.deepEqual(external.sort(), [
-    'chess', 'element-td', 'fruitninja', 'mago', 'memory', 'mundial-2026',
+    'bad-education', 'chess', 'element-td', 'fruitninja', 'mago', 'memory', 'mundial-2026',
   ]);
   for (const game of games) {
     assert.equal(/^https:\/\//.test(game.path), !!game.external, game.id);

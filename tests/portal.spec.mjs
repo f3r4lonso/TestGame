@@ -75,7 +75,7 @@ test('el pasillo muestra las 19 máquinas en orden, sin Truco ni Solitario', asy
   expect(stations.at(-2).id).toBe('battleship');
   await expect(page.locator('.cabinet').last()).toHaveAttribute('data-game', 'battleship');
   await expect(page.locator('.cabinet .star')).toHaveCount(3);
-  await expect(page.locator('.cabinet').getByText('Web externa')).toHaveCount(6);
+  await expect(page.locator('.cabinet').getByText('Web externa')).toHaveCount(7);
   await expect(page.locator('.record')).toHaveCount(9);
   const order = await page.locator('.cabinet').evaluateAll((all) => all.map((c) => c.dataset.game));
   expect(order).toEqual(stations.filter(({ type }) => type === 'cabinet').map(({ id }) => id));
@@ -633,7 +633,7 @@ test('los juegos externos van con sandbox sin navegar la pestaña y los locales 
     }
     await closeGame(page);
   }
-  expect(externals).toBe(6);
+  expect(externals).toBe(7);
 });
 
 test('el enlace de pestaña nueva no da acceso al salón y la pantalla completa sigue funcionando', async ({
@@ -1473,7 +1473,7 @@ test('los juegos externos lo dicen también en el plano', async ({ page }) => {
   await enterHall(page);
   await openPlan(page);
   const external = games.filter((game) => game.external).map((game) => game.id);
-  expect(external).toHaveLength(6);
+  expect(external).toHaveLength(7);
   for (const { id } of games) {
     const row = page.locator(`.plan-game[data-game="${id}"]`);
     await expect(row.getByText('Web externa')).toHaveCount(external.includes(id) ? 1 : 0);
@@ -1707,7 +1707,7 @@ test('"Nosotros" agrupa cada juego por sus jugadores y nombra los externos', asy
     }
   }
   const external = games.filter((game) => game.external);
-  expect(external).toHaveLength(6);
+  expect(external).toHaveLength(7);
   const line = items.find((item) => /externas/.test(item));
   for (const game of games) expect(line.includes(game.title), game.title).toBe(!!game.external);
 });
