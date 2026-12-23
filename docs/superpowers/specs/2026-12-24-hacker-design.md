@@ -66,6 +66,8 @@ Atiende solo los niveles 4 y 5, en `/api/hack/`.
   cobra), aparte del portal y del servidor de ajedrez. Funciona desde GitHub Pages.
 - En local y en los tests lo monta `server/chess.mjs`, así `npm start` sirve el juego entero sin red.
 - La clave final es un secreto del Worker y **no está en el repositorio**. En local hay una de prueba.
+- Todas las copias públicas (GitHub Pages, Railway y el dominio propio cuando exista) llaman al Worker, y el CORS
+  admite solo esos orígenes. El módulo local se usa en `localhost` y en los tests; en Railway no se monta.
 - El código del fallo puede ser público: leerlo es una forma legítima de resolverlo.
 - Si no responde, los niveles 4 y 5 dicen «El servidor está apagado» y lo demás sigue funcionando.
 - El dueño crea la cuenta, despliega el Worker y pone el secreto, siguiendo una guía en `docs/deploy/README.md`.
@@ -75,7 +77,8 @@ Atiende solo los niveles 4 y 5, en `/api/hack/`.
 Se hacen haya o no juego, en `server/chess.mjs`, con su test:
 
 1. Hoy se pueden crear salas de ajedrez sin límite (300 seguidas en la prueba local). Poner un límite por cliente y
-   borrar las salas viejas.
+   borrar, junto con su chat, las salas que nadie llegó a aceptar en 24 horas y las que lleven 30 días sin actividad.
+   Las salas que ya existen empiezan a contar el día del cambio.
 2. Pedir `//` devuelve 500. Debe devolver 400 o 404.
 
 ## Enfoques
