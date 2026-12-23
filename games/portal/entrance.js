@@ -14,8 +14,13 @@ const LINES = {
   edit: 'Otra vez despierto. Cambia el nombre o pasa, pero sin ruido.',
   ringAsking: ['Ya te oí.', 'Se gasta el timbre, ¿eh?', 'Escribe tu nombre y déjame dormir.'],
   ringDone: ['Que ya puedes pasar.', 'Otro timbrazo y me jubilo.'],
-  noseAsleep: ['Mmm… eso no es el timbre.', 'Zzz… moc… zzz.'],
-  noseAwake: ['Ay.', 'Esa nariz no es un botón.', 'Cobro extra por eso.', 'Ya ni la siento.'],
+  noseAsleep: ['Mmm… eso no es el timbre.', 'Zzz… la nariz no… zzz.'],
+  noseAwake: [
+    'Cuidado, que es de la buena.',
+    'Esa nariz no es un botón. Bueno, un poco.',
+    'Cobro extra por eso.',
+    'Ay.',
+  ],
 };
 
 const BELL = `<svg viewBox="0 0 104 74" aria-hidden="true">

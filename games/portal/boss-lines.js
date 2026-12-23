@@ -14,6 +14,14 @@ const badJokes = [
   ['¿Qué le dice una impresora a otra?', '¿Esa hoja es tuya o es impresión mía?'],
   ['¿Cómo se despiden los químicos?', 'Ácido un placer.'],
   ['¿Por qué el tomate no toma café?', 'Porque toma té.'],
+  ['¿Qué le dice una iguana a su hermana gemela?', 'Somos iguanitas.'],
+  ['¿Qué hace un perro con un taladro?', 'Taladrando.'],
+  ['¿Por qué las focas miran hacia arriba?', 'Porque ahí están los focos.'],
+  ['¿Cuál es el café más peligroso?', 'El ex-preso.'],
+  ['¿Qué le dice un jaguar a otro?', 'Jaguar you?'],
+  ['¿Qué le dice el 1 al 10?', 'Para ser como yo, tienes que ser sin-cero.'],
+  ['¿Cuál es el colmo de un electricista?', 'Que no le sigan la corriente.'],
+  ['¿Cómo se dice veterinario en inglés?', 'Dog-tor.'],
 ];
 
 const brokenSayings = [
@@ -48,6 +56,17 @@ export const bossLines = {
     'Otro toque y cobro la butaca por horas.',
     'Sí, sí, trabajo. Mira cómo trabajo.',
     'Ya voy. Ya voy. Bueno, no voy.',
+    'Maduro el lunes. No digo qué lunes.',
+    'Este chiste es más viejo que yo. Y ya es decir.',
+    'Mi madre dice que ya cambiaré. Lleva cincuenta años diciéndolo.',
+    'Me sé otro peor. Siempre me sé otro peor.',
+    'Yo de joven era igual. De vago, digo.',
+    'Anoche el DJ, esta mañana el hacker. ¿Y yo cuándo duermo?',
+    'El hacker las rompe y yo las arreglo. Adivina quién madruga.',
+    'Llevo tres noches sin pegar ojo. Gracias, Gengis.',
+    'Esto no es mugre, es aceite de motor. Del bueno.',
+    '¿Que si está arreglada? Hace menos ruido. Eso es arreglada.',
+    'Me han sobrado dos tornillos. Siempre sobran dos tornillos.',
     ...badJokes,
     ...brokenSayings,
     ...simpsonsQuotes,
@@ -62,6 +81,7 @@ export const bossLines = {
     'La música amansa a las fieras. A mí me desvela.',
     'Otro tema y cobro entrada al silencio.',
     'Eso es un temazo. Para otro salón.',
+    'Toda la noche con el bum, bum. Y mañana, a arreglar máquinas.',
   ],
   // Sacan de la caja de objetos perdidos el aparato de Pablo. Valen para el jefe dormido y el despierto.
   pokedex: [

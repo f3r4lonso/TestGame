@@ -125,7 +125,10 @@ Los radios dependen de la pieza: mueble 22 px, botón 14 px, papel 4 px. Un pape
 
 - Frases cortas, en español y de tú. Los botones dicen lo que hacen: "Entrar al salón", "Guardar en la caja".
 - El jefe es vago y gruñón. Se queja del trabajo, del timbre y de su siesta, nunca de quien juega.
-- Es horrendo de forma absurda: pelos, verruga, baba y lamparones. Nada en él alude a grupos reales de personas.
+- Es feo, cansado y descuidado: párpados a medio caer, ojeras, barba de tres días, narizota, bolsas en los ojos, papada, entradas y un diente de oro. Un viejo golfo que nunca
+  maduró, con melena canosa, patillas, bigote, camisa abierta, cadena y palillo. Es el mecánico: aceite de motor en cara, manos y camisa, polvo, trapo al hombro y
+  llave inglesa. Socarrón, no payaso: ni disfraces ni
+  muecas. Ni mocos, ni babas, ni nada que dé asco. Nada en él alude a grupos reales de personas.
 - Los errores explican qué hacer, aunque los diga el jefe.
 
 ## Dibujos de las máquinas
