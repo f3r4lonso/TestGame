@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { bossArt } from '../../games/portal/assets/boss-art.js';
 import { cabinetArt, cabinetColors } from '../../games/portal/assets/cabinet-art.js';
+import { deskArt } from '../../games/portal/assets/desk-art.js';
+import { desks } from '../../games/portal/desk-lines.js';
 import { games } from '../../games/portal/catalog.js';
 
 const BODIES = ['counter', 'chair'];
@@ -74,10 +76,35 @@ test('el jefe tiene nariz, párpados, sueño y bolsillo vacío en los dos cuerpo
   assert.throws(() => bossArt({ body: 'sofa' }), /sofa/);
 });
 
+test('cada persona de la entrada tiene su dibujo, con las piezas móviles, y el mismo guion', () => {
+  const script = Object.keys(desks.boss).sort();
+  assert.deepEqual(Object.keys(desks).sort(), ['boss', 'dj']);
+  for (const [who, lines] of Object.entries(desks)) {
+    const svg = deskArt(who);
+    for (const part of ['nose', 'lid', 'sleep']) {
+      const tags = tagsWith(svg, `data-part="${part}"`);
+      assert.equal(tags.length, 1, `${who}: ${part}`);
+      assert.doesNotMatch(tags[0], /\stransform=/, `${who}: ${part}`);
+    }
+    assert.doesNotMatch(svg, EMOJI, who);
+    assert.doesNotMatch(svg, /undefined|NaN/, who);
+    assertBalanced(svg, who);
+    assert.deepEqual(Object.keys(lines).sort(), script, who);
+    for (const line of Object.values(lines).flat()) {
+      if (typeof line === 'string') assert.ok(line.length <= 80, `${who}: ${line}`);
+    }
+    assert.match(lines.known('Lola'), /Lola/);
+    assert.match(lines.wrote('Lola', 'aloL'), /«aloL».*«Lola»/);
+    assert.doesNotMatch(lines.wrote('Ana', null), /null/);
+  }
+  assert.throws(() => deskArt('nadie'), /nadie/);
+});
+
 test('los ids no chocan entre juegos ni con los dos jefes, y toda referencia existe', () => {
   const drawings = [
     ...games.map((game) => cabinetArt(game.id)),
     ...BODIES.map((body) => bossArt({ body })),
+    deskArt('dj'),
   ];
   const ids = drawings.flatMap(idsOf);
   assert.equal(new Set(ids).size, ids.length, `ids repetidos: ${ids}`);

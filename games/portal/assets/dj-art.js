@@ -34,35 +34,44 @@ ${line('M396 12h-9M398 26h-9M399 38h-9', INK, 6)}
 <path d="M408 52q-64 130-10 320" fill="none" stroke="${TOMATO}" stroke-width="6" stroke-dasharray="2 14" stroke-linecap="round"/>
 </g>`;
 
-export const djArt = `<svg viewBox="0 0 460 560" aria-hidden="true" focusable="false">
-${bass}
-<path d="M120 236Q60 280 46 420h344q-14-140-80-184z" fill="#8f2114"/>
-<path d="M132 238q-34 60-40 180h40zM300 238q34 60 40 180h-40z" fill="${TOMATO}"/>
-<path d="M108 372c-8-88 12-128 62-142h92c50 14 70 54 62 142z" fill="${SHIRT}"/>
-<path d="M176 226q40 40 80 0v18q-40 34-80 0z" fill="${SKIN_SHADE}"/>
-<g transform="translate(216 304)">
+export const djEmblem = (transform) => `<g transform="${transform}">
 ${octagon(50, 34, 18, `fill="none" stroke="${CREAM}" stroke-width="5"`)}
 ${octagon(40, 25, 13, `fill="none" stroke="${CREAM}" stroke-width="2.5"`)}
 <text y="13" text-anchor="middle" font-family="Bungee, sans-serif" font-size="35" fill="${CREAM}">G</text>
-</g>
-<path d="M126 232q-10-6-4-18l22-6q10 14 6 30zM306 232q10-6 4-18l-22-6q-10 14-6 30z" fill="${MUSTARD}"/>
-<circle cx="138" cy="226" r="6" fill="${INK}"/><circle cx="294" cy="226" r="6" fill="${INK}"/>
+</g>`;
 
-<g class="dj-head">
-<path d="M142 132c-2-66 32-92 74-92s76 26 74 92c-2 72-26 112-74 112s-72-40-74-112z" fill="${SKIN}"/>
+// En la cabina escucha con los ojos cerrados; en la entrada (desk-art.js) los abre y se le aprieta la nariz.
+const closedEyes = line('M162 134q15 12 32 2M238 136q17 10 32-2', INK, 6);
+export const djHead = ({
+  eyes = closedEyes,
+  nose = (path) => path,
+} = {}) => `<path d="M142 132c-2-66 32-92 74-92s76 26 74 92c-2 72-26 112-74 112s-72-40-74-112z" fill="${SKIN}"/>
 <path d="M142 122c2-52 32-82 74-82s72 30 74 82c-10-32-26-50-74-50s-64 18-74 50z" fill="${SKIN_SHADE}"/>
 <path d="M142 142c2 72 26 112 74 112s72-40 74-112c-6 22-14 34-26 40-14-14-34-14-48-6-14-8-34-8-48 6-12-6-20-18-26-40z" fill="${HAIR}"/>
 <path d="M192 199q24-9 48 0-8 13-24 13t-24-13z" fill="#a4483a"/>
 <path d="M174 194q18-22 42-13 24-9 42 13-20-6-42-3-22-3-42 3z" fill="${HAIR}"/>
-<path d="M207 134q-10 30-8 34 17 10 34 0 2-4-8-34z" fill="${SKIN_SHADE}"/>
-${line('M162 134q15 12 32 2M238 136q17 10 32-2', INK, 6)}
+${nose(`<path d="M207 134q-10 30-8 34 17 10 34 0 2-4-8-34z" fill="${SKIN_SHADE}"/>`)}
+${eyes}
 ${line('M158 113q18-13 38-4M236 109q20-9 38 4', HAIR, 10)}
 <path d="M134 134C122 12 310 12 298 134" fill="none" stroke="${INK}" stroke-width="13"/>
 <path d="M134 134C122 12 310 12 298 134" fill="none" stroke="#5a3596" stroke-width="5"/>
 <rect x="112" y="108" width="36" height="66" rx="17" fill="${MUSTARD}"/><rect x="138" y="112" width="13" height="58" rx="6" fill="${INK}"/>
 <rect x="284" y="108" width="36" height="66" rx="17" fill="${MUSTARD}"/><rect x="281" y="112" width="13" height="58" rx="6" fill="${INK}"/>
 <path d="M170 58q-2-34 12-38 2-13 15-10 7-13 19-6 11-8 20 3 13-4 16 9 14 4 10 42-46-20-92 0z" fill="#d8b765"/>
-${line('M190 46l1-22M207 40l1-24M226 40l0-23M243 45l-1-20', '#b08d42', 4)}
+${line('M190 46l1-22M207 40l1-24M226 40l0-23M243 45l-1-20', '#b08d42', 4)}`;
+
+export const djArt = `<svg viewBox="0 0 460 560" aria-hidden="true" focusable="false">
+${bass}
+<path d="M120 236Q60 280 46 420h344q-14-140-80-184z" fill="#8f2114"/>
+<path d="M132 238q-34 60-40 180h40zM300 238q34 60 40 180h-40z" fill="${TOMATO}"/>
+<path d="M108 372c-8-88 12-128 62-142h92c50 14 70 54 62 142z" fill="${SHIRT}"/>
+<path d="M176 226q40 40 80 0v18q-40 34-80 0z" fill="${SKIN_SHADE}"/>
+${djEmblem('translate(216 304)')}
+<path d="M126 232q-10-6-4-18l22-6q10 14 6 30zM306 232q10-6 4-18l-22-6q-10 14-6 30z" fill="${MUSTARD}"/>
+<circle cx="138" cy="226" r="6" fill="${INK}"/><circle cx="294" cy="226" r="6" fill="${INK}"/>
+
+<g class="dj-head">
+${djHead()}
 </g>
 
 <path d="M20 344h420l14 34H6z" fill="#5a3596"/>

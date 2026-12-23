@@ -18,6 +18,17 @@ const SIZES = [
   { width: 1920, height: 1080 },
 ];
 
+// En la entrada atiende alguien al azar: estas pruebas fijan al jefe salvo que pidan a otro.
+const setDesk = (page, who) =>
+  page.addInitScript((desk) => {
+    try {
+      sessionStorage.setItem('sma_portal_desk', desk);
+    } catch {
+      // Hay pruebas sin almacenamiento: ahí atiende cualquiera.
+    }
+  }, who);
+test.beforeEach(({ page }) => setDesk(page, 'boss'));
+
 const cabinet = (page, id) => page.locator(`.cabinet[data-game="${id}"]`);
 const scrollLeft = (page) => page.locator('#hallway').evaluate((hall) => hall.scrollLeft);
 
@@ -809,6 +820,58 @@ async function expectDeskControls(page) {
   await expect(active.and(page.locator('#btn-lost'))).toHaveAccessibleName('Objetos perdidos');
   await expect(page.locator('#controls').getByRole('button')).toHaveCount(2);
 }
+
+for (const [who, label] of [['dj', /^DJ Gengis/]]) {
+  test(`en la entrada también atiende ${who}: hace caso al segundo timbrazo y deja pasar`, async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await setDesk(page, who);
+    await page.goto('/');
+    const art = page.locator('.boss-art');
+    await expect(art).toHaveAttribute('aria-label', label);
+    await expect(page.locator('.boss [data-part="sleep"]')).toBeVisible();
+    const before = await bossSays(page).textContent();
+    const nose = page.getByRole('button', { name: 'Apretarle la nariz' });
+    await nose.click();
+    await expect(bossSays(page)).not.toHaveText(before);
+    const drawn = await page.locator('.boss [data-part="nose"]').boundingBox();
+    const target = await nose.boundingBox();
+    const centre = (box) => [box.x + box.width / 2, box.y + box.height / 2];
+    centre(drawn).forEach((at, axis) =>
+      expect(Math.abs(at - centre(target)[axis])).toBeLessThan(12),
+    );
+    await bell(page).click();
+    await expect(nameField(page)).toBeHidden();
+    await bell(page).click();
+    await expect(page.locator('.boss [data-part="sleep"]')).toBeHidden();
+    await giveName(page).click();
+    await expect(bossSays(page)).toContainText('Escribe');
+    await nameField(page).fill('Lola');
+    await page.keyboard.press('Enter');
+    await expect(bossSays(page)).toContainText('«aloL»');
+    await expect(bossSays(page)).toContainText('«Lola»');
+    await passButton(page).click();
+    await expect(page.locator('#entrance')).toBeHidden();
+    expect(errors).toEqual([]);
+  });
+}
+
+test('el sorteo de la entrada alcanza a los dos', async ({ browser }) => {
+  for (const [value, who] of [
+    [0, 'boss'],
+    [0.49, 'boss'],
+    [0.5, 'dj'],
+    [0.99, 'dj'],
+  ]) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.addInitScript((fixed) => (Math.random = () => fixed), value);
+    await page.goto('/');
+    await expect(page.locator('.boss')).toHaveAttribute('data-desk', who);
+    await context.close();
+  }
+});
 
 test('primera visita', async ({ page }) => {
   const errors = collectErrors(page);

@@ -1,27 +1,12 @@
-// Entrada: el jefe duerme tras el mostrador, apunta el nombre y deja pasar.
-import { bossArt } from './assets/boss-art.js';
-import { cleanName, clipName, getName, setName, splitCharacters } from './storage.js';
+// Entrada: atiende al azar el jefe o DJ Gengis. Apunta el nombre y deja pasar.
+import { deskArt } from './assets/desk-art.js';
+import { desks } from './desk-lines.js';
+import { cleanName, clipName, getName, getSession, setName, splitCharacters } from './storage.js';
 
 const BLANK_NAME = 'Anonimo'; // lo escribe games/scores.js al guardar un récord sin nombre
+const DESK_KEY = 'sma_portal_desk'; // con `boss` o `dj` fija quién atiende: para pruebas y capturas
 const SQUEEZE_MS = 160;
 const REANNOUNCE_MS = 150; // el texto queda vacío este rato para que se vuelva a anunciar
-
-const LINES = {
-  asleep: 'Está dormido. Toca el timbre.',
-  firstRing: 'Mmm… cinco minutitos más.',
-  ask: '¿Qué? Está cerrado. Bueno, no. ¿Nombre?',
-  empty: 'Sin nombre no hay ficha. Escribe uno, que las reglas no las hago yo.',
-  edit: 'Otra vez despierto. Cambia el nombre o pasa, pero sin ruido.',
-  ringAsking: ['Ya te oí.', 'Se gasta el timbre, ¿eh?', 'Escribe tu nombre y déjame dormir.'],
-  ringDone: ['Que ya puedes pasar.', 'Otro timbrazo y me jubilo.'],
-  noseAsleep: ['Mmm… eso no es el timbre.', 'Zzz… la nariz no… zzz.'],
-  noseAwake: [
-    'Cuidado, que es de la buena.',
-    'Esa nariz no es un botón. Bueno, un poco.',
-    'Cobro extra por eso.',
-    'Ay.',
-  ],
-};
 
 const BELL = `<svg viewBox="0 0 104 74" aria-hidden="true">
 <path d="M47 4h10v16H47z" fill="#201744"/><path d="M12 60a40 42 0 0 1 80 0z" fill="#f7c23c"/>
@@ -31,14 +16,23 @@ const BELL = `<svg viewBox="0 0 104 74" aria-hidden="true">
 
 const turn = (lines, count) => lines[(count - 1) % lines.length];
 
+function whoIsOnDuty() {
+  const all = Object.keys(desks);
+  const fixed = getSession(DESK_KEY);
+  return all.includes(fixed) ? fixed : all[Math.floor(Math.random() * all.length)];
+}
+
 // `onEnter()` se llama al pasar al salón, con el nombre ya guardado.
 export function createEntrance(root, { onEnter, sound }) {
+  // Se sortea al cargar la página: durante la visita atiende siempre el mismo.
+  const who = whoIsOnDuty();
+  const lines = desks[who];
   // Plantilla fija: el nombre solo entra con textContent o value.
   root.innerHTML = `
     <div class="scene">
       <h1 class="door-sign">Sorry, <span>my AI did it</span></h1>
-      <div class="boss">
-        <div class="boss-art" role="img">${bossArt({ body: 'counter' })}</div>
+      <div class="boss" data-desk="${who}">
+        <div class="boss-art" role="img">${deskArt(who)}</div>
         <button class="boss-nose" type="button" aria-label="Apretarle la nariz"></button>
       </div>
       <button class="bell" type="button" aria-label="Tocar el timbre">${BELL}</button>
@@ -71,7 +65,7 @@ export function createEntrance(root, { onEnter, sound }) {
   let sayTimer = 0;
   let squeezeTimer = 0;
 
-  // La voz del jefe es la única región viva: ni el campo ni el botón la repiten.
+  // La voz de quien atiende es la única región viva: ni el campo ni el botón la repiten.
   function say(line) {
     clearTimeout(sayTimer);
     if (says.textContent !== line) {
@@ -88,10 +82,7 @@ export function createEntrance(root, { onEnter, sound }) {
   function setAwake(on) {
     awake = on;
     boss.classList.toggle('awake', on);
-    art.setAttribute(
-      'aria-label',
-      on ? 'El jefe, medio despierto tras el mostrador' : 'El jefe, dormido tras el mostrador',
-    );
+    art.setAttribute('aria-label', on ? lines.here : lines.away);
   }
 
   function knownName() {
@@ -103,17 +94,17 @@ export function createEntrance(root, { onEnter, sound }) {
     sound.play('bell');
     rings++;
     if (awake) {
-      say(turn(pass.hidden ? LINES.ringAsking : LINES.ringDone, rings));
+      say(turn(pass.hidden ? lines.ringAsking : lines.ringDone, rings));
       return;
     }
-    sound.play('grumble');
+    sound.play(lines.grunt);
     if (rings === 1) {
-      say(LINES.firstRing);
+      say(lines.firstRing);
       return;
     }
     rings = 0;
     setAwake(true);
-    say(LINES.ask);
+    say(lines.ask);
     form.hidden = false;
     input.focus({ preventScroll: true });
   });
@@ -124,7 +115,7 @@ export function createEntrance(root, { onEnter, sound }) {
     clearTimeout(squeezeTimer);
     squeezeTimer = setTimeout(() => boss.classList.remove('squeezed'), SQUEEZE_MS);
     pokes++;
-    say(turn(awake ? LINES.noseAwake : LINES.noseAsleep, pokes));
+    say(turn(awake ? lines.noseHere : lines.noseAway, pokes));
   });
 
   // Sin `maxlength`, que cuenta unidades UTF-16 y parte los emojis compuestos: se corta por letras.
@@ -146,18 +137,14 @@ export function createEntrance(root, { onEnter, sound }) {
     const name = cleanName(input.value);
     if (!name) {
       input.setAttribute('aria-invalid', 'true');
-      say(LINES.empty);
-      sound.play('grumble');
+      say(lines.empty);
+      sound.play(lines.grunt);
       input.focus();
       return;
     }
     given = setName(name);
     const wrong = splitCharacters(name).reverse().join('');
-    say(
-      wrong === name
-        ? `Apunté «${name}». Del revés sale igual. Qué ahorro. Hala, pasa.`
-        : `Apunté «${wrong}». ¿Era «${name}»? Uf, corregir. Hala, pasa.`,
-    );
+    say(lines.wrote(name, wrong === name ? null : wrong));
     form.hidden = true;
     pass.hidden = false;
     pass.focus({ preventScroll: true });
@@ -176,7 +163,7 @@ export function createEntrance(root, { onEnter, sound }) {
   });
 
   return {
-    // El jefe del mostrador dice otra frase por su voz de siempre (la única región viva del mostrador).
+    // Quien atiende dice otra frase por su voz de siempre (la única región viva del mostrador).
     speak: say,
     // `editing`: se viene del pasillo, para cambiar el nombre o volver a entrar.
     show({ editing = false } = {}) {
@@ -190,8 +177,8 @@ export function createEntrance(root, { onEnter, sound }) {
       root.classList.remove('open');
       root.inert = false;
       root.hidden = false;
-      if (editing) say(name ? LINES.edit : LINES.ask);
-      else say(name ? `Ah, ${name}. Pasa, que se me enfría la siesta.` : LINES.asleep);
+      if (editing) say(name ? lines.edit : lines.ask);
+      else say(name ? lines.known(name) : lines.asleep);
       if (editing) input.focus({ preventScroll: true });
       else if (name) pass.focus({ preventScroll: true });
     },
