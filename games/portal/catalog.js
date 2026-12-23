@@ -62,9 +62,9 @@ export const games = [
   {
     id: 'laberinto-arrakis',
     title: 'Laberinto de Arrakis',
-    desc: 'Desliza las losetas, completa tus cartas y atrae al gusano para cortar el paso a tus rivales.',
+    desc: 'Desliza las losetas, completa tus cartas y dirige al gusano. Juega contra bots o comparte el dispositivo.',
     category: 'mesa',
-    players: '2-4',
+    players: '1-4',
     accent: '#d7ad72',
     featured: false,
     external: false,

@@ -16,11 +16,16 @@
       <form id="setup">
         <p>Completa tus cartas y vuelve a tu base antes que los demás.</p>
         <p>Cada loseta que entra atrae al gusano. Si te alcanza, vuelves a la base y pierdes una de tus tres vidas.</p>
-        <label for="player-count">Jugadores en este dispositivo</label>
+        <label for="game-mode">Modo de juego</label>
+        <select id="game-mode" name="mode">
+          <option value="solo">Jugar contra bots</option>
+          <option value="local">Jugar con amigos en este dispositivo</option>
+        </select>
+        <label id="count-label" for="player-count">Rivales</label>
         <select id="player-count" name="players">
-          <option value="2">2 jugadores</option>
-          <option value="3">3 jugadores</option>
-          <option value="4">4 jugadores</option>
+          <option value="2">1 bot</option>
+          <option value="3">2 bots</option>
+          <option value="4">3 bots</option>
         </select>
         <button type="submit">Empezar partida</button>
       </form>
@@ -29,27 +34,36 @@
         <section class="mission" aria-labelledby="turn">
           <h2 id="turn" tabindex="-1"></h2>
           <ul id="players" class="players" aria-label="Jugadores y vidas"></ul>
-          <p id="event" class="event" role="status"></p>
           <button id="reveal" type="button">Ver mi carta</button>
-          <p id="objective" class="objective" hidden></p>
+          <div id="objective" class="card-deck" hidden></div>
+          <p id="bot-move" class="bot-move" role="status"></p>
           <p id="instruction"></p>
           <div id="insertion" class="insertion" hidden>
             <div class="spare">
               <div id="spare-tile" class="tile"></div>
               <div>
                 <p id="spare-label"></p>
-                <button id="rotate" type="button">Girar loseta</button>
+                <div class="tile-actions">
+                  <button id="rotate" type="button">Girar loseta</button>
+                  <button id="confirm" type="button" disabled>Confirmar inserción</button>
+                </div>
               </div>
             </div>
-            <p id="forecast" class="forecast" role="status"></p>
-            <button id="confirm" type="button" disabled>Confirmar inserción</button>
           </div>
           <button id="stay" type="button" hidden>Quedarse aquí</button>
           <button id="restart" type="button" hidden>Nueva partida</button>
         </section>
 
         <section class="map" aria-label="Tablero de Arrakis">
-          <p class="legend"><span>◆ Objetivo</span><span>⌂ Base</span><span>≈ Gusano</span></p>
+          <div class="worm-panel">
+            <img src="./worm.svg" width="32" height="32" alt="" />
+            <div>
+              <strong id="worm-position"></strong>
+              <p id="forecast" class="forecast" role="status" hidden></p>
+              <p id="event" class="event" role="status"></p>
+            </div>
+          </div>
+          <p class="legend"><span>◆ Objetivo de una carta</span><span>⌂ Base</span></p>
           <div id="board" class="board"></div>
         </section>
       </div>

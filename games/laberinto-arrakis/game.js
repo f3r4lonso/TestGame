@@ -1,15 +1,21 @@
 import {
   createGame, insertTile, movePlayer, previewInsertion, reachableCells, rotateSpare,
 } from './engine.js';
+import { chooseBotTurn } from './bot.js';
 
 const byId = (id) => document.getElementById(id);
 const setup = byId('setup');
+const mode = byId('game-mode');
+const playerCount = byId('player-count');
 const board = byId('board');
 const reveal = byId('reveal');
 const confirm = byId('confirm');
+const forecast = byId('forecast');
 const stay = byId('stay');
 const restart = byId('restart');
 const WORM_STEP_MS = 100;
+const BOT_PAUSE_MS = 450;
+const WORM_ICON = './worm.svg';
 const neighborOffsets = [-7, 1, 7, -1];
 const edges = [
   { side: 'top', icon: '↓', direction: 'arriba', label: 'Desde arriba, columna', slot: (line) => [1, line + 2] },
@@ -23,6 +29,13 @@ let privateTurn = true;
 let selected = null;
 let goalNumbers;
 let resolving = null;
+let solo = true;
+let match = 0;
+let lastBotMove = '';
+
+const isBot = () => solo && game.active !== 0;
+const canPlay = () => !resolving && !privateTurn && !isBot();
+const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
 const arrows = edges.flatMap(({ side, icon, label, slot }) =>
   [1, 3, 5].map((line) => {
@@ -103,13 +116,21 @@ function renderBoard(preview, objective) {
   const journey = preview ?? (resolving || game.phase === 'move' ? game.lastWorm : null);
   const route = journey ? wormRoute(preview ? preview.worm : journey.origin, journey.path) : new Map();
   const { worm } = tiles;
-  const canMove = !resolving && !privateTurn && game.phase === 'move';
+  const canMove = canPlay() && game.phase === 'move';
   const destinations = new Set(canMove ? reachableCells(game) : []);
-  const canInsert = !privateTurn && game.phase === 'insert';
+  const canInsert = canPlay() && game.phase === 'insert';
   for (const { side, line, button } of arrows) {
-    const allowed = canInsert && Boolean(previewInsertion(game, side, line));
+    const option = canInsert ? previewInsertion(game, side, line) : null;
     button.hidden = !canInsert;
-    button.disabled = !allowed;
+    button.disabled = !option;
+    let warning = '';
+    let hint = '';
+    if (option?.path.length) {
+      warning = option.captured === null ? 'route' : 'capture';
+      hint = wormMessage(option.path, option.captured, true);
+    }
+    button.dataset.worm = warning;
+    button.setAttribute('aria-description', hint);
     button.setAttribute('aria-pressed', String(selected?.side === side && selected.line === line));
   }
   board.querySelectorAll('.board-tile').forEach((tile) => tile.remove());
@@ -119,6 +140,7 @@ function renderBoard(preview, objective) {
     element.className = 'board-tile tile';
     element.style.gridArea = `${Math.floor(cell / 7) + 2} / ${cell % 7 + 2}`;
     element.classList.toggle('movable', movable);
+    element.classList.toggle('worm-here', worm === cell);
     element.classList.toggle('destination', preview?.path.at(-1) === cell);
     const name = cellName(tile, cell, tiles);
     element.title = name;
@@ -150,10 +172,11 @@ function renderBoard(preview, objective) {
       if (player.cell === cell) pieces.append(playerPiece(index));
     });
     if (worm === cell) {
-      const piece = document.createElement('span');
-      piece.className = 'worm';
-      piece.textContent = '≈';
-      pieces.append(piece);
+      const marker = document.createElement('img');
+      marker.className = 'worm-marker';
+      marker.src = WORM_ICON;
+      marker.alt = '';
+      element.append(marker);
     }
     element.append(pieces);
     board.append(element);
@@ -167,7 +190,8 @@ function renderPlayers() {
   players.forEach((player, index) => {
     const row = document.createElement('li');
     const lives = player.lives ? `${player.lives} ${player.lives === 1 ? 'vida' : 'vidas'}` : 'sin vidas';
-    row.append(playerPiece(index), `${player.name}: ${lives} · ${player.completed}/${player.cards.length}`);
+    const role = solo ? (index === 0 ? ' (tú)' : ' (Bot)') : '';
+    row.append(playerPiece(index), `${player.name}${role}: ${lives} · ${player.completed}/${player.cards.length}`);
     roster.append(row);
   });
 }
@@ -175,52 +199,105 @@ function renderPlayers() {
 function wormMessage(path, captured, preview) {
   if (captured !== null) {
     const { name, lives } = game.players[captured];
-    if (preview) return `El gusano alcanzaría a ${name}${captured === game.active ? ' (tu ficha)' : ''}.`;
+    if (preview) {
+      const own = captured === game.active && !isBot();
+      return `El gusano alcanzaría a ${name}${own ? ' (tu ficha)' : ''}.`;
+    }
     return lives ? `El gusano atrapó a ${name}: vuelve a su base.` : `El gusano atrapó a ${name}: pierde su última vida.`;
   }
-  if (!path.length) return 'El gusano se queda quieto.';
+  if (!path.length) return 'El gusano no tiene cómo acercarse con este deslizamiento.';
   if (!preview) return 'El gusano pasó sin capturar a nadie.';
   const distance = path.length === 1 ? 'una casilla' : `${path.length} casillas`;
   return `El gusano avanzaría ${distance} sin capturar a nadie.`;
 }
 
+function renderCard(player, objective, note) {
+  const deck = byId('objective');
+  deck.replaceChildren();
+  deck.hidden = !player;
+  if (!player) return;
+
+  const card = document.createElement('div');
+  card.className = 'mission-card';
+  const label = document.createElement('span');
+  label.className = 'card-kicker';
+  label.textContent = objective ? 'Carta activa' : 'Misión completa';
+  const title = document.createElement('strong');
+  title.className = 'card-title';
+  title.textContent = objective ?? 'Vuelve a tu base';
+  const target = document.createElement('span');
+  target.className = 'card-target';
+  target.textContent = objective ? `◆ ${goalNumbers.get(objective)}` : `⌂ ${game.players.indexOf(player) + 1}`;
+  card.append(label, title, target);
+  if (note) {
+    const location = document.createElement('span');
+    location.className = 'card-kicker';
+    location.textContent = note;
+    card.append(location);
+  }
+  deck.append(card);
+
+  const pending = player.cards.length - player.completed - 1;
+  if (pending > 0) {
+    const back = document.createElement('div');
+    back.className = 'card-back';
+    const count = document.createElement('strong');
+    count.textContent = pending;
+    back.append(count, pending === 1 ? 'carta pendiente' : 'cartas pendientes');
+    deck.append(back);
+  }
+}
+
 function render() {
   const player = game.players[game.active];
   const finished = game.phase === 'finished';
-  const showHand = !resolving && !privateTurn && !finished;
-  const objective = showHand ? player.cards[player.completed] : null;
-  const canInsert = showHand && game.phase === 'insert';
-  const preview = selected && canInsert ? previewInsertion(game, selected.side, selected.line) : null;
+  const cardOwner = solo ? game.players[0] : player;
+  const showHand = !finished && cardOwner.lives > 0 && (solo || (!resolving && !privateTurn));
+  const objective = showHand ? cardOwner.cards[cardOwner.completed] : null;
+  const canInsert = canPlay() && game.phase === 'insert';
+  const preview = selected && game.phase === 'insert'
+    ? previewInsertion(game, selected.side, selected.line) : null;
 
   if (resolving) byId('turn').textContent = 'El gusano se mueve';
-  else if (!finished) byId('turn').textContent = `Turno de ${player.name}`;
+  else if (!finished) {
+    byId('turn').textContent = solo && !isBot() ? `Tu turno: ${player.name}` : `Turno de ${player.name}`;
+  }
   else {
     const { winner } = game.result;
     byId('turn').textContent = winner === null ? 'Nadie queda en pie' : `Gana ${game.players[winner].name}`;
   }
-  byId('objective').hidden = !showHand;
-  byId('objective').textContent = !showHand
-    ? ''
-    : objective ? `Tu carta: ◆${goalNumbers.get(objective)} ${objective}` : 'Misión completa. Vuelve a tu base ⌂.';
-  reveal.hidden = Boolean(resolving) || showHand || finished;
-  stay.hidden = !showHand || game.phase !== 'move';
-  restart.hidden = Boolean(resolving) || !finished;
+  const outsideBoard = objective && (preview?.spare ?? game.spare).goal === objective;
+  const cardNote = outsideBoard
+    ? (preview ? 'Saldrá con esta inserción' : 'Está en la loseta sobrante')
+    : '';
+  renderCard(showHand ? cardOwner : null, objective, cardNote);
+  reveal.hidden = solo || Boolean(resolving) || showHand || finished;
+  stay.hidden = !canPlay() || game.phase !== 'move';
+  restart.hidden = Boolean(resolving) || (!finished && !(solo && cardOwner.lives === 0));
   byId('insertion').hidden = !canInsert;
-  byId('instruction').textContent = finished || resolving
-    ? ''
-    : privateTurn
-      ? 'Pasa el dispositivo a quien le toca y revela su carta.'
-      : canInsert
-        ? 'Elige una flecha para ver el deslizamiento y el recorrido del gusano.'
-        : 'Elige una casilla conectada por pasillos o quédate aquí.';
+  let instruction = '';
+  if (!finished && !resolving) {
+    if (isBot()) instruction = `${player.name} está jugando su turno.`;
+    else if (privateTurn) instruction = 'Pasa el dispositivo a quien le toca y revela su carta.';
+    else if (canInsert) instruction = 'Elige una flecha. Un punto naranja indica movimiento del gusano; «!» indica captura.';
+    else instruction = 'Elige una casilla resaltada o quédate aquí.';
+  }
+  byId('instruction').textContent = instruction;
+  const worm = preview?.worm ?? resolving?.worm ?? game.worm;
+  const wormPosition = `Gusano de arena · fila ${Math.floor(worm / 7) + 1}, columna ${worm % 7 + 1}`;
+  byId('worm-position').textContent = wormPosition;
   byId('event').textContent = resolving
     ? 'El gusano sigue el ruido…'
-    : game.lastWorm ? wormMessage(game.lastWorm.path, game.lastWorm.captured, false) : '';
-  byId('forecast').textContent = preview ? wormMessage(preview.path, preview.captured, true) : '';
+    : preview ? ''
+      : game.lastWorm ? wormMessage(game.lastWorm.path, game.lastWorm.captured, false)
+        : 'Al insertar una loseta avanzará hasta tres casillas.';
+  byId('bot-move').textContent = lastBotMove;
+  forecast.hidden = !preview;
+  forecast.textContent = preview ? wormMessage(preview.path, preview.captured, true) : '';
   confirm.disabled = !preview;
   if (canInsert) {
     const spare = byId('spare-tile');
-    paintTile(spare, game.spare, objective);
+    paintTile(spare, game.spare, preview ? null : objective);
     spare.setAttribute('aria-hidden', 'true');
     const goal = game.spare.goal;
     byId('spare-label').textContent = goal ? `Loseta de entrada: ◆${goalNumbers.get(goal)} ${goal}` : 'Loseta de entrada';
@@ -231,22 +308,66 @@ function render() {
 
 function finishMove(cell) {
   game = movePlayer(game, cell);
-  privateTurn = true;
-  render();
-  (game.phase === 'finished' ? restart : reveal).focus();
+  beginTurn();
 }
+
+function beginTurn() {
+  privateTurn = !solo;
+  render();
+  if (game.phase === 'finished') restart.focus();
+  else if (isBot()) void playBotTurn(match);
+  else (privateTurn ? reveal : byId('turn')).focus({ preventScroll: true });
+}
+
+async function playBotTurn(currentMatch) {
+  await wait(BOT_PAUSE_MS);
+  if (currentMatch !== match) return;
+  const player = game.players[game.active];
+  const { side, line, rotations, cell } = chooseBotTurn(game);
+  for (let count = 0; count < rotations; count++) game = rotateSpare(game);
+  selected = { side, line };
+  render();
+  await wait(BOT_PAUSE_MS);
+  if (currentMatch !== match || !await resolveInsertion(currentMatch)) return;
+  if (game.phase === 'move') {
+    render();
+    await wait(BOT_PAUSE_MS);
+    if (currentMatch !== match) return;
+    lastBotMove = cell === game.players[game.active].cell
+      ? `${player.name} deslizó el tablero y se quedó en su casilla.`
+      : `${player.name} deslizó el tablero y movió su ficha.`;
+    finishMove(cell);
+  } else {
+    lastBotMove = `${player.name} perdió su turno por el gusano.`;
+    beginTurn();
+  }
+}
+
+function syncModeOptions() {
+  const local = mode.value === 'local';
+  byId('count-label').textContent = local ? 'Jugadores en este dispositivo' : 'Rivales';
+  for (const option of playerCount.options) {
+    const count = Number(option.value) - 1;
+    option.textContent = local ? `${option.value} jugadores` : count === 1 ? '1 bot' : `${count} bots`;
+  }
+}
+
+mode.addEventListener('change', syncModeOptions);
+syncModeOptions();
 
 setup.addEventListener('submit', (event) => {
   event.preventDefault();
-  game = createGame(Number(byId('player-count').value));
+  match++;
+  solo = mode.value === 'solo';
+  game = createGame(Number(playerCount.value));
   const goals = [...game.board, game.spare].map((tile) => tile.goal).filter(Boolean);
   goalNumbers = new Map(goals.sort().map((goal, index) => [goal, index + 1]));
-  privateTurn = true;
   selected = null;
+  resolving = null;
+  lastBotMove = '';
   setup.hidden = true;
   byId('game').hidden = false;
-  render();
-  reveal.focus();
+  beginTurn();
 });
 
 reveal.addEventListener('click', () => {
@@ -260,29 +381,35 @@ byId('rotate').addEventListener('click', () => {
   render();
 });
 
-confirm.addEventListener('click', async () => {
-  if (!selected) return;
+async function resolveInsertion(currentMatch) {
   const preview = previewInsertion(game, selected.side, selected.line);
-  if (!preview) return;
+  if (!preview) return false;
   game = insertTile(game, selected.side, selected.line);
   selected = null;
-  privateTurn = game.phase !== 'move';
+  privateTurn = !solo && game.phase !== 'move';
   const steps = game.lastWorm.path.length;
   if (steps && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     resolving = preview;
     render();
-    await new Promise((resolve) => window.setTimeout(resolve, steps * WORM_STEP_MS));
+    await wait(steps * WORM_STEP_MS);
+    if (currentMatch !== match) return false;
     resolving = null;
   }
-  render();
-  if (game.phase === 'finished') restart.focus();
-  else if (privateTurn) reveal.focus();
-  else stay.focus();
+  return true;
+}
+
+confirm.addEventListener('click', async () => {
+  if (!selected || !canPlay() || !await resolveInsertion(match)) return;
+  if (game.phase === 'move') {
+    render();
+    stay.focus();
+  } else beginTurn();
 });
 
 stay.addEventListener('click', () => finishMove(game.players[game.active].cell));
 restart.addEventListener('click', () => {
+  match++;
   byId('game').hidden = true;
   setup.hidden = false;
-  byId('player-count').focus();
+  mode.focus();
 });

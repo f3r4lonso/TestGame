@@ -29,6 +29,8 @@ h2 { margin: 0 0 0.5rem; }
 p { margin: 0.5rem 0; }
 #setup p { max-width: 46ch; }
 #setup label { display: block; margin: 1rem 0 0.4rem; }
+#setup select { max-width: 100%; }
+#setup button { margin-top: 0.7rem; }
 
 button, select {
   font: inherit;
@@ -62,19 +64,64 @@ button:focus-visible, select:focus-visible {
 
 .players li { margin: 0.22rem 0; }
 .players span { margin-right: 0.35em; }
-.event { color: var(--danger); }
-.event:empty { display: none; }
-.forecast { min-height: 1.5em; }
-.objective {
-  padding: 0.5rem 0.7rem;
-  border-inline-start: 4px solid var(--sand);
+.event, .forecast { margin: 0; }
+.event:empty, .bot-move:empty { display: none; }
+.bot-move { font-size: 0.9rem; }
+.card-deck {
+  display: flex;
+  align-items: stretch;
+  gap: 0.65rem;
+  margin: 0.7rem 0;
+}
+.mission-card {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--sand);
+  border-radius: 0.45rem;
   background: var(--rock);
 }
+.card-kicker { color: var(--sand); font-size: 0.85rem; }
+.card-title { font-size: 1.1rem; line-height: 1.2; }
+.card-target {
+  justify-self: start;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.2rem;
+  color: var(--background);
+  background: var(--text);
+  font-weight: 700;
+}
+.card-back {
+  display: grid;
+  place-content: center;
+  flex: 0 0 4.7rem;
+  border: 1px dashed var(--sand);
+  border-radius: 0.45rem;
+  text-align: center;
+  color: var(--sand);
+  font-size: 0.8rem;
+}
+.card-back strong { font-size: 1.1rem; }
 
 .spare { display: flex; align-items: center; gap: 0.7rem; }
 .spare .tile { inline-size: 3rem; block-size: 3rem; flex: none; }
 .spare p { margin-top: 0; }
+.tile-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .legend { display: flex; gap: 0.7rem; flex-wrap: wrap; margin-top: 0; }
+.worm-panel {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.45rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--danger);
+  border-radius: 0.4rem;
+}
+.worm-panel img { flex: none; }
+.worm-panel strong { color: var(--danger); }
 
 .board {
   display: grid;
@@ -102,6 +149,13 @@ button:focus-visible, select:focus-visible {
 .tile.fixed { background: #593c2a; }
 .tile.movable { box-shadow: inset 0 0 0 3px var(--movement); }
 .tile.destination { box-shadow: inset 0 0 0 3px var(--danger); }
+.tile.worm-here::after {
+  position: absolute;
+  inset: 0;
+  border: 2px dashed var(--danger);
+  content: '';
+  pointer-events: none;
+}
 .tile:focus-visible { z-index: 2; }
 
 .passage, .worm-route {
@@ -117,7 +171,7 @@ button:focus-visible, select:focus-visible {
 .passage.left { left: 0; }
 .movable .passage { background: var(--movement); }
 
-.worm-route { background: var(--danger); inset: 43%; }
+.worm-route { background: var(--danger); inset: 38%; }
 .worm-route.top { top: 0; }
 .worm-route.right { right: 0; }
 .worm-route.bottom { bottom: 0; }
@@ -147,7 +201,14 @@ button:focus-visible, select:focus-visible {
   padding: 1px;
   background: var(--rock);
 }
-.goal.active-goal { color: #20150d; background: var(--text); }
+.goal.active-goal {
+  z-index: 1;
+  padding: 0.17em 0.23em;
+  color: #20150d;
+  background: var(--text);
+  outline: 1px solid var(--background);
+  font-weight: 800;
+}
 .pieces {
   inset: 30% 0 0;
   display: flex;
@@ -157,7 +218,7 @@ button:focus-visible, select:focus-visible {
   flex-wrap: wrap;
 }
 
-.piece, .worm {
+.piece {
   display: inline-grid;
   place-items: center;
   border-radius: 50%;
@@ -172,7 +233,15 @@ button:focus-visible, select:focus-visible {
 .piece[data-player='1'] { --piece: #f9d377; }
 .piece[data-player='2'] { --piece: #c8ec9e; }
 .piece[data-player='3'] { --piece: #fbb8d1; }
-.worm { border-radius: 0.2em; }
+.worm-marker {
+  position: absolute;
+  inset: 15% auto auto 15%;
+  width: 70%;
+  height: 70%;
+  filter: drop-shadow(0 0 2px var(--background));
+  pointer-events: none;
+}
+.worm-here .pieces:not(:empty) { inset: auto 0 4%; z-index: 1; }
 
 .arrow {
   align-self: stretch;
@@ -185,6 +254,18 @@ button:focus-visible, select:focus-visible {
   background: var(--danger);
   color: #20150d;
 }
+.arrow[data-worm='route']::after,
+.arrow[data-worm='capture']::after {
+  position: absolute;
+  top: 0;
+  right: 0.1em;
+  color: var(--danger);
+  font-size: 0.72em;
+  line-height: 1;
+}
+.arrow[data-worm='route']::after { content: '•'; }
+.arrow[data-worm='capture']::after { content: '!'; font-weight: 900; }
+.arrow[aria-pressed='true']::after { color: #20150d; }
 
 @media (max-width: 42rem) {
   .game {

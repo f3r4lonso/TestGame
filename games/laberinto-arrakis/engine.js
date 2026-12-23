@@ -150,12 +150,27 @@ function search(board, start, target) {
   return parents;
 }
 
+export function gridDistance(a, b) {
+  return Math.abs(Math.floor(a / SIZE) - Math.floor(b / SIZE)) + Math.abs(a % SIZE - b % SIZE);
+}
+
 function wormPath(board, origin, target) {
   const parents = search(board, origin, target);
-  if (!parents.has(target)) return [];
+  let destination = target;
+  if (!parents.has(target)) {
+    destination = origin;
+    let bestDistance = gridDistance(origin, target);
+    for (const cell of parents.keys()) {
+      const distance = gridDistance(cell, target);
+      if (distance < bestDistance) {
+        destination = cell;
+        bestDistance = distance;
+      }
+    }
+  }
 
   const path = [];
-  for (let cell = target; cell !== origin; cell = parents.get(cell)) path.push(cell);
+  for (let cell = destination; cell !== origin; cell = parents.get(cell)) path.push(cell);
   return path.reverse().slice(0, WORM_RANGE);
 }
 

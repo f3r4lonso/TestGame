@@ -53,10 +53,12 @@ test('anticipa una captura sin mutar el turno y devuelve al rival a base', () =>
   assert.equal(next.worm, 10);
 });
 
-test('el gusano se queda quieto si se corta la ruta y nunca avanza más de tres casillas', () => {
+test('el gusano se acerca por los pasillos aunque no pueda alcanzar la loseta de entrada', () => {
   const game = openBoard();
   assert.deepEqual(previewInsertion(game, 'top', 1).path, [17, 10, 3]);
   game.spare.exits = 0;
+  assert.deepEqual(previewInsertion(game, 'top', 1).path, [17, 10, 3]);
+  game.board[24].exits = 0;
   assert.deepEqual(previewInsertion(game, 'top', 1).path, []);
 });
 

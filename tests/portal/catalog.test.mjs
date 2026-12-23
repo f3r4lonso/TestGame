@@ -45,8 +45,8 @@ test('Mundial 2026 aparece en Arcade por fútbol y avisa del modo móvil', () =>
   assert.match(game.desc, /móvil.*horizontal.*solo contra el bot/i);
 });
 
-test('Laberinto de Arrakis es local, está en Mesa antes de Go y admite de dos a cuatro jugadores', () => {
-  const found = searchGames({ filter: 'mesa', query: 'ARRÁKIS 2-4 jugadores' });
+test('Laberinto de Arrakis es local, está en Mesa antes de Go y se puede jugar en solitario', () => {
+  const found = searchGames({ filter: 'mesa', query: 'ARRÁKIS 1-4 jugadores' });
   assert.deepEqual(ids(found), ['laberinto-arrakis']);
   const [game] = found;
   assert.equal(game.title, 'Laberinto de Arrakis');
@@ -116,7 +116,7 @@ test('busca en título, descripción, categoría y jugadores', () => {
   assert.deepEqual(ids(searchGames({ query: 'conecta 4' })), ['connect4']);
   assert.deepEqual(ids(searchGames({ query: 'bombas' })), ['fruitninja']);
   assert.ok(ids(searchGames({ query: 'mesa' })).includes('go'));
-  assert.deepEqual(ids(searchGames({ query: '1-4 jugadores' })), ['mago', 'element-td']);
+  assert.deepEqual(ids(searchGames({ query: '1-4 jugadores' })), ['mago', 'element-td', 'laberinto-arrakis']);
 });
 
 test('filtra por categoría y combina filtro con búsqueda', () => {

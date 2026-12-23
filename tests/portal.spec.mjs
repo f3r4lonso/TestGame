@@ -87,7 +87,7 @@ test('el pasillo muestra las 20 máquinas en orden, sin Truco ni Solitario', asy
   expect(arrakisIndex).toBeGreaterThan(-1);
   expect(order[arrakisIndex + 1]).toBe('go');
   await expect(cabinet(page, 'laberinto-arrakis')).toHaveAccessibleName(
-    /^Jugar a Laberinto de Arrakis\. Mesa\. 2-4 jugadores\./,
+    /^Jugar a Laberinto de Arrakis\. Mesa\. 1-4 jugadores\./,
   );
   await expect(page.getByRole('button', { name: /^Jugar a Ajedrez/ })).toHaveCount(1);
   expect(errors).toEqual([]);
@@ -1258,8 +1258,8 @@ test('el plano lista los 22 juegos y permite buscar y filtrar', async ({ page })
     ['AJEDREZ ', 1],
     ['logica', 1],
     ['lógica', 1],
-    ['2 jugadores', 9], // incluye los juegos de 1-2 y 2-4
-    ['2-4 jugadores', 1],
+    ['2 jugadores', 8], // incluye los juegos de 1-2
+    ['1-4 jugadores', 3],
     ['laberinto', 3],
     ['estrategia', 3],
   ];
@@ -1290,7 +1290,7 @@ test('el plano lista los 22 juegos y permite buscar y filtrar', async ({ page })
   await planSearch(page).fill('ARRÁKIS laberinto');
   await expect(planRows(page)).toHaveCount(1);
   await expect(planRows(page)).toHaveAttribute('data-game', 'laberinto-arrakis');
-  await expect(planRows(page).locator('.plan-meta')).toHaveText('Mesa · 2-4 jugadores');
+  await expect(planRows(page).locator('.plan-meta')).toHaveText('Mesa · 1-4 jugadores');
   await expect(pick(page, 'laberinto-arrakis')).toBeVisible();
   expect(errors).toEqual([]);
 });
