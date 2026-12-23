@@ -1740,7 +1740,7 @@ const LOOPS = {
   pacman: ['pacman', 'ghost'],
   'baker-woman': ['cakebox', 'splash', 'candle', 'baker'],
   'mundial-2026': ['mundial-ball'],
-  'bad-education': ['chalk', 'ruler'],
+  'bad-education': ['shadow', 'lamp'],
   tetris: ['piece'],
   2048: ['tile', 'merge'],
   minesweeper: ['mine', 'flagged'],

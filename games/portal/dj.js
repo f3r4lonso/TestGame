@@ -1,4 +1,4 @@
-// DJ Gengis en su cabina: al tocarlo pincha un tema y, si ya suena, lo para.
+// DJ Gengis en su cabina: al tocarlo pincha un tema y, si ya suena, lo para. Su botón abre la consola.
 import { djArt } from './assets/dj-art.js';
 import { intros } from './dj-lines.js';
 import { createMusic } from './dj-music.js';
@@ -9,7 +9,8 @@ const FAILED = 'Ese tema no suena';
 
 // `brain.react(source)` da sus frases. `announce` las lee: la única región viva del pasillo es la del
 // jefe. `onTrack(note)` avisa de un tema nuevo, con el texto que hay que leer.
-export function createDj({ brain, announce, onTrack, sound }) {
+// `onConsole(button)` abre la consola.
+export function createDj({ brain, announce, onTrack, onConsole, sound }) {
   const element = document.createElement('div');
   element.className = 'toy hall-dj';
   element.dataset.toy = 'dj';
@@ -17,9 +18,11 @@ export function createDj({ brain, announce, onTrack, sound }) {
     <button class="hall-dj-body" type="button" aria-pressed="false" aria-label="Música de DJ Gengis">
       ${djArt}<span class="dj-now" aria-hidden="true">${IDLE}</span>
     </button>
+    <button class="push hall-dj-console" type="button">Tocar la consola</button>
     <p class="dj-bubble" aria-hidden="true"></p>`;
   const body = element.querySelector('.hall-dj-body');
   const now = element.querySelector('.dj-now');
+  const consoleButton = element.querySelector('.hall-dj-console');
   const bubble = element.querySelector('.dj-bubble');
   const introduced = new Set(); // la primera vez presenta el tema; después, dice otra cosa
   let timer = 0;
@@ -60,6 +63,8 @@ export function createDj({ brain, announce, onTrack, sound }) {
     say(line);
     announce(`DJ Gengis: ${line}`);
   });
+
+  consoleButton.addEventListener('click', () => onConsole(consoleButton));
 
   // Solo se mueve si se ve.
   new IntersectionObserver(([entry]) => {

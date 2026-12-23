@@ -1584,6 +1584,7 @@ body {
   border: 0;
   border-radius: 18px;
   background: none;
+  font: inherit;
   cursor: pointer;
 }
 
@@ -1627,7 +1628,7 @@ body:not(:has(dialog[open])) #hallway:not([inert]) .hall-dj.playing.in-view .dj-
 .dj-now {
   position: absolute;
   right: 5%;
-  bottom: 1.5%;
+  bottom: 59px;
   left: 5%;
   overflow: hidden;
   padding: 2px 8px;
@@ -1644,6 +1645,28 @@ body:not(:has(dialog[open])) #hallway:not([inert]) .hall-dj.playing.in-view .dj-
 
 .playing .dj-now {
   background: var(--mustard);
+}
+
+.hall-dj-console {
+  --depth: 5px;
+  position: absolute;
+  right: 5%;
+  bottom: 10px;
+  left: 5%;
+  padding: 8px 4px;
+}
+
+/* Cabina pequeña: el rótulo y el tema no caben con el botón; la música ya se oye. */
+@media (max-height: 560px) {
+  .dj-now {
+    display: none;
+  }
+
+  .hall-dj-console {
+    right: -4%;
+    left: -4%;
+    font-size: 0.9375rem;
+  }
 }
 
 /* El jefe en su butaca. El dibujo, dormido y despierto, está en games/portal/assets/boss-art.js */
@@ -2383,34 +2406,34 @@ body:not(:has(dialog[open])) #hallway:not([inert]) .hall-boss.in-view:not(.awake
 
 /* Bad Education */
 .cabinet {
-  --loop-ruler-time: 3.2s;
-  --loop-chalk-time: 2.8s;
+  --loop-shadow-time: 5s;
+  --loop-lamp-time: 3.4s;
 }
-.screen-on .loop-ruler {
+.screen-on .loop-shadow {
   transform-origin: 50% 100%;
-  animation: loop-ruler var(--loop-ruler-time) ease-in-out infinite;
+  animation: loop-shadow var(--loop-shadow-time) ease-in-out infinite;
 }
-.screen-on .loop-chalk {
-  animation: loop-chalk var(--loop-chalk-time) ease-in-out infinite;
-}
-
-/* La regla de madera golpetea el suelo, impaciente. */
-@keyframes loop-ruler {
-  45% {
-    transform: rotate(0deg);
-  }
-  60% {
-    transform: rotate(-7deg);
-  }
-  75% {
-    transform: rotate(0deg);
-  }
+.screen-on .loop-lamp {
+  animation: loop-lamp var(--loop-lamp-time) ease-in-out infinite;
 }
 
-/* La interrogación de tiza parpadea como si la borraran. */
-@keyframes loop-chalk {
+/* La sombra del profesor crece y se inclina hacia Andrin. */
+@keyframes loop-shadow {
   50% {
+    transform: scale(1.07) rotate(-3deg);
+  }
+}
+
+/* La lámpara pierde fuerza, despacio, y se recupera. */
+@keyframes loop-lamp {
+  35% {
     opacity: 0.35;
+  }
+  50% {
+    opacity: 0.8;
+  }
+  65% {
+    opacity: 0.25;
   }
 }
 

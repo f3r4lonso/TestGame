@@ -14,6 +14,7 @@ que sirve el sitio y ofrece ajedrez online y chat de salas. La interfaz está en
 | `games/portal/pokedex/`              | Pokédex de Pablo (se descarga al sacarla de la caja) y sus datos en `data/`                      |
 | `games/portal/tools/`                | `build-pokedex.mjs`: genera los datos desde PokéAPI                                              |
 | `games/<juego>/`                     | Un juego por carpeta (`index.html` y `game.js`, a veces `ai-worker.js`)                          |
+| `games/consola/`                     | Consola de DJ, en módulos ES (se abre desde la cabina de DJ Gengis)                              |
 | `games/scores.js`                    | Puntuaciones compartidas, expone `window.Scores`                                                 |
 | `games/online/`                      | Cliente del chat de salas                                                                        |
 | `games/vendor/`                      | Código de terceros. **No editar**                                                                |

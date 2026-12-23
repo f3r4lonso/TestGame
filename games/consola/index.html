@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>La consola de DJ Gengis</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body data-view="decks">
+    <h1 class="hidden">La consola de DJ Gengis</h1>
+
+    <div class="stage">
+      <div class="speaker"></div>
+      <div class="gengis"></div>
+      <p class="bubble" role="status"></p>
+      <div class="speaker"></div>
+    </div>
+
+    <main class="console" inert>
+      <div class="screen">
+        <canvas id="waves" aria-hidden="true"></canvas>
+        <div class="tempo" role="group" aria-label="Tempo de todo">
+          <button id="slower" type="button" aria-label="Más lento">−</button>
+          <p><output id="bpm">100</output><span>BPM</span></p>
+          <button id="faster" type="button" aria-label="Más rápido">+</button>
+        </div>
+      </div>
+
+      <nav class="views" aria-label="Partes de la consola">
+        <button type="button" data-view="decks" aria-pressed="true">Platos</button>
+        <button type="button" data-view="mixer" aria-pressed="false">Mezcla</button>
+        <button type="button" data-view="band" aria-pressed="false">Banda</button>
+      </nav>
+
+      <section class="deck" data-deck="0" aria-label="Plato rojo"></section>
+      <section class="mixer" aria-label="Mezclador"></section>
+      <section class="deck" data-deck="1" aria-label="Plato verde"></section>
+      <div class="cross"></div>
+
+      <section class="band" aria-label="Banda">
+        <div class="pads" role="group"></div>
+        <div class="looper">
+          <div class="looper-bar">
+            <div class="rhythms" role="group" aria-label="Ritmos"></div>
+            <button id="record" class="key key-record" type="button" aria-pressed="false">
+              <span class="record-dot"></span>Grabar
+            </button>
+            <button id="band-play" class="key" type="button" aria-pressed="false">Tocar</button>
+          </div>
+          <div class="tracks"></div>
+        </div>
+      </section>
+    </main>
+
+    <div class="power">
+      <button id="power" type="button">Encender la consola</button>
+      <p id="power-note" role="status">Sube el volumen. Los vecinos ya están avisados.</p>
+    </div>
+  </body>
+</html>

@@ -137,25 +137,29 @@ pantalla tiene esquinas redondeadas, las pone el mueble.
 Las piezas móviles llevan una clase `loop-*`, distinta en cada juego, y en reposo el dibujo ya está completo. Esas
 piezas no llevan atributo `transform`, porque una transformación CSS lo sustituiría.
 
-| Juego         | Piezas                                                                 |
-| ------------- | ---------------------------------------------------------------------- |
-| `mago`        | `loop-flag`, `loop-orb`                                                |
-| `element-td`  | `loop-element-spark`                                                   |
-| `fruitninja`  | `loop-half-a`, `loop-half-b`, `loop-juice`, `loop-spark`, `loop-slash` |
-| `arcanoel`    | `loop-brick`, `loop-ball`, `loop-paddle`                               |
-| `snake`       | `loop-snake`, `loop-apple`                                             |
-| `tetris`      | `loop-piece`                                                           |
-| `2048`        | `loop-tile`, `loop-merge`                                              |
-| `minesweeper` | `loop-mine`, `loop-flagged`                                            |
-| `memory`      | `loop-match-a`, `loop-match-b`, `loop-card`                            |
-| `chess`       | `loop-knight`                                                          |
-| `go`          | `loop-stone`                                                           |
-| `checkers`    | `loop-king`                                                            |
-| `connect4`    | `loop-disc`                                                            |
-| `tictactoe`   | `loop-mark`, `loop-line`                                               |
-| `battleship`  | `loop-wave-back`, `loop-ship`, `loop-wave-front`, `loop-target`        |
-| `solitaire`   | `loop-ace`                                                             |
-| `baker-woman` | `loop-splash`, `loop-cakebox`, `loop-candle`, `loop-baker`             |
+| Juego           | Piezas                                                                 |
+| --------------- | ---------------------------------------------------------------------- |
+| `mago`          | `loop-flag`, `loop-orb`                                                |
+| `element-td`    | `loop-element-spark`                                                   |
+| `fruitninja`    | `loop-half-a`, `loop-half-b`, `loop-juice`, `loop-spark`, `loop-slash` |
+| `arcanoel`      | `loop-brick`, `loop-ball`, `loop-paddle`                               |
+| `snake`         | `loop-snake`, `loop-apple`                                             |
+| `tetris`        | `loop-piece`                                                           |
+| `2048`          | `loop-tile`, `loop-merge`                                              |
+| `minesweeper`   | `loop-mine`, `loop-flagged`                                            |
+| `memory`        | `loop-match-a`, `loop-match-b`, `loop-card`                            |
+| `chess`         | `loop-knight`                                                          |
+| `go`            | `loop-stone`                                                           |
+| `checkers`      | `loop-king`                                                            |
+| `connect4`      | `loop-disc`                                                            |
+| `tictactoe`     | `loop-mark`, `loop-line`                                               |
+| `battleship`    | `loop-wave-back`, `loop-ship`, `loop-wave-front`, `loop-target`        |
+| `solitaire`     | `loop-ace`                                                             |
+| `baker-woman`   | `loop-splash`, `loop-cakebox`, `loop-candle`, `loop-baker`             |
+| `bad-education` | `loop-shadow`, `loop-lamp`                                             |
+
+`bad-education` es la única pantalla con imágenes: dos WebP del arte del propio juego (fondo y sombra), que cuentan en el
+presupuesto de la primera carga.
 
 Ningún dibujo usa personajes ajenos. Los de Monstruomemo son monstruos propios.
 
@@ -199,6 +203,13 @@ juego. Para cambiar un sprite, edita el script y vuelve a ejecutarlo: no retoque
 Ariel: cresta corta, barba cerrada, ojos cerrados de quien escucha, camiseta negra con octógono y su bajo con correa
 estampada. Con música, `style.css` mueve `dj-head` y enciende `dj-led`. Caricatura cariñosa: no se exagera su cuerpo ni
 sus rasgos.
+
+## La consola de DJ Gengis
+
+El mueble es el lila de su cabina (`#7a4fc0`, paneles `#5a3596`). Plato rojo tomate a la izquierda y verde `#4dc9b8` a la
+derecha: el mismo color sigue a cada tema en su etiqueta, su onda y su lado del crossfader. Cada instrumento tiene un
+color para sus pads y su pista: batería mostaza, bajo `#b9a2f2`, teclas `#8fe06a` y efectos `#ff9fb4`. Los botones son
+teclas de plástico crema; encendidas, quedan hundidas y en mostaza (Play, en verde). DJ Gengis asoma por detrás.
 
 ## La Pokédex de Pablo
 

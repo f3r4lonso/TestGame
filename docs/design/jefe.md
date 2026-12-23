@@ -229,3 +229,21 @@ Al pararlo (`stop`):
 4. Qué silencio. Oigo roncar la butaca.
 5. Cinco minutos y vuelvo a conquistar.
 6. Tengo otro preparado. Tú avisa.
+
+Detrás de la consola (`games/consola/lines.js`), primero enseña, en este orden:
+
+1. Dale a Play en el plato rojo. Así empieza todo.
+2. Ahora Play en el verde. Yo te cuadro el ritmo.
+3. Mueve el crossfader y pasa de un tema a otro.
+4. Agarra un disco y muévelo adelante y atrás.
+5. Elige un ritmo. Cumbia, house, lo que pida la pista.
+6. Toca los pads encima. Aquí no se desafina.
+7. Pulsa Grabar y toca. Se repetirá solo.
+
+Y después da consejos:
+
+- Ya sabes más que yo. No se lo digas al jefe.
+- Quita los graves un momento y devuélvelos de golpe.
+- Un Loop, un Eco y el otro plato. Eso es conquistar.
+- El filtro a la derecha, una Subida y a soltarlo todo.
+- Si no tiembla el suelo, es que falta bajo.

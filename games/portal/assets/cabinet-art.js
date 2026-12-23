@@ -34,7 +34,7 @@ export const cabinetColors = {
   pacman: '#e3dc3b',
   'baker-woman': '#ff8a3d',
   'mundial-2026': '#158850',
-  'bad-education': '#7a4a35',
+  'bad-education': '#5c1f22',
 };
 
 const rect = (x, y, w, h, fill, rx = 0) =>
@@ -590,7 +590,9 @@ function bakerWoman() {
   const x = (col) => col * 20 + 10;
   const y = (row) => row * 20 + 15;
   // Las mismas piezas que el juego: baldosas de cocina, hornos fijos y cajas de pasteles.
-  const floor = grid(7, 5, (c, r) => rect(c * 20, r * 20 + 5, 20, 20, (c + r) % 2 ? '#2b8a8e' : '#23777b'));
+  const floor = grid(7, 5, (c, r) =>
+    rect(c * 20, r * 20 + 5, 20, 20, (c + r) % 2 ? '#2b8a8e' : '#23777b'),
+  );
   const oven = (c, r) =>
     rect(c * 20 + 1, r * 20 + 6, 18, 18, '#3b4558', 2) +
     rect(c * 20 + 1, r * 20 + 6, 18, 16, '#66788f', 2) +
@@ -603,7 +605,9 @@ function bakerWoman() {
     rect(c * 20 + 2, r * 20 + 7, 16, 4, '#ffc4d1', 2) +
     rect(x(c) - 1.5, r * 20 + 7, 3, 16, TOMATO) +
     rect(c * 20 + 2, r * 20 + 14, 16, 3, TOMATO);
-  const ovens = plan(['.......', '.#.#.#.', '.......', '.#.#.#.', '.......'], (_, c, r) => oven(c, r));
+  const ovens = plan(['.......', '.#.#.#.', '.......', '.#.#.#.', '.......'], (_, c, r) =>
+    oven(c, r),
+  );
   const boxes = [
     [0, 1],
     [6, 1],
@@ -634,7 +638,10 @@ function bakerWoman() {
     rect(cx + 5, cy + 1, 2, 1.5, LILAC) +
     shape(`M${cx - 9} ${cy + 3}h18l-3 10h-12z`, TOMATO) +
     line(`M${cx - 4} ${cy + 4}l1 8M${cx} ${cy + 4}v8M${cx + 4} ${cy + 4}l-1 8`, '#a92a17', 1.5) +
-    loop('candle', shape(`M${cx} ${cy - 24}q5 5 0 9q-5-4 0-9z`, MUSTARD) + dot(cx, cy - 17.5, 1.6, '#fff8ea'));
+    loop(
+      'candle',
+      shape(`M${cx} ${cy - 24}q5 5 0 9q-5-4 0-9z`, MUSTARD) + dot(cx, cy - 17.5, 1.6, '#fff8ea'),
+    );
   // La niña pastelera, con gorro de chef, delantal y las varillas en alto.
   const gx = x(5);
   const gy = y(2);
@@ -693,7 +700,10 @@ function mundial2026() {
   const ball =
     dot(104, 32, 25, INK) +
     dot(104, 32, 22, CREAM) +
-    shape('M104 22l10 7-4 11h-12l-4-11zM96 11h16l-8 6zM82 23l8 4-8 10zM126 23l-8 4 8 10zM86 47l8-2 2 9zM122 47l-8-2-2 9z', INK) +
+    shape(
+      'M104 22l10 7-4 11h-12l-4-11zM96 11h16l-8 6zM82 23l8 4-8 10zM126 23l-8 4 8 10zM86 47l8-2 2 9zM122 47l-8-2-2 9z',
+      INK,
+    ) +
     line('M104 14v10M87 26l9 4M112 30l9-4M100 38l-8 10M108 38l8 10', INK, 2);
   return (
     backdrop('#2859a9') +
@@ -706,43 +716,17 @@ function mundial2026() {
   );
 }
 
+// Arte del propio juego: Andrin en su pupitre y, en otra capa, la sombra del profesor Steiner.
 function badEducation() {
-  const wood = '#b9774a';
-  const chalk = '#e9e2cf';
-  const board =
-    rect(5, 5, 130, 76, '#6e4326', 4) +
-    rect(8, 8, 124, 70, '#1d3a36', 2) +
-    rect(8, 8, 124, 18, '#ffffff0d') +
-    rect(12, 79, 116, 4, wood, 2);
-  const scribbles =
-    line('M16 20h34M16 29h22M16 38h40', chalk, 2.2) +
-    line('M92 18l8 8M100 18l-8 8', TOMATO, 2.5) +
-    line('M104 38q4-8 10-2t8 4', chalk, 2.2) +
-    loop('chalk', text(118, 30, '?', 17, chalk));
-  // El profesor: ojos entre sombras, bigote grande y pajarita.
-  const teacher =
-    shape('M42 110V84q0-12 28-12t28 12v26z', '#0f0a24') +
-    dot(70, 62, 17, '#e7b38e') +
-    shape('M53 58q0-18 17-18t17 18q-9-8-17-8t-17 8z', '#2a1d4d') +
-    rect(55, 55, 11, 4, INK, 2) +
-    rect(74, 55, 11, 4, INK, 2) +
-    dot(60, 60, 2.6, CREAM) +
-    dot(80, 60, 2.6, CREAM) +
-    dot(60, 60, 1.2, INK) +
-    dot(80, 60, 1.2, INK) +
-    shape('M70 66q-6-4-15 0 -3 4 3 4 8 0 12-4 4 4 12 4 6 0 3-4-9-4-15 0z', INK) +
-    shape('M58 82l12 5 12-5v10l-12-5-12 5z', TOMATO) +
-    dot(70, 87, 3, '#b8301c');
-  const ruler =
-    at(
-      'translate(122 108)',
-      loop(
-        'ruler',
-        rect(-4, -62, 8, 66, wood, 1) +
-          line('M-4 -52h4M-4 -42h4M-4 -32h4M-4 -22h4M-4 -12h4', INK, 1.4),
-      ),
-    );
-  return backdrop('#2a1b12') + board + scribbles + teacher + ruler;
+  const layer = (file, x, y, w, h) =>
+    `<image href="games/portal/assets/${file}.webp" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
+  return (
+    backdrop('#1a1712') +
+    layer('bad-education', 0, 0, 140, 110) +
+    loop('shadow', layer('bad-education-shadow', 83, 11, 57.5, 99.5)) +
+    '<radialGradient id="bad-education-glow"><stop stop-color="#f4f0a0" stop-opacity=".5"/><stop offset="1" stop-color="#f4f0a0" stop-opacity="0"/></radialGradient>' +
+    loop('lamp', '<ellipse cx="66" cy="24" rx="42" ry="36" fill="url(#bad-education-glow)"/>')
+  );
 }
 
 const drawings = {

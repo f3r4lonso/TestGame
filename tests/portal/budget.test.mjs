@@ -69,7 +69,16 @@ function pageFiles() {
   const entries = [...scripts, ...modules];
   const js = [...moduleGraph(entries)].filter((file) => file.endsWith('.js'));
   // `moduleGraph` incluye los guiones clásicos (scores.js) sin importaciones, igual que el resto.
+  // Imágenes que los dibujos de las máquinas piden al pintarse.
+  const images = js.flatMap((file) =>
+    [
+      ...read(file)
+        .toString('utf8')
+        .matchAll(/layer\('([\w-]+)'/g),
+    ].map((m) => resolve(dirname(file), `${m[1]}.webp`)),
+  );
   return {
+    images,
     html: [htmlFile],
     css: styles,
     js: [...new Set([...scripts, ...js])],
@@ -80,7 +89,7 @@ function pageFiles() {
 function measure(files, kind) {
   return files.map((file) => {
     const raw = read(file);
-    const size = kind === 'font' ? raw.length : gzipSync(raw).length;
+    const size = kind === 'binary' ? raw.length : gzipSync(raw).length;
     return { file: rel(file), raw: raw.length, size };
   });
 }
@@ -110,7 +119,8 @@ function firstLoadRows() {
     ...measure(page.html, 'text'),
     ...measure(page.css, 'text'),
     ...measure(page.js, 'text'),
-    ...measure(page.fonts, 'font'),
+    ...measure(page.fonts, 'binary'),
+    ...measure(page.images, 'binary'),
   ];
 }
 
@@ -125,6 +135,8 @@ test('la lista de la primera carga sale del grafo real y no incluye lo que se ca
     'games/portal/hallway.js',
     'games/portal/assets/boss-art.js',
     'games/portal/assets/cabinet-art.js',
+    'games/portal/assets/bad-education.webp',
+    'games/portal/assets/bad-education-shadow.webp',
   ]) {
     assert.ok(files.includes(expected), `falta ${expected} en la primera carga`);
   }
@@ -138,7 +150,7 @@ test('la lista de la primera carga sale del grafo real y no incluye lo que se ca
   assert.deepEqual(later, [], 'lo que carga después no puede entrar por importación estática');
 });
 
-test('la primera carga pesa menos de 300 KB (gzip; fuentes en bruto)', () => {
+test('la primera carga pesa menos de 300 KB (gzip; fuentes e imágenes en bruto)', () => {
   const { total, text } = table(firstLoadRows(), 'Primera carga');
   console.log(`\n${text}\n`);
   assert.ok(

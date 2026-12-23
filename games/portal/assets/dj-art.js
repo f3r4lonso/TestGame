@@ -78,10 +78,9 @@ ${line('M194 364h52', '#6d6390', 4)}<rect x="222" y="357" width="9" height="13" 
 
 <path d="M6 378h448v182H6z" fill="#7a4fc0"/><path d="M6 378h448v13H6z" fill="${INK}"/>
 <path d="M6 540h448v20H6z" fill="#5a3596"/>
-<g transform="translate(230 466)">
-${octagon(118, 58, 30, `fill="${INK}" stroke="${MUSTARD}" stroke-width="7"`)}
-<text y="-8" text-anchor="middle" font-family="Bungee, sans-serif" font-size="25" fill="${MUSTARD}">DJ</text>
-<text y="30" text-anchor="middle" font-family="Bungee, sans-serif" font-size="38" fill="${CREAM}">GENGIS</text>
+<g transform="translate(230 415)">
+${octagon(150, 22, 12, `fill="${INK}" stroke="${MUSTARD}" stroke-width="6"`)}
+<text y="10" text-anchor="middle" font-family="Bungee, sans-serif" font-size="27" fill="${CREAM}"><tspan fill="${MUSTARD}">DJ</tspan> GENGIS</text>
 </g>
 <g class="dj-led" fill="${MUSTARD}"><circle cx="40" cy="420" r="10"/><circle cx="40" cy="512" r="10"/><circle cx="420" cy="466" r="10"/></g>
 <g class="dj-led dj-led-b" fill="#4dc9b8"><circle cx="40" cy="466" r="10"/><circle cx="420" cy="420" r="10"/><circle cx="420" cy="512" r="10"/></g>

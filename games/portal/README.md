@@ -24,6 +24,8 @@ Un toque en su cabina pincha el siguiente tema y otro lo para. Los temas están 
 su presentación en `intros` (`dj-lines.js`). Cada tema se descarga al ponerlo. Calla dentro de un juego y nunca suena a la
 vez que el walkman (`sound.claimMusic`).
 
+«Tocar la consola» abre `games/consola/`, con su propio README. Al abrirla callan DJ Gengis y el walkman.
+
 ## La caja de objetos perdidos
 
 El botón «Objetos perdidos» (`#btn-lost`, también en el mostrador) descarga `lost/box.js` la primera vez que se pulsa:

@@ -65,8 +65,19 @@ const dj = createDj({
   brain: createBossBrain({ lines: djLines, gap: 0 }),
   announce: boss.announce,
   onTrack: (note) => boss.disturb('music', note),
+  onConsole(button) {
+    sound.claimMusic(() => {}); // calla a DJ Gengis o al walkman: ahora pincha quien juega
+    openGame(djConsole, button);
+  },
   sound,
 });
+
+const djConsole = {
+  id: 'consola',
+  title: 'La consola de DJ Gengis',
+  path: 'games/consola/index.html',
+  enamel: '#7a4fc0',
+};
 
 const builders = {
   cabinet(id) {

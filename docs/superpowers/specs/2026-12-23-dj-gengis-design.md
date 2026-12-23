@@ -31,7 +31,8 @@ conquistador. Caricatura cariñosa: ninguna broma sobre su físico ni rasgos ét
 
 ## Después
 
-1. Consola de DJ en modo libre (antes, una prueba del scratch). 2. Modo sesión con público y récord.
+1. Consola de DJ en modo libre: hecha en `games/consola/`. Se probó antes un disco suelto y el dueño lo descartó: pedía
+   una consola completa, con varios instrumentos y mejor diseño. 2. Modo sesión con público y récord.
 
 ## Permisos
 
