@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Laberinto de Arrakis</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./game.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Laberinto de Arrakis</h1>
+      </header>
+
+      <form id="setup">
+        <p>Completa tus cartas y vuelve a tu base antes que los demás.</p>
+        <p>Cada loseta que entra atrae al gusano. Si te alcanza, vuelves a la base y pierdes una de tus tres vidas.</p>
+        <label for="player-count">Jugadores en este dispositivo</label>
+        <select id="player-count" name="players">
+          <option value="2">2 jugadores</option>
+          <option value="3">3 jugadores</option>
+          <option value="4">4 jugadores</option>
+        </select>
+        <button type="submit">Empezar partida</button>
+      </form>
+
+      <div id="game" class="game" hidden>
+        <section class="mission" aria-labelledby="turn">
+          <h2 id="turn" tabindex="-1"></h2>
+          <ul id="players" class="players" aria-label="Jugadores y vidas"></ul>
+          <p id="event" class="event" role="status"></p>
+          <button id="reveal" type="button">Ver mi carta</button>
+          <p id="objective" class="objective" hidden></p>
+          <p id="instruction"></p>
+          <div id="insertion" class="insertion" hidden>
+            <div class="spare">
+              <div id="spare-tile" class="tile"></div>
+              <div>
+                <p id="spare-label"></p>
+                <button id="rotate" type="button">Girar loseta</button>
+              </div>
+            </div>
+            <p id="forecast" class="forecast" role="status"></p>
+            <button id="confirm" type="button" disabled>Confirmar inserción</button>
+          </div>
+          <button id="stay" type="button" hidden>Quedarse aquí</button>
+          <button id="restart" type="button" hidden>Nueva partida</button>
+        </section>
+
+        <section class="map" aria-label="Tablero de Arrakis">
+          <p class="legend"><span>◆ Objetivo</span><span>⌂ Base</span><span>≈ Gusano</span></p>
+          <div id="board" class="board"></div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

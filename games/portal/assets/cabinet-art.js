@@ -24,6 +24,7 @@ export const cabinetColors = {
   minesweeper: '#66788f',
   memory: '#a23fae',
   chess: '#8a5a33',
+  'laberinto-arrakis': '#955429',
   go: '#c98d3c',
   checkers: '#b5303c',
   connect4: '#2456b8',
@@ -757,6 +758,11 @@ const drawings = {
   minesweeper,
   memory,
   chess,
+  'laberinto-arrakis': () =>
+    backdrop('#4a3224') +
+    line('M24 24h90v62H46V45h42v19H65', '#d7ad72', 12) +
+    dot(24, 24, 6, '#c9efeb') +
+    loop('arrakis-worm', line('M59 64q3-5 6 0t6 0', '#ff9a42', 4)),
   go,
   checkers,
   connect4,

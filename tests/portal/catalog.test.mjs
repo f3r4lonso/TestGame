@@ -12,9 +12,9 @@ import {
 
 const ids = (list) => list.map((game) => game.id);
 
-test('el catálogo tiene 21 juegos únicos, sin icono y con categoría conocida', () => {
-  assert.equal(games.length, 21);
-  assert.equal(new Set(ids(games)).size, 21);
+test('el catálogo tiene 22 juegos únicos, sin icono y con categoría conocida', () => {
+  assert.equal(games.length, 22);
+  assert.equal(new Set(ids(games)).size, 22);
   const local = (id) => games.find((game) => game.id === id);
   assert.equal(local('pacman')?.path, 'games/pacman/index.html');
   assert.equal(local('baker-woman')?.path, 'games/baker-woman/index.html');
@@ -43,6 +43,21 @@ test('Mundial 2026 aparece en Arcade por fútbol y avisa del modo móvil', () =>
   assert.equal(game.players, '1-2');
   assert.equal(game.path, 'https://f3r4lonso.github.io/mundial-2026/');
   assert.match(game.desc, /móvil.*horizontal.*solo contra el bot/i);
+});
+
+test('Laberinto de Arrakis es local, está en Mesa antes de Go y admite de dos a cuatro jugadores', () => {
+  const found = searchGames({ filter: 'mesa', query: 'ARRÁKIS 2-4 jugadores' });
+  assert.deepEqual(ids(found), ['laberinto-arrakis']);
+  const [game] = found;
+  assert.equal(game.title, 'Laberinto de Arrakis');
+  assert.equal(game.path, 'games/laberinto-arrakis/index.html');
+  assert.equal(game.external, false);
+  assert.deepEqual(ids(searchGames({ filter: 'arcade', query: 'arrakis' })), []);
+  const index = games.indexOf(game);
+  assert.equal(games[index + 1]?.id, 'go');
+  assert.deepEqual(ids(hallGames().filter(({ category }) => category === 'mesa')), [
+    'chess', 'laberinto-arrakis', 'go', 'checkers', 'tictactoe', 'connect4', 'battleship',
+  ]);
 });
 
 test('los siete juegos externos tienen una dirección https y los demás una ruta del portal', () => {
@@ -106,9 +121,10 @@ test('busca en título, descripción, categoría y jugadores', () => {
 
 test('filtra por categoría y combina filtro con búsqueda', () => {
   assert.equal(searchGames({ filter: 'arcade' }).length, 9);
+  assert.equal(searchGames({ filter: 'mesa' }).length, 7);
   assert.equal(searchGames({ filter: 'arcade', query: 'logica' }).length, 0);
-  assert.equal(searchGames({}).length, 21);
-  assert.equal(searchGames().length, 21);
+  assert.equal(searchGames({}).length, 22);
+  assert.equal(searchGames().length, 22);
 });
 
 test('etiqueta de jugadores en singular y plural', () => {

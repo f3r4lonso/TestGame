@@ -1904,6 +1904,7 @@ body:not(:has(dialog[open])) #hallway:not([inert]) .hall-boss.in-view:not(.awake
   animation: loop-flag var(--loop-flag-time) ease-in-out infinite;
 }
 .screen-on .loop-orb,
+.screen-on .loop-arrakis-worm,
 .screen-on .loop-mundial-ball {
   animation: loop-orb var(--loop-orb-time) ease-in-out infinite;
 }
