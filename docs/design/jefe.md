@@ -12,20 +12,23 @@ Autoría de diseño de juego. Las frases salen tal cual en `games/portal/boss-li
 
 ## Reglas de tiempo
 
-| Regla                                                               | Valor                                                                                           |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Hueco entre bocadillos                                              | 4000 ms (`BUBBLE_GAP_MS`). Los juguetes que lo molestan dentro del hueco, nada                  |
-| Tocarlo a él (`poke`)                                               | Siempre contesta, sin esperar el hueco                                                          |
-| Sacar o guardar la Pokédex en la caja (`pokedex`, `pokedexBack`)    | Siempre contestan, como `poke`. Salen en el bocadillo de la caja                                |
-| Abrir la caja o sacar un objeto (`lost-open`, `lost-*`)             | Siempre contestan, como `poke`                                                                  |
-| Repetición                                                          | Nunca la misma frase dos veces seguidas para la misma fuente                                    |
-| Bocadillo                                                           | Visible unos 3 s y se va solo                                                                   |
-| Vuelve a dormirse                                                   | Unos 6 s sin que nadie lo moleste; cada molestia reinicia la cuenta                             |
-| Fuera de la vista                                                   | Su queja sale en un bocadillo en el borde de la pantalla                                        |
+| Regla                                                            | Valor                                                                                           |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Hueco entre bocadillos                                           | 4000 ms (`BUBBLE_GAP_MS`). Los temas que lo molestan dentro del hueco, nada                     |
+| Tocarlo a él (`poke`)                                            | Siempre contesta, sin esperar el hueco                                                          |
+| Sacar o guardar la Pokédex en la caja (`pokedex`, `pokedexBack`) | Siempre contestan, como `poke`. Salen en el bocadillo de la caja                                |
+| Abrir la caja o sacar un objeto (`lost-open`, `lost-*`)          | Siempre contestan, como `poke`                                                                  |
+| Repetición                                                       | No repite una frase hasta haber dicho todas las de su fuente                                    |
+| Chiste en dos tiempos                                            | La pregunta 1,8 s (`PUNCHLINE_MS`) y después el remate; un lector de pantalla lo oye de una vez |
+| Bocadillo                                                        | Visible unos 3 s y se va solo                                                                   |
+| Vuelve a dormirse                                                | Unos 6 s sin que nadie lo moleste; cada molestia reinicia la cuenta                             |
+| Fuera de la vista                                                | Su queja sale en un bocadillo en el borde de la pantalla                                        |
 
 ## Frases por fuente
 
 ### `poke`: se le toca a él o a su nariz
+
+Suyas:
 
 1. ¿Eh? Estaba cerrando los ojos por dentro.
 2. Cinco minutitos más. Los de antes no cuentan.
@@ -36,25 +39,53 @@ Autoría de diseño de juego. Las frases salen tal cual en `games/portal/boss-li
 7. Sí, sí, trabajo. Mira cómo trabajo.
 8. Ya voy. Ya voy. Bueno, no voy.
 
-### `forbidden`: se pulsa el botón «No»
+Chistes malos conocidos (los puntos suspensivos separan pregunta y remate). No se inventan:
 
-1. Pone «No». Es una sugerencia muy clara.
-2. Ese botón se toca con el pensamiento, no con el dedo.
-3. Lo pone en rojo y todo. Y con letras gordas.
-4. Cada pulsación me quita un cacho de siesta.
-5. Un día lo quito y me quedo sin excusas.
-6. Ese botón no hace nada. Como yo, pero con más luz.
-7. Prohibido tocar. Prohibido despertarme. Prohibido todo, vaya.
+1. ¿Cuáles son las vacas más perezosas? … Vacaciones.
+2. ¿Qué hace un pez? … Nada.
+3. Van dos y se cae el del medio.
+4. ¿Qué le dice un techo a otro? … Techo de menos.
+5. ¿Qué hace una abeja en el gimnasio? … Zum-ba.
+6. ¿Cómo se llama un oso sin dientes? … Un osito de goma.
+7. ¿Cómo se dice pañuelo en japonés? … Saka-moko.
+8. ¿Cuál es el animal más antiguo? … La cebra, que está en blanco y negro.
+9. ¿Está Agustín? … No, estoy incomodín.
+10. ¿Qué le dice una impresora a otra? … ¿Esa hoja es tuya o es impresión mía?
+11. ¿Cómo se despiden los químicos? … Ácido un placer.
+12. ¿Por qué el tomate no toma café? … Porque toma té.
 
-### `cans`: se golpea la máquina de latas
+Refranes mal dichos:
 
-1. Esa máquina ya cobra sola. Yo cobro por mirar.
-2. Una lata menos. Y yo sin cena.
-3. Con cuidado. Luego hay que barrer y no seré yo.
-4. Qué ruido. Mi siesta tenía reservada la tarde.
-5. Si se atasca, se atasca. No es mi turno.
-6. Las latas caen solas. Pregúntale a la gravedad.
-7. ¡Clonc! Mis oídos se han ido de baja.
+1. Camarón que se duerme, no se le miran los dientes.
+2. A quien madruga, buena sombra le cobija.
+3. Más vale pájaro en mano que cuchara de palo.
+4. Siempre hay un tuerto para un descosido.
+5. Dime con quién andas y el olmo te dará peras.
+6. A río revuelto, calumnia, que algo queda.
+7. El que madruga encuentra todo cerrado.
+8. Ni lo sé ni falta que me importa.
+
+Los Simpson, con el doblaje de España:
+
+1. A la grande la llamo Mordiscos.
+2. La moraleja es: no os esforcéis.
+3. Multiplícate por cero.
+4. Nucelar. La palabra es nucelar.
+5. Era mi primerito día.
+6. Yo no he sido.
+
+### `music`: DJ Gengis pone un tema
+
+Se queja de la música o de DJ Gengis con cariño, nunca de quien la pide.
+
+1. Conquista el botón de apagar.
+2. Baja eso. Mi siesta no tiene estribillo.
+3. Ese Gengis no descansa nunca. Qué mala influencia.
+4. Qué ritmo. Casi muevo un pie. Casi.
+5. Yo también pincho. Sobre todo planes.
+6. La música amansa a las fieras. A mí me desvela.
+7. Otro tema y cobro entrada al silencio.
+8. Eso es un temazo. Para otro salón.
 
 ### `pokedex`: sacan de la caja de objetos perdidos el aparato de Pablo
 
@@ -167,7 +198,34 @@ que quepan en el triángulo: 7 síes, 6 noes y 7 evasivas. No son bocadillos del
 19. Las aguas están turbias. Como mi café.
 20. Quizás. Tal vez. Puede. Elige la que quieras.
 
-## Frases de los juguetes
+## DJ Gengis
 
-Los mensajes del botón «No» (la tarjeta de encima) no son del jefe. Son del cartel y van en `toys.js`. Se encadenan en
-orden y empiezan en «Prohibido tocar.».
+El contrapunto del jefe: fiestero, incansable y convencido de que todo mejora subiendo el volumen. Habla de la pista como
+un conquistador y presume de bajo. Se pica con el jefe, nunca con quien juega. Está inspirado en Ariel, amigo del salón y
+autor de la música: nada de bromas sobre su físico. Las frases van en `games/portal/dj-lines.js`, 80 caracteres como máximo.
+
+Un toque pincha el siguiente tema y otro lo para. La primera vez presenta cada tema:
+
+- `empty-room`: Una habitación vacía. La lleno en dos compases.
+- `tick-tock`: Tictac. Eso no es un reloj, es el ritmo.
+- `pixelated-panic`: ¡Pánico en píxeles! Que tiemble la butaca.
+- `victory-fades`: Esta es de ganar despacio. Manos arriba, con calma.
+
+Después, al ponerlo (`play`):
+
+1. ¡Esta noche conquistamos la pista!
+2. Vengo del bajo. De ahí saco los graves.
+3. Tú pide. Del volumen me encargo yo.
+4. El jefe duerme. Me lo tomo como un reto.
+5. Mi imperio llega hasta donde llegan los altavoces.
+6. Conquisté medio salón. El otro medio es una butaca.
+7. Si no tiembla el suelo, es que falta bajo.
+
+Al pararlo (`stop`):
+
+1. ¿Silencio? Eso lo ha pedido el jefe.
+2. Pausa. Los imperios también descansan.
+3. Paro, pero la pista sigue siendo mía.
+4. Qué silencio. Oigo roncar la butaca.
+5. Cinco minutos y vuelvo a conquistar.
+6. Tengo otro preparado. Tú avisa.

@@ -81,9 +81,12 @@ export function createWalkman({ sound, controls, onOpen }) {
   keys.append(rewind, playKey, forward, flip);
   root.append(art, title, keys);
 
+  const stopTape = () => deck.pause();
+
   // El play enciende el sonido del salón si estaba apagado: es el mismo gesto que crea el contexto.
   function play() {
     if (!sound.isOn()) sound.setOn(true);
+    sound.claimMusic?.(stopTape);
     deck.play();
   }
 

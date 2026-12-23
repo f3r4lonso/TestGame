@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { createSound } from '../../games/portal/sound.js';
 
-const NAMES = ['bell', 'pop', 'squish', 'can', 'coin', 'enter', 'grumble'];
+const NAMES = ['bell', 'pop', 'squish', 'coin', 'enter', 'grumble'];
 
 let built; // contextos creados
 let started; // osciladores que han sonado
@@ -57,6 +57,20 @@ afterEach(() => {
     delete globalThis[name];
 });
 
+test('solo suena una música a la vez: quien empieza para a la anterior', () => {
+  const sound = createSound();
+  const stopped = [];
+  const a = () => stopped.push('a');
+  const b = () => stopped.push('b');
+  sound.claimMusic(a);
+  sound.claimMusic(a); // seguir uno mismo no se para
+  assert.deepEqual(stopped, []);
+  sound.claimMusic(b);
+  assert.deepEqual(stopped, ['a']);
+  sound.claimMusic(a);
+  assert.deepEqual(stopped, ['a', 'b']);
+});
+
 test('empieza apagado y no crea nada', () => {
   const sound = createSound();
   gestures.dispatchEvent(new Event('click'));
@@ -65,7 +79,7 @@ test('empieza apagado y no crea nada', () => {
   assert.equal(built, 0);
 });
 
-test('al activarlo suenan los siete efectos con un solo contexto', () => {
+test('al activarlo suenan los seis efectos con un solo contexto', () => {
   const sound = createSound();
   assert.equal(sound.toggle(), true);
   for (const name of NAMES) {

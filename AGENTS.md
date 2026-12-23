@@ -8,7 +8,7 @@ que sirve el sitio y ofrece ajedrez online y chat de salas. La interfaz está en
 | Ruta                                 | Contenido                                                                                        |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------ |
 | `index.html`, `main.js`, `style.css` | Portal: el salón recreativo (pasillo de máquinas, entrada con el jefe, plano)                    |
-| `games/portal/`                      | Módulos del salón (`hallway`, `entrance`, `floor-plan`, `boss`, `toys`...). **Sin `index.html`** |
+| `games/portal/`                      | Módulos del salón (`hallway`, `entrance`, `floor-plan`, `boss`, `dj`...). **Sin `index.html`** |
 | `games/portal/assets/`               | Arte del salón (SVG en módulos JS) y fuentes WOFF2                                               |
 | `games/portal/lost/`                 | Caja de objetos perdidos (`box.js`) y sus juguetes; se descarga al abrirla                       |
 | `games/portal/pokedex/`              | Pokédex de Pablo (se descarga al sacarla de la caja) y sus datos en `data/`                      |

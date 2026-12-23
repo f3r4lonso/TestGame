@@ -2,6 +2,8 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { bossLines } from '../games/portal/boss-lines.js';
+import { djLines, intros } from '../games/portal/dj-lines.js';
+import { TRACKS } from '../games/portal/dj-music.js';
 import { games, hallGames, playersLabel, searchGames } from '../games/portal/catalog.js';
 import { ENTER_MS } from '../games/portal/config.js';
 import { stations } from '../games/portal/layout.js';
@@ -68,7 +70,9 @@ test('el pasillo muestra las 19 máquinas en orden, sin Truco ni Solitario', asy
   // Truco y Solitario están en la caja de objetos perdidos: Cartas se queda sin máquinas.
   await expect(page.locator('.cabinet')).toHaveCount(19);
   expect(hallGames()).toHaveLength(19);
-  await expect(page.locator('.cabinet[data-game="truco"], .cabinet[data-game="solitaire"]')).toHaveCount(0);
+  await expect(
+    page.locator('.cabinet[data-game="truco"], .cabinet[data-game="solitaire"]'),
+  ).toHaveCount(0);
   await expect(page.locator('.zone-sign')).toHaveText(['Arcade', 'Puzzle', 'Mesa']);
   // «Nosotros» cierra el pasillo, ahora detrás de Hundir la flota.
   expect(stations.at(-1).type).toBe('about');
@@ -515,7 +519,10 @@ test('Element TD se abre dentro del portal', async ({ page }) => {
   await expect(page.locator('#overlay-title')).toHaveText('Element TD');
 });
 
-test('Mundial 2026 elimina el iframe al salir y vuelve al menú al reabrir', async ({ page, isMobile }) => {
+test('Mundial 2026 elimina el iframe al salir y vuelve al menú al reabrir', async ({
+  page,
+  isMobile,
+}) => {
   const url = 'https://f3r4lonso.github.io/mundial-2026/';
   await page.route(url, (route) =>
     route.fulfill({
@@ -525,7 +532,9 @@ test('Mundial 2026 elimina el iframe al salir y vuelve al menú al reabrir', asy
   );
   await enterHall(page);
   await expect(cabinet(page, 'mundial-2026')).toHaveCount(1);
-  const tv = page.locator('.station:has(.hall-boss) + .station > .cabinet[data-game="mundial-2026"]');
+  const tv = page.locator(
+    '.station:has(.hall-boss) + .station > .cabinet[data-game="mundial-2026"]',
+  );
   await expect(tv).toHaveAccessibleName(/Tele del jefe/);
   await expect(tv.locator('.screen')).toHaveCount(1);
   const frame = gameFrames(page);
@@ -576,7 +585,9 @@ test('los 21 juegos se abren (19 máquinas y 2 desde el plano)', async ({ page }
             .evaluate((frame) => frame.contentWindow.gGameEngine?.menu?.visible === true),
         )
         .toBe(true);
-      await page.frame({ url: /\/games\/baker-woman\/index\.html$/ }).waitForLoadState('networkidle');
+      await page
+        .frame({ url: /\/games\/baker-woman\/index\.html$/ })
+        .waitForLoadState('networkidle');
     }
     await closeGame(page);
   }
@@ -1302,7 +1313,10 @@ test('elegir cierra el plano y deja la máquina a la vista y con foco, sin abrir
   expect(errors).toEqual([]);
 });
 
-test('"Jugar" abre el juego desde el plano y al salir vuelve a su máquina', async ({ page, isMobile }) => {
+test('"Jugar" abre el juego desde el plano y al salir vuelve a su máquina', async ({
+  page,
+  isMobile,
+}) => {
   await mockExternal(page);
   await enterHall(page);
   for (const id of ['battleship', 'element-td', 'mundial-2026']) {
@@ -1464,6 +1478,9 @@ test('"Nosotros" se lee desde el plano y desde el cartel del final', async ({ pa
   // Todos los juegos del catálogo, con su nombre.
   const text = await aboutDialog(page).innerText();
   for (const { title } of games) expect(text, title).toContain(title);
+  await expect(
+    aboutDialog(page).getByRole('link', { name: /DJ Gengis .* en Suno/ }),
+  ).toHaveAttribute('href', 'https://suno.com/@monstergengis');
   await aboutDialog(page).getByRole('button', { name: 'Cerrar' }).click();
   await expect(aboutSign(page)).toBeFocused();
   expect(errors).toEqual([]);
@@ -2204,16 +2221,20 @@ for (const size of [
   });
 }
 
-// ===== El jefe en el salón y los juguetes =====
+// ===== El jefe en el salón y DJ Gengis =====
 
-const toyGroup = (page, name) => page.getByRole('group', { name, exact: true });
-const bubblesToy = (page) => toyGroup(page, 'Plástico de burbujas');
-const forbiddenToy = (page) => toyGroup(page, 'Botón prohibido');
-const cansToy = (page) => toyGroup(page, 'Máquina de latas');
-const noButton = (page) => page.getByRole('button', { name: 'No tocar', exact: true });
-const hitButton = (page) =>
-  page.getByRole('button', { name: 'Golpear la máquina de latas', exact: true });
-const forbiddenCard = (page) => page.locator('.forbidden-card');
+const dj = (page) => page.locator('.hall-dj');
+const djBody = (page) => page.getByRole('button', { name: 'Música de DJ Gengis', exact: true });
+const djNow = (page) => page.locator('.dj-now');
+const djBubble = (page) => page.locator('.dj-bubble');
+const pressDj = (page) => djBody(page).evaluate((button) => button.click()); // sin moverse del sitio
+// Lo que se lee al poner un tema por primera vez: el título y su presentación.
+const noteOf = (index) => `Suena ${TRACKS[index].title}. DJ Gengis: ${intros[TRACKS[index].id]}`;
+// Dados trucados: el jefe dice sus frases en orden, y las primeras no son chistes en dos tiempos.
+const loadDice = (page) =>
+  page.addInitScript(() => {
+    Math.random = () => 0;
+  });
 const hallBoss = (page) => page.locator('.hall-boss');
 const bossBody = (page) => page.locator('.hall-boss-body');
 const bossNose = (page) => page.getByRole('button', { name: 'Estrujar la nariz del jefe' });
@@ -2265,7 +2286,7 @@ const takePlayed = (page) =>
     return out;
   });
 
-test('los juguetes y el jefe están en su sitio del pasillo y no cuentan como máquinas', async ({
+test('DJ Gengis y el jefe están en su sitio del pasillo y no cuentan como máquinas', async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -2278,61 +2299,154 @@ test('los juguetes y el jefe están en su sitio del pasillo y no cuentan como m�
   );
   expect(order).toEqual(stations.filter(({ type }) => type !== 'about').map(({ id }) => id));
   await expect(page.locator('.cabinet')).toHaveCount(19);
-  await expect(page.locator('.toy')).toHaveCount(3);
+  await expect(page.locator('.toy')).toHaveCount(1);
   await expect(page.locator('.toy.screen-on, .hall-boss.screen-on')).toHaveCount(0);
   await expect(liveRegion(page)).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
-test('burbujas: son 25, se revientan una a una y al acabar se rellenan', async ({ page }) => {
+test('DJ Gengis: un toque pincha, otro para y el siguiente cambia de tema', async ({ page }) => {
   const errors = collectErrors(page);
+  const music = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('.mp3')) music.push(request.url().split('/').at(-1));
+  });
   await enterHall(page);
-  const bubbles = bubblesToy(page).getByRole('button');
-  const popped = bubblesToy(page).locator('[aria-pressed="true"]');
-  await expect(bubbles).toHaveCount(25);
-  await expect(popped).toHaveCount(0);
-  for (let i = 0; i < 24; i++) await bubbles.nth(i).click();
-  await expect(popped).toHaveCount(24);
-  // Una ya reventada no cuenta.
-  await bubbles.nth(0).click();
-  await expect(popped).toHaveCount(24);
-  await bubbles.nth(24).click();
-  await expect(popped).toHaveCount(0);
-  await expect(bubbles.nth(3)).toHaveAttribute('aria-pressed', 'false');
-  await expect(edgeBubble(page)).not.toHaveClass(/show/); // las burbujas no molestan al jefe
+  await expect(djNow(page)).toHaveText('Pídele un tema');
+  await expect(djBody(page)).toHaveAttribute('aria-pressed', 'false');
+  await expect(soundButton(page)).toHaveAttribute('aria-pressed', 'false');
+  expect(music).toEqual([]); // nada se descarga hasta pedir música
+
+  await djBody(page).click();
+  await expect(djNow(page)).toHaveText(TRACKS[0].title);
+  await expect(dj(page)).toHaveClass(/playing/);
+  await expect(djBody(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(soundButton(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(djBubble(page)).toHaveText(intros[TRACKS[0].id]);
+
+  await djBody(page).click();
+  await expect(dj(page)).not.toHaveClass(/playing/);
+  await expect(djNow(page)).toHaveText('Pídele un tema');
+  expect(djLines.stop).toContain(await djBubble(page).textContent());
+
+  await djBody(page).click();
+  await expect(djNow(page)).toHaveText(TRACKS[1].title);
+  expect([...new Set(music)]).toEqual([`${TRACKS[0].id}.mp3`, `${TRACKS[1].id}.mp3`]);
   expect(errors).toEqual([]);
 });
 
-test('prohibido: cada pulsación cambia la frase de la tarjeta', async ({ page }) => {
+test('DJ Gengis: al acabar la vuelta repite los temas con otras frases', async ({ page }) => {
   await enterHall(page);
-  const seen = [await forbiddenCard(page).textContent()];
-  expect(seen[0]).toBe('Prohibido tocar.');
-  for (let i = 0; i < 8; i++) {
-    await noButton(page).click();
-    await expect(forbiddenCard(page)).not.toHaveText(seen.at(-1));
-    seen.push(await forbiddenCard(page).textContent());
+  for (let i = 0; i < TRACKS.length; i++) {
+    await pressDj(page);
+    await expect(djBubble(page)).toHaveText(intros[TRACKS[i].id]);
+    await pressDj(page);
   }
-  expect(new Set(seen).size).toBeGreaterThanOrEqual(6);
-  for (const text of seen) expect(text.trim().length).toBeGreaterThan(0);
+  await pressDj(page);
+  await expect(djNow(page)).toHaveText(TRACKS[0].title);
+  expect(djLines.play).toContain(await djBubble(page).textContent());
 });
 
-test('latas: cada golpe tira una de las 6 y el séptimo las rellena', async ({ page }) => {
+test('DJ Gengis: apagar el sonido lo para y encenderlo no lo reanuda', async ({ page }) => {
   await enterHall(page);
-  const cans = cansToy(page).locator('.vend-window .can:not(.gone)');
-  await expect(cans).toHaveCount(6);
-  for (let left = 5; left >= 0; left--) {
-    await hitButton(page).click();
-    await expect(cans).toHaveCount(left);
-  }
-  await hitButton(page).click();
-  await expect(cans).toHaveCount(6);
-  await hitButton(page).click();
-  await expect(cans).toHaveCount(5);
+  await djBody(page).click();
+  await expect(dj(page)).toHaveClass(/playing/);
+  await soundButton(page).click();
+  await expect(dj(page)).not.toHaveClass(/playing/);
+  await soundButton(page).click();
+  await expect(dj(page)).not.toHaveClass(/playing/);
+});
+
+test('DJ Gengis calla dentro de un juego y vuelve al salir, solo si sonaba', async ({ page }) => {
+  await enterHall(page);
+  await djBody(page).click();
+  await expect(dj(page)).toHaveClass(/playing/);
+  await openGame(page, 'snake');
+  await expect(dj(page)).not.toHaveClass(/playing/);
+  await page.keyboard.press('Escape');
+  await expectHallReady(page);
+  await expect(djNow(page)).toHaveText(TRACKS[0].title);
+  await expect(dj(page)).toHaveClass(/playing/);
+
+  await djBody(page).click(); // parado a mano
+  await openGame(page, 'snake');
+  await page.keyboard.press('Escape');
+  await expectHallReady(page);
+  await expect(dj(page)).not.toHaveClass(/playing/);
+});
+
+test('un tema que no carga avisa y no se queda sonando', async ({ page }) => {
+  await page.route('**/music/*.mp3', (route) => route.fulfill({ status: 404, body: '' }));
+  await enterHall(page);
+  await djBody(page).click();
+  await expect(djNow(page)).toHaveText('Ese tema no suena');
+  await expect(dj(page)).not.toHaveClass(/playing/);
+});
+
+test('DJ Gengis y el walkman no suenan a la vez', async ({ page }) => {
+  await enterHall(page);
+  await djBody(page).click();
+  await expect(dj(page)).toHaveClass(/playing/);
+  await page.locator('#btn-lost').click();
+  await page.locator('.lost-object[data-object="walkman"]').click();
+  await page.getByRole('button', { name: 'Reproducir', exact: true }).click();
+  await expect(page.locator('.walkman')).toHaveClass(/playing/);
+  await expect(dj(page)).not.toHaveClass(/playing/);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#btn-walkman')).toHaveAccessibleName('Walkman: pausar');
+  await djBody(page).click();
+  await expect(dj(page)).toHaveClass(/playing/);
+  await expect(page.locator('#btn-walkman')).toHaveCount(0);
+});
+
+test('el bocadillo de DJ Gengis se lee una vez y se va', async ({ page }) => {
+  await page.clock.install();
+  await enterHall(page);
+  await freezeClock(page);
+  await pressDj(page);
+  await page.clock.runFor(3100);
+  await pressDj(page); // lo para
+  const line = await djBubble(page).textContent();
+  await expect(liveRegion(page)).toHaveText(`DJ Gengis: ${line}`);
+  await expect(djBubble(page)).toHaveClass(/show/);
+  await page.clock.runFor(3600);
+  await expect(djBubble(page)).not.toHaveClass(/show/);
+});
+
+test('un chiste sale en dos tiempos y se lee de una vez', async ({ page }) => {
+  await page.clock.install();
+  await enterHall(page);
+  await freezeClock(page);
+  await page.evaluate(async () => {
+    const { createBoss } = await import('/games/portal/boss.js');
+    const stage = document.createElement('div');
+    stage.id = 'joke-stage';
+    document.body.append(stage);
+    const lines = [['¿Pregunta?', 'Remate.'], 'Otra cosa.'];
+    globalThis.jokeBoss = createBoss({
+      brain: { react: () => lines.shift() },
+      hallway: { isVisible: () => false },
+      sound: { play() {} },
+      stage,
+    });
+    globalThis.jokeBoss.disturb('music');
+  });
+  const joke = page.locator('#joke-stage .edge-bubble');
+  const live = page.locator('#joke-stage [aria-live]');
+  await expect(joke).toHaveText('¿Pregunta?');
+  await expect(live).toHaveText('¿Pregunta? Remate.');
+  await page.clock.runFor(1900);
+  await expect(joke).toHaveText('Remate.');
+  await expect(joke).toHaveClass(/show/);
+  await page.clock.runFor(3000);
+  await expect(joke).not.toHaveClass(/show/);
 });
 
 test('el jefe duerme, se despierta al tocarlo, habla junto a él y vuelve a dormirse', async ({
   page,
 }) => {
+  await loadDice(page);
   await page.clock.install();
   const errors = collectErrors(page);
   await enterHall(page);
@@ -2408,98 +2522,88 @@ test('la nariz del jefe se aprieta, lo despierta y vuelve sola', async ({ page }
   await expect(hallBoss(page)).not.toHaveClass(/squeezed/);
 });
 
-for (const [source, trigger] of [
-  ['forbidden', (page) => noButton(page)],
-  ['cans', (page) => hitButton(page)],
+for (const size of [
+  { width: 360, height: 740 },
+  { width: 740, height: 360 },
 ]) {
-  for (const size of [
-    { width: 360, height: 740 },
-    { width: 740, height: 360 },
-  ]) {
-    test(`${source} con el jefe fuera de la vista: queja en el borde, sin tapar nada (${size.width}x${size.height})`, async ({
-      page,
-    }) => {
-      await page.setViewportSize(size);
-      await page.clock.install();
-      const errors = collectErrors(page);
-      await enterHall(page);
-      await freezeClock(page);
-      await alignLeft(source === 'forbidden' ? forbiddenToy(page) : cansToy(page));
-      await expect.poll(() => bossVisible(page)).toBe(false);
-      await trigger(page).click();
-      await expect(edgeBubble(page)).toHaveClass(/show/);
-      const line = await edgeBubble(page).textContent();
-      expect(bossLines[source]).toContain(line);
-      await expect(liveRegion(page)).toHaveCount(1);
-      await expect(liveRegion(page)).toContainText(line); // en «No», tras la tarjeta
-      await expect(hallBoss(page)).not.toHaveClass(/awake/);
+  test(`un tema con el jefe fuera de la vista: queja en el borde, sin tapar nada (${size.width}x${size.height})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await page.clock.install();
+    const errors = collectErrors(page);
+    await enterHall(page);
+    await freezeClock(page);
+    await alignLeft(dj(page));
+    await expect.poll(() => bossVisible(page)).toBe(false);
+    await djBody(page).click();
+    await expect(edgeBubble(page)).toHaveClass(/show/);
+    const line = await edgeBubble(page).textContent();
+    expect(bossLines.music).toContain(line);
+    await expect(liveRegion(page)).toHaveCount(1);
+    await expect(liveRegion(page)).toContainText(line); // tras la presentación del tema
+    await expect(hallBoss(page)).not.toHaveClass(/awake/);
 
-      const box = await edgeBubble(page).boundingBox();
-      const controls = await page.locator('#controls').boundingBox();
-      const apart =
-        box.x + box.width <= controls.x ||
-        controls.x + controls.width <= box.x ||
-        box.y + box.height <= controls.y ||
-        controls.y + controls.height <= box.y;
-      expect(apart, 'el bocadillo tapa los controles').toBe(true);
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(size.width);
-      expect(box.y + box.height).toBeLessThanOrEqual(size.height);
-      expect(await edgeBubble(page).evaluate((el) => getComputedStyle(el).pointerEvents)).toBe(
-        'none',
-      );
-      await expectNoHorizontalOverflow(page);
+    const box = await edgeBubble(page).boundingBox();
+    const controls = await page.locator('#controls').boundingBox();
+    const apart =
+      box.x + box.width <= controls.x ||
+      controls.x + controls.width <= box.x ||
+      box.y + box.height <= controls.y ||
+      controls.y + controls.height <= box.y;
+    expect(apart, 'el bocadillo tapa los controles').toBe(true);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+    expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+    expect(await edgeBubble(page).evaluate((el) => getComputedStyle(el).pointerEvents)).toBe(
+      'none',
+    );
+    await expectNoHorizontalOverflow(page);
 
-      await page.clock.runFor(3100);
-      await expect(edgeBubble(page)).not.toHaveClass(/show/);
-      expect(errors).toEqual([]);
-    });
-  }
+    await page.clock.runFor(3100);
+    await expect(edgeBubble(page)).not.toHaveClass(/show/);
+    expect(errors).toEqual([]);
+  });
 }
 
-// Cada pulsación del botón «No» se anuncia una vez: la tarjeta y, si habla, la queja del jefe.
-// El hueco de 4 s limita al jefe (visible y anunciado), no a la tarjeta.
-test('el botón «No» anuncia su tarjeta con la queja del jefe, y sola dentro del hueco de 4 s', async ({
+// Cada tema se anuncia una vez: la presentación y, si habla, la queja del jefe.
+// El hueco de 4 s limita al jefe (visible y anunciado), no a la presentación.
+test('cada tema se anuncia con la queja del jefe, y solo dentro del hueco de 4 s', async ({
   page,
 }) => {
   await page.clock.install();
   await enterHall(page);
   await freezeClock(page);
-  await centerOn(forbiddenToy(page));
-  await noButton(page).click();
-  const card1 = await forbiddenCard(page).textContent();
+  await centerOn(dj(page));
+  await pressDj(page);
   const first = await liveRegion(page).textContent();
-  expect(first.startsWith(`${card1} `)).toBe(true);
-  const line = first.slice(card1.length + 1);
-  expect(bossLines.forbidden).toContain(line);
+  expect(first.startsWith(`${noteOf(0)} `)).toBe(true);
+  const line = first.slice(noteOf(0).length + 1);
+  expect(bossLines.music).toContain(line);
 
   await page.clock.runFor(3500);
-  await noButton(page).click(); // dentro del hueco: el jefe calla, la tarjeta se anuncia
-  const card2 = await forbiddenCard(page).textContent();
-  expect(card2).not.toBe(card1);
-  await expect(liveRegion(page)).toHaveText(card2);
+  await pressDj(page); // para
+  await pressDj(page); // dentro del hueco: el jefe calla, el tema se anuncia
+  await expect(liveRegion(page)).toHaveText(noteOf(1));
   expect(await hasClass(edgeBubble(page), 'show')).toBe(false);
   expect(await hasClass(bossBubble(page), 'show')).toBe(false);
 
   await page.clock.runFor(600);
-  await noButton(page).click(); // pasados los 4 s: tarjeta y queja en un solo anuncio
-  const card3 = await forbiddenCard(page).textContent();
+  await pressDj(page);
+  await pressDj(page); // pasados los 4 s: tema y queja en un solo anuncio
   const next = await liveRegion(page).textContent();
-  expect(next.startsWith(`${card3} `)).toBe(true);
-  const nextLine = next.slice(card3.length + 1);
-  expect(bossLines.forbidden).toContain(nextLine);
+  expect(next.startsWith(`${noteOf(2)} `)).toBe(true);
+  const nextLine = next.slice(noteOf(2).length + 1);
+  expect(bossLines.music).toContain(nextLine);
   expect(nextLine).not.toBe(line);
-  // El bocadillo visible solo lleva la queja del jefe.
+  // El bocadillo del jefe solo lleva su queja.
   await expect(edgeBubble(page).or(bossBubble(page)).filter({ hasText: nextLine })).toHaveCount(1);
-  // El botón ya no cuenta con la tarjeta como descripción: se anuncia por la región viva.
-  await expect(noButton(page)).not.toHaveAttribute('aria-describedby');
 
-  // Pasa el rato: la región se vacía sola.
   await page.clock.runFor(3100);
   await expect(liveRegion(page)).toHaveText('');
 });
 
-test('un texto de tarjeta repetido se vuelve a anunciar con el jefe callado', async ({ page }) => {
+test('un aviso repetido se vuelve a anunciar con el jefe callado', async ({ page }) => {
   await page.clock.install();
   await enterHall(page);
   await freezeClock(page);
@@ -2508,7 +2612,7 @@ test('un texto de tarjeta repetido se vuelve a anunciar con el jefe callado', as
     const stage = document.createElement('div');
     document.body.append(stage);
     const boss = createBoss({
-      brain: { react: () => null }, // siempre callado: solo queda la tarjeta
+      brain: { react: () => null }, // siempre callado: solo queda el aviso
       hallway: { isVisible: () => false },
       sound: { play() {} },
       stage,
@@ -2520,11 +2624,11 @@ test('un texto de tarjeta repetido se vuelve a anunciar con el jefe callado', as
       characterData: true,
       subtree: true,
     });
-    globalThis.cardBoss = boss;
-    boss.disturb('forbidden', 'Igual.');
+    globalThis.noteBoss = boss;
+    boss.disturb('music', 'Igual.');
   });
   await page.clock.runFor(20);
-  await page.evaluate(() => globalThis.cardBoss.disturb('forbidden', 'Igual.'));
+  await page.evaluate(() => globalThis.noteBoss.disturb('music', 'Igual.'));
   await page.clock.runFor(400);
   const seen = await page.evaluate(() => globalThis.announced);
   expect(seen[0]).toBe('Igual.');
@@ -2534,6 +2638,7 @@ test('un texto de tarjeta repetido se vuelve a anunciar con el jefe callado', as
 
 // Una molestia callada por el hueco de 4 s sigue contando para el sueño del jefe, pero no lo despierta.
 test('una molestia callada reinicia los 6 s de un jefe despierto', async ({ page }) => {
+  await loadDice(page);
   await page.clock.install();
   await enterHall(page);
   await freezeClock(page);
@@ -2541,7 +2646,7 @@ test('una molestia callada reinicia los 6 s de un jefe despierto', async ({ page
   await bossBody(page).click(); // t = 0: despierto, habla
   await expect(hallBoss(page)).toHaveClass(/awake/);
   await page.clock.runFor(3500);
-  await noButton(page).evaluate((button) => button.click()); // dentro del hueco: calla
+  await pressDj(page); // dentro del hueco: calla
   await expect(bossBubble(page)).not.toHaveClass(/show/);
   await page.clock.runFor(5500); // 9 s desde el toque, 5,5 s desde la molestia
   await expect(hallBoss(page)).toHaveClass(/awake/);
@@ -2553,35 +2658,29 @@ test('una molestia callada nunca despierta a un jefe dormido', async ({ page }) 
   await page.clock.install();
   await enterHall(page);
   await freezeClock(page);
-  await centerOn(forbiddenToy(page));
-  await noButton(page).evaluate((button) => button.click()); // queja por el borde, duerme
+  await centerOn(dj(page));
+  await pressDj(page); // queja por el borde, duerme
   await centerOn(hallBoss(page));
   await expect.poll(() => bossVisible(page)).toBe(true);
   await page.clock.runFor(1000);
-  await noButton(page).evaluate((button) => button.click()); // dentro del hueco, con él a la vista
-  await cansToy(page)
-    .locator('.vend-hit')
-    .evaluate((hit) => hit.click());
+  await pressDj(page);
+  await pressDj(page); // otro tema dentro del hueco, con él a la vista
   await expect(hallBoss(page)).not.toHaveClass(/awake/);
   await expect(bossBubble(page)).not.toHaveClass(/show/);
 });
 
-test('con el jefe a la vista un juguete lo despierta y su queja sale junto a él', async ({
-  page,
-}) => {
+test('con el jefe a la vista un tema lo despierta y su queja sale junto a él', async ({ page }) => {
   await page.clock.install();
   await page.setViewportSize({ width: 1366, height: 768 });
   await enterHall(page);
   await freezeClock(page);
   await centerOn(hallBoss(page));
   await expect.poll(() => bossVisible(page)).toBe(true);
-  // Las latas quedan lejos, pero el golpe llega igual: aquí importa dónde sale la queja.
-  await cansToy(page)
-    .locator('.vend-hit')
-    .evaluate((hit) => hit.click());
+  // El DJ queda lejos, pero el clic llega igual: aquí importa dónde sale la queja.
+  await pressDj(page);
   await expect(bossBubble(page)).toHaveClass(/show/);
   await expect(hallBoss(page)).toHaveClass(/awake/);
-  expect(bossLines.cans).toContain(await bossBubble(page).textContent());
+  expect(bossLines.music).toContain(await bossBubble(page).textContent());
   await expect(edgeBubble(page)).not.toHaveClass(/show/);
 });
 
@@ -2620,7 +2719,7 @@ test('una voz idéntica se vuelve a anunciar y la región viva es una sola', asy
   expect(seen.at(-1)).toBe('Igual.');
 });
 
-test('arrastrar sobre un juguete o sobre el jefe no lo activa', async ({ page }) => {
+test('arrastrar sobre el DJ o el jefe no lo activa', async ({ page }) => {
   await enterHall(page);
   const drag = async (locator) => {
     await locator.scrollIntoViewIfNeeded();
@@ -2631,12 +2730,9 @@ test('arrastrar sobre un juguete o sobre el jefe no lo activa', async ({ page })
     await page.mouse.move(x - 12, y, { steps: 4 }); // más de 7 px, sin salir del botón
     await page.mouse.up();
   };
-  await drag(bubblesToy(page).locator('.bubble').nth(12));
-  await expect(bubblesToy(page).locator('[aria-pressed="true"]')).toHaveCount(0);
-  await drag(noButton(page));
-  await expect(forbiddenCard(page)).toHaveText('Prohibido tocar.');
-  await drag(hitButton(page));
-  await expect(cansToy(page).locator('.can.gone')).toHaveCount(0);
+  await drag(djBody(page));
+  await expect(dj(page)).not.toHaveClass(/playing/);
+  await expect(djBubble(page)).not.toHaveClass(/show/);
   await drag(bossBody(page));
   await expect(hallBoss(page)).not.toHaveClass(/awake/);
   await drag(bossNose(page));
@@ -2644,21 +2740,17 @@ test('arrastrar sobre un juguete o sobre el jefe no lo activa', async ({ page })
   await expect(bossBubble(page)).not.toHaveClass(/show/);
   await expect(edgeBubble(page)).not.toHaveClass(/show/);
   // Y un toque corto sí funciona en el mismo sitio.
-  await noButton(page).click();
-  await expect(forbiddenCard(page)).not.toHaveText('Prohibido tocar.');
+  await djBody(page).click();
+  await expect(dj(page)).toHaveClass(/playing/);
 });
 
-test('con teclado: el jefe y los juguetes se activan y se anuncian', async ({ page }) => {
+test('con teclado: el jefe y el DJ se activan y se anuncian', async ({ page }) => {
   await enterHall(page);
-  await noButton(page).focus();
+  await djBody(page).focus();
   await page.keyboard.press('Enter');
-  await expect(forbiddenCard(page)).not.toHaveText('Prohibido tocar.');
-  await hitButton(page).focus();
+  await expect(djBody(page)).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Space');
-  await expect(cansToy(page).locator('.vend-window .can.gone')).toHaveCount(1);
-  await bubblesToy(page).getByRole('button').nth(4).focus();
-  await page.keyboard.press('Enter');
-  await expect(bubblesToy(page).locator('[aria-pressed="true"]')).toHaveCount(1);
+  await expect(djBody(page)).toHaveAttribute('aria-pressed', 'false');
   await bossBody(page).focus();
   await expect.poll(() => bossVisible(page)).toBe(true); // enfocarlo lo trae a la vista
   await page.keyboard.press('Enter');
@@ -2691,13 +2783,7 @@ test('botones reales con nombre y zona táctil de 44 px, y texto legible', async
     document.querySelector('.boss-bubble').classList.add('show');
     document.querySelector('.edge-bubble').classList.add('show');
     const contrasts = {};
-    for (const selector of [
-      '.forbidden-card',
-      '.forbidden-button .plate',
-      '.vend-hit',
-      '.boss-bubble',
-      '.edge-bubble',
-    ]) {
+    for (const selector of ['.dj-now', '.dj-bubble', '.boss-bubble', '.edge-bubble']) {
       const style = getComputedStyle(document.querySelector(selector));
       const [text, back] = [parse(style.color), parse(style.backgroundColor)];
       const [a, b] = [luminance(text.slice(0, 3)), luminance(back.slice(0, 3))];
@@ -2712,7 +2798,7 @@ test('botones reales con nombre y zona táctil de 44 px, y texto legible', async
     hall.scrollLeft = 0;
     return { sizes, contrasts };
   });
-  expect(report.sizes.length).toBeGreaterThanOrEqual(25 + 4);
+  expect(report.sizes.length).toBeGreaterThanOrEqual(3);
   for (const { name, width, height } of report.sizes) {
     expect(name.length, 'cada botón con nombre').toBeGreaterThan(0);
     expect(width, name).toBeGreaterThanOrEqual(43.9);
@@ -2731,20 +2817,36 @@ for (const size of [
   { width: 640, height: 300 },
   { width: 1366, height: 768 },
 ]) {
-  test(`el jefe y los juguetes caben en ${size.width}x${size.height}`, async ({ page }) => {
+  test(`el jefe y el DJ caben en ${size.width}x${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.clock.install();
     const errors = collectErrors(page);
     await enterHall(page);
     await freezeClock(page);
     const view = await page.locator('#hallway').boundingBox();
-    for (const target of [bubblesToy(page), forbiddenToy(page), hallBoss(page), cansToy(page)]) {
+    for (const target of [dj(page), hallBoss(page)]) {
       await centerOn(target);
       const box = await target.boundingBox();
       expect(box.y).toBeGreaterThanOrEqual(view.y - 1);
       expect(box.y + box.height).toBeLessThanOrEqual(view.y + view.height + 1);
       expect(box.width).toBeGreaterThan(40);
     }
+    // La presentación más larga también cabe entera.
+    await centerOn(dj(page));
+    await djBubble(page).evaluate(
+      (element, lines) => {
+        element.textContent = lines.sort((a, b) => b.length - a.length)[0];
+        element.classList.add('show');
+      },
+      [...Object.values(intros), ...djLines.play, ...djLines.stop],
+    );
+    await expect
+      .poll(async () => (await djBubble(page).boundingBox()).y)
+      .toBeGreaterThanOrEqual(view.y - 1);
+    const speech = await djBubble(page).boundingBox();
+    expect(speech.x).toBeGreaterThanOrEqual(view.x);
+    expect(speech.x + speech.width).toBeLessThanOrEqual(view.x + view.width + 1);
+
     await centerOn(hallBoss(page));
     await bossBody(page).click();
     await expect(bossBubble(page)).toHaveClass(/show/);
@@ -2767,22 +2869,13 @@ test('con menos movimiento todo se resuelve al instante y nada se anima', async 
   await expect(hallBoss(page)).toHaveClass(/awake/);
   await expect(bossBubble(page)).toHaveClass(/show/);
   const durations = await page.evaluate(() =>
-    [
-      '.bubble',
-      '.can',
-      '.forbidden-button',
-      '.vend',
-      '.boss-bubble',
-      '.edge-bubble',
-      '.hall-boss [data-part="lid"]',
-    ].map((selector) => getComputedStyle(document.querySelector(selector)).transitionDuration),
+    ['.dj-bubble', '.boss-bubble', '.edge-bubble', '.hall-boss [data-part="lid"]'].map(
+      (selector) => getComputedStyle(document.querySelector(selector)).transitionDuration,
+    ),
   );
   for (const duration of durations) expect(duration).toBe('0s');
-  const bubble = bubblesToy(page).locator('.bubble').first();
-  await bubble.click();
-  await expect(bubble).toHaveAttribute('aria-pressed', 'true');
-  await hitButton(page).click();
-  await expect(cansToy(page).locator('.vend-window .can.gone')).toHaveCount(1);
+  await djBody(page).click();
+  await expect(dj(page)).toHaveClass(/playing/);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
 
@@ -2806,7 +2899,7 @@ test('el jefe solo respira a la vista y con el salón activo', async ({ page }) 
   await expect.poll(breathing).toBe(0);
 });
 
-test('los botones de juguetes y jefe no reciben foco en el plano ni en la entrada', async ({
+test('los botones del DJ y del jefe no reciben foco en el plano ni en la entrada', async ({
   page,
 }) => {
   // `focus()` no hace nada en lo tapado: ningún botón se queda con el foco.
@@ -2820,7 +2913,7 @@ test('los botones de juguetes y jefe no reciben foco en el plano ni en la entrad
       return count;
     });
   await enterHall(page);
-  expect(await focusable()).toBeGreaterThanOrEqual(25 + 4); // a la vista del salón, sí
+  expect(await focusable()).toBeGreaterThanOrEqual(3); // a la vista del salón, sí
   await openPlan(page);
   expect(await focusable()).toBe(0);
   await page.keyboard.press('Escape');
@@ -2829,22 +2922,20 @@ test('los botones de juguetes y jefe no reciben foco en el plano ni en la entrad
   expect(await focusable()).toBe(0);
   await passButton(page).click();
   await expectInHall(page);
-  expect(await focusable()).toBeGreaterThanOrEqual(25 + 4);
+  expect(await focusable()).toBeGreaterThanOrEqual(3);
   await openGame(page, 'snake');
   expect(await focusable()).toBe(0);
 });
 
-test('con sonido, cada juguete y el jefe suenan con su efecto', async ({ page }) => {
+test('con sonido, el DJ y el jefe suenan con su efecto', async ({ page }) => {
   await spyOnSound(page);
   await enterHall(page);
   await soundButton(page).click();
   await takePlayed(page);
-  await bubblesToy(page).locator('.bubble').first().click();
+  await djBody(page).click();
+  expect(await takePlayed(page)).toEqual(['triangle', 'triangle']); // coin
+  await djBody(page).click();
   expect(await takePlayed(page)).toEqual(['sine']); // pop
-  await noButton(page).click();
-  expect(await takePlayed(page)).toEqual(['triangle', 'triangle']); // squish
-  await hitButton(page).click();
-  expect(await takePlayed(page)).toEqual(['square', 'triangle']); // can
   await centerOn(hallBoss(page));
   await bossBody(page).click();
   expect(await takePlayed(page)).toEqual(['sawtooth', 'sawtooth']); // grumble
@@ -3509,9 +3600,7 @@ test.describe('Pokédex de Pablo (en la caja de objetos perdidos)', () => {
     await expectNoHorizontalOverflow(page);
   });
 
-  test('con menos movimiento no hay animaciones del diálogo', async ({
-    page,
-  }) => {
+  test('con menos movimiento no hay animaciones del diálogo', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await mockSprites(page);
     await enterHall(page);
@@ -3670,15 +3759,12 @@ test('de la entrada a la Pokédex solo con el teclado', async ({ page }) => {
   await expectHallReady(page);
   await expect(cabinet(page, 'chess')).toBeFocused();
 
-  // Juguete: las burbujas se revientan con Espacio y con Enter.
-  const bubbles = bubblesToy(page).getByRole('button');
-  await tabTo(page, bubbles.first());
+  // DJ Gengis: pincha con Espacio y para con Enter.
+  await tabTo(page, djBody(page));
   await page.keyboard.press('Space');
-  await expect(bubblesToy(page).locator('[aria-pressed="true"]')).toHaveCount(1);
-  await expect(bubbles.first()).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.press('Tab');
+  await expect(djBody(page)).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Enter');
-  await expect(bubblesToy(page).locator('[aria-pressed="true"]')).toHaveCount(2);
+  await expect(djBody(page)).toHaveAttribute('aria-pressed', 'false');
 
   // Pokédex: en la caja de objetos perdidos. Enter abre la caja, Tab llega a ella, Enter la saca
   // y Escape la guarda, con el foco de vuelta en su objeto.

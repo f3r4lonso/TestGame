@@ -17,6 +17,13 @@ export const CREATORS = [
   },
 ];
 
+// Quien pone la música: DJ Gengis en el salón, Ariel fuera de él.
+export const MUSICIAN = {
+  who: 'DJ Gengis (Ariel)',
+  work: 'La música del salón y de Bad Education',
+  url: 'https://suno.com/@monstergengis',
+};
+
 // Los repositorios del salón.
 export const OURS = [
   { who: 'El salón', work: 'Sorry, My AI Did It', repo: 'f3r4lonso/TestGame' },
@@ -45,17 +52,26 @@ function link(url, text, label) {
   return anchor;
 }
 
+function creditRow({ who, work }, anchor) {
+  const row = node('li', 'support-row');
+  const text = node('span', 'support-name');
+  text.append(node('strong', '', who), ` · ${work}`);
+  row.append(text, anchor);
+  return row;
+}
+
+function musicList() {
+  const list = node('ul', 'support-list');
+  const anchor = link(MUSICIAN.url, 'Escuchar en Suno', `Escuchar a ${MUSICIAN.who} en Suno`);
+  list.append(creditRow(MUSICIAN, anchor));
+  return list;
+}
+
 function repoList(items) {
   const list = node('ul', 'support-list');
-  for (const { who, work, repo } of items) {
-    const row = node('li', 'support-row');
-    const text = node('span', 'support-name');
-    text.append(node('strong', '', who), ` · ${work}`);
-    row.append(
-      text,
-      link(githubUrl(repo), '★ Dar estrella', `Dar una estrella a ${who} en GitHub`),
-    );
-    list.append(row);
+  for (const item of items) {
+    const label = `Dar una estrella a ${item.who} en GitHub`;
+    list.append(creditRow(item, link(githubUrl(item.repo), '★ Dar estrella', label)));
   }
   return list;
 }
@@ -72,6 +88,7 @@ export function createSupport() {
   for (const paragraph of SUPPORT_MESSAGE) section.append(node('p', '', paragraph));
 
   section.append(node('h4', 'support-heading', 'Creadores de los juegos'), repoList(CREATORS));
+  section.append(node('h4', 'support-heading', 'La música'), musicList());
   section.append(node('h4', 'support-heading', 'Y si te gustó el salón'), repoList(OURS));
 
   const social = socialLinks();

@@ -2,6 +2,7 @@
 import { bossArt } from './assets/boss-art.js';
 
 const BUBBLE_MS = 3000; // lo que dura el bocadillo
+const PUNCHLINE_MS = 1800; // la pausa de un chiste en dos tiempos
 const SLEEP_MS = 6000; // sin que lo molesten, vuelve a dormirse
 const SQUEEZE_MS = 160;
 const REANNOUNCE_MS = 150; // el texto queda vacío este rato para que se vuelva a anunciar
@@ -98,20 +99,32 @@ export function createBoss({ brain, hallway, sound, stage = document.getElementB
     bubble.style.setProperty('--tail', `${clamp(tail, 14, Math.max(14, width - 34))}px`);
   }
 
+  // Una frase o un chiste en dos tiempos, [pregunta, remate]: se lee de una vez y se ve por partes.
   function say(line, near, note = '') {
-    announce(note ? `${note} ${line}` : line);
+    const [first, punchline] = [line].flat();
+    announce([note, first, punchline].filter(Boolean).join(' '));
     const shown = near ? bubble : edge;
     (near ? edge : bubble).classList.remove('show');
-    shown.textContent = line;
-    shown.classList.add('show');
-    if (near) place();
+    const show = (text) => {
+      shown.textContent = text;
+      shown.classList.add('show');
+      if (near) place();
+    };
+    show(first);
     clearTimeout(bubbleTimer);
-    bubbleTimer = setTimeout(hush, BUBBLE_MS);
+    if (!punchline) {
+      bubbleTimer = setTimeout(hush, BUBBLE_MS);
+      return;
+    }
+    bubbleTimer = setTimeout(() => {
+      show(punchline);
+      bubbleTimer = setTimeout(hush, BUBBLE_MS);
+    }, PUNCHLINE_MS);
   }
 
   // Tocarlo a él (`poke`) siempre lo despierta y se contesta junto a él. Las demás molestias
   // lo despiertan solo si está a la vista; si no, la queja sale por el borde.
-  // `note` es el texto visible del juguete (la tarjeta del botón «No»): se anuncia siempre, solo
+  // `note` es lo que acaba de pasar (el tema que suena y quién lo presenta): se anuncia siempre, solo
   // o seguido de la queja del jefe, para que quien usa un lector de pantalla lo oiga una vez.
   // El hueco entre bocadillos limita al jefe, no a la nota.
   function disturb(source, note = '') {
@@ -146,5 +159,5 @@ export function createBoss({ brain, hallway, sound, stage = document.getElementB
     element.classList.toggle('in-view', entry.isIntersecting);
   }).observe(element);
 
-  return { element, disturb };
+  return { element, disturb, announce };
 }

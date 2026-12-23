@@ -1,13 +1,13 @@
 # Salón recreativo (`games/portal/`)
 
 El portal es un salón recreativo: quien entra pasa por un mostrador, da su nombre al jefe y recorre un pasillo de
-máquinas. Cada máquina es un juego y entre ellas hay tres juguetes y el jefe dormido en su silla. Desde los controles
+máquinas. Cada máquina es un juego y entre ellas están DJ Gengis en su cabina y el jefe dormido en su silla. Desde los controles
 se abren el plano, con buscador y filtros, y la caja de objetos perdidos (abajo). Este directorio **no lleva
 `index.html`** y el servidor no sirve este archivo: la página es `index.html` en la raíz, con `main.js` y `style.css`.
 
 Cada módulo hace una cosa: `entrance` (mostrador y nombre), `hallway` (desplazamiento, arrastre y pantallas encendidas),
 `cabinet` y `assets/` (muebles y dibujos SVG), `player` (entrar en una máquina y la capa del juego), `floor-plan`,
-`boss` y `boss-brain` (el jefe y sus frases), `toys`, `sound`, `storage` y `catalog` (la lista de juegos).
+`boss` y `boss-brain` (el jefe y sus frases), `dj` y `dj-music` (DJ Gengis y sus temas), `sound`, `storage` y `catalog` (la lista de juegos).
 `lost/`, `pokedex/` y `tools/` se explican abajo. Se prueba con `tests/portal/` (unitarias, incluido el presupuesto de 300 KB de la
 primera carga) y `tests/portal.spec.mjs` (e2e). Las guías están en `docs/art/style-guide.md` y `docs/design/jefe.md`.
 
@@ -16,6 +16,13 @@ primera carga) y `tests/portal.spec.mjs` (e2e). Las guías están en `docs/art/s
 Mínimo: Safari 16.4, Firefox 121 y Chromium reciente. El diseño usa consultas de contenedor (`@container`), `:has()`,
 `color-mix()` y `dvh` dentro de una propiedad personalizada. En navegadores más antiguos la maqueta se descuadra; no hay
 alternativa de repuesto.
+
+## La música de DJ Gengis
+
+Un toque en su cabina pincha el siguiente tema y otro lo para. Los temas están en `TRACKS` (`dj-music.js`) y los MP3 en
+`music/`, con sus créditos en `music/CREDITS.md`. Para añadir uno: el archivo `music/<id>.mp3`, su entrada en `TRACKS` y
+su presentación en `intros` (`dj-lines.js`). Cada tema se descarga al ponerlo. Calla dentro de un juego y nunca suena a la
+vez que el walkman (`sound.claimMusic`).
 
 ## La caja de objetos perdidos
 

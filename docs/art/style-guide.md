@@ -123,7 +123,7 @@ Los radios dependen de la pieza: mueble 22 px, botón 14 px, papel 4 px. Un pape
 
 ## Tono
 
-- Frases cortas, en español y de tú. Los botones dicen lo que hacen: "Entrar al salón", "Devolver al jefe".
+- Frases cortas, en español y de tú. Los botones dicen lo que hacen: "Entrar al salón", "Guardar en la caja".
 - El jefe es vago y gruñón. Se queja del trabajo, del timbre y de su siesta, nunca de quien juega.
 - Es horrendo de forma absurda: pelos, verruga, baba y lamparones. Nada en él alude a grupos reales de personas.
 - Los errores explican qué hacer, aunque los diga el jefe.
@@ -192,6 +192,13 @@ juego. Para cambiar un sprite, edita el script y vuelve a ejecutarlo: no retoque
 - **Bolsillo:** `<g data-pocket>` está vacío y su 0,0 es el centro de la boca del bolsillo. Cabe un aparato entre
   x -28 y 28, e y -44 y 48. El frente del bolsillo tapa lo que queda por debajo de 0.
 - El SVG no lleva nombre accesible: lo pone quien lo inserta, según el estado del jefe.
+
+## DJ Gengis
+
+`djArt` es un SVG de 460 x 560 con la cabina incluida; el borde inferior es el suelo. Dibujo propio a partir de cómo es
+Ariel: cresta corta, barba cerrada, ojos cerrados de quien escucha, camiseta negra con octógono y su bajo con correa
+estampada. Con música, `style.css` mueve `dj-head` y enciende `dj-led`. Caricatura cariñosa: no se exagera su cuerpo ni
+sus rasgos.
 
 ## La Pokédex de Pablo
 

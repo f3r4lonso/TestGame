@@ -1,4 +1,42 @@
 // Frases del jefe. Tono y reglas de tiempo: docs/design/jefe.md (si cambia una, cambia la otra).
+
+// Chistes malos de toda la vida. En dos tiempos: [pregunta, remate].
+const badJokes = [
+  ['¿Cuáles son las vacas más perezosas?', 'Vacaciones.'],
+  ['¿Qué hace un pez?', 'Nada.'],
+  'Van dos y se cae el del medio.',
+  ['¿Qué le dice un techo a otro?', 'Techo de menos.'],
+  ['¿Qué hace una abeja en el gimnasio?', 'Zum-ba.'],
+  ['¿Cómo se llama un oso sin dientes?', 'Un osito de goma.'],
+  ['¿Cómo se dice pañuelo en japonés?', 'Saka-moko.'],
+  ['¿Cuál es el animal más antiguo?', 'La cebra, que está en blanco y negro.'],
+  ['¿Está Agustín?', 'No, estoy incomodín.'],
+  ['¿Qué le dice una impresora a otra?', '¿Esa hoja es tuya o es impresión mía?'],
+  ['¿Cómo se despiden los químicos?', 'Ácido un placer.'],
+  ['¿Por qué el tomate no toma café?', 'Porque toma té.'],
+];
+
+const brokenSayings = [
+  'Camarón que se duerme, no se le miran los dientes.',
+  'A quien madruga, buena sombra le cobija.',
+  'Más vale pájaro en mano que cuchara de palo.',
+  'Siempre hay un tuerto para un descosido.',
+  'Dime con quién andas y el olmo te dará peras.',
+  'A río revuelto, calumnia, que algo queda.',
+  'El que madruga encuentra todo cerrado.',
+  'Ni lo sé ni falta que me importa.',
+];
+
+// Los Simpson, doblaje de España.
+const simpsonsQuotes = [
+  'A la grande la llamo Mordiscos.',
+  'La moraleja es: no os esforcéis.',
+  'Multiplícate por cero.',
+  'Nucelar. La palabra es nucelar.',
+  'Era mi primerito día.',
+  'Yo no he sido.',
+];
+
 export const bossLines = {
   // Se le toca a él o a su nariz.
   poke: [
@@ -10,26 +48,20 @@ export const bossLines = {
     'Otro toque y cobro la butaca por horas.',
     'Sí, sí, trabajo. Mira cómo trabajo.',
     'Ya voy. Ya voy. Bueno, no voy.',
+    ...badJokes,
+    ...brokenSayings,
+    ...simpsonsQuotes,
   ],
-  // Se pulsa el botón «No».
-  forbidden: [
-    'Pone «No». Es una sugerencia muy clara.',
-    'Ese botón se toca con el pensamiento, no con el dedo.',
-    'Lo pone en rojo y todo. Y con letras gordas.',
-    'Cada pulsación me quita un cacho de siesta.',
-    'Un día lo quito y me quedo sin excusas.',
-    'Ese botón no hace nada. Como yo, pero con más luz.',
-    'Prohibido tocar. Prohibido despertarme. Prohibido todo, vaya.',
-  ],
-  // Se golpea la máquina de latas.
-  cans: [
-    'Esa máquina ya cobra sola. Yo cobro por mirar.',
-    'Una lata menos. Y yo sin cena.',
-    'Con cuidado. Luego hay que barrer y no seré yo.',
-    'Qué ruido. Mi siesta tenía reservada la tarde.',
-    'Si se atasca, se atasca. No es mi turno.',
-    'Las latas caen solas. Pregúntale a la gravedad.',
-    '¡Clonc! Mis oídos se han ido de baja.',
+  // DJ Gengis pone un tema.
+  music: [
+    'Conquista el botón de apagar.',
+    'Baja eso. Mi siesta no tiene estribillo.',
+    'Ese Gengis no descansa nunca. Qué mala influencia.',
+    'Qué ritmo. Casi muevo un pie. Casi.',
+    'Yo también pincho. Sobre todo planes.',
+    'La música amansa a las fieras. A mí me desvela.',
+    'Otro tema y cobro entrada al silencio.',
+    'Eso es un temazo. Para otro salón.',
   ],
   // Sacan de la caja de objetos perdidos el aparato de Pablo. Valen para el jefe dormido y el despierto.
   pokedex: [

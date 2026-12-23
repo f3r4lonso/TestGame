@@ -106,8 +106,7 @@ body {
 .hall-boss-body,
 .cabinet,
 .about-sign,
-.bubble,
-.forbidden-button {
+.hall-dj-body {
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -1557,263 +1556,94 @@ body {
   box-shadow: 0 0 0 6px var(--ink);
 }
 
-/* ===== Juguetes y jefe del pasillo =====
-   Burbujas, botón prohibido, máquina de latas y el jefe en su butaca (games/portal/toys.js y boss.js).
-   Todo con `transform` y `opacity`; con menos movimiento la regla del final lo deja inmediato. */
+/* ===== DJ Gengis y el jefe del pasillo =====
+   games/portal/dj.js y boss.js. Solo se animan `transform` y `opacity`; con menos movimiento
+   la regla del final lo deja quieto. */
 
 .toy,
 .hall-boss {
   flex: none;
 }
 
-/* Burbujas: plástico de embalar colgado de la pared */
-.toy-bubbles {
-  --bubble: 44px;
-  display: grid;
-  grid-template-columns: repeat(5, var(--bubble));
-  gap: 4px;
-  align-self: center;
-  padding: 10px;
-  border: 4px solid var(--ink);
-  border-radius: 12px;
-  background: var(--carpet);
-  box-shadow: 0 8px 0 var(--ink-deep);
-}
-
-.bubble {
+.hall-dj {
   position: relative;
-  width: var(--bubble);
-  height: var(--bubble);
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: #bfeaf2;
-  box-shadow:
-    inset -5px -6px 0 #7fbccb,
-    0 4px 0 #5d9aa9;
-  cursor: pointer;
-  transition:
-    transform 0.14s var(--spring),
-    box-shadow 0.14s,
-    background-color 0.14s;
-}
-
-.bubble::before {
-  position: absolute;
-  top: 18%;
-  left: 20%;
-  width: 24%;
-  height: 24%;
-  border-radius: 50%;
-  background: #fff;
-  content: '';
-}
-
-.bubble:focus-visible {
-  z-index: 1;
-  box-shadow:
-    inset -5px -6px 0 #7fbccb,
-    0 4px 0 #5d9aa9,
-    0 0 0 8px var(--ink);
-}
-
-.bubble:active,
-.bubble[aria-pressed='true'] {
-  transform: translateY(4px) scale(1.04, 0.92);
-  box-shadow: inset -5px -6px 0 #7fbccb;
-}
-
-/* Reventada: aplastada, sin brillo y más oscura */
-.bubble[aria-pressed='true'] {
-  background: #7fbccb;
-  transform: translateY(5px) scale(0.84, 0.5);
-  cursor: default;
-}
-
-.bubble[aria-pressed='true']::before {
-  opacity: 0;
-}
-
-.bubble[aria-pressed='true']:focus-visible {
-  box-shadow: 0 0 0 8px var(--ink);
-}
-
-/* Prohibido tocar: tarjeta, botón blando y pedestal */
-.toy-forbidden {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   align-self: flex-end;
-  width: clamp(176px, calc(var(--cab-h) * 0.42), 240px);
+  height: calc(var(--cab-h) * 0.76);
+  aspect-ratio: 460 / 560;
 }
 
-.forbidden-card {
+.hall-dj:has(.dj-bubble.show) {
+  z-index: 2;
+}
+
+.hall-dj-body {
+  display: block;
   width: 100%;
-  min-height: 4.4rem;
-  margin-bottom: 18px;
-  padding: 8px 12px;
-  border: 4px solid #e9472f;
-  border-radius: 8px;
-  background: var(--cream);
-  color: var(--ink);
-  font-size: 1.0625rem;
-  font-weight: 700;
-  line-height: 1.3;
-  text-align: center;
-  text-wrap: balance;
-  display: grid;
-  place-items: center;
-}
-
-.forbidden-button {
-  --edge: #8f2114;
-  --depth: 10px;
-  display: grid;
-  place-items: center;
-  width: clamp(104px, calc(var(--cab-h) * 0.3), 150px);
-  aspect-ratio: 1;
+  height: 100%;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: #e9472f;
-  box-shadow: 0 var(--depth) 0 var(--edge);
+  border-radius: 18px;
+  background: none;
   cursor: pointer;
-  transition:
-    transform 0.14s var(--spring),
-    box-shadow 0.14s;
 }
 
-.forbidden-button:focus-visible {
-  box-shadow:
-    0 var(--depth) 0 var(--edge),
-    0 0 0 8px var(--ink);
+.hall-dj-body svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
-.forbidden-button:active {
-  transform: translateY(var(--depth)) scale(1.08, 0.86);
-  box-shadow: 0 0 0 var(--edge);
-}
-
-/* Sobre el tomate no se escribe: el rótulo va en una placa crema. */
-.plate {
-  padding: 6px 14px;
-  border-radius: 8px;
-  background: var(--cream);
-  color: var(--ink);
-  font:
-    400 1.5rem/1 Bungee,
-    sans-serif;
-}
-
-.forbidden-post {
-  width: 56px;
-  height: clamp(28px, calc(var(--cab-h) * 0.16), 90px);
-  margin-top: var(--depth, 10px);
-  border-top: 8px solid var(--mustard);
-  border-radius: 6px 6px 0 0;
-  background: var(--ink);
-}
-
-/* Máquina de latas */
-.vend {
-  display: grid;
-  grid-template-rows: 1fr auto auto;
-  gap: 10px;
-  align-self: flex-end;
-  width: clamp(140px, calc(var(--cab-h) * 0.36), 190px);
-  height: max(196px, calc(var(--cab-h) * 0.68));
-  padding: 12px;
-  border: 5px solid #5a3596;
-  border-radius: 14px 14px 6px 6px;
-  background: #7a4fc0;
+.dj-head {
+  transform-box: fill-box;
   transform-origin: 50% 100%;
 }
 
-.vend.hit {
-  animation: vend-hit 0.26s;
+body:not(:has(dialog[open])) #hallway:not([inert]) .hall-dj.playing.in-view .dj-head {
+  animation: dj-nod 0.5s ease-in-out infinite alternate;
 }
 
-@keyframes vend-hit {
-  30% {
-    transform: rotate(-2.5deg) translateX(-3px);
+body:not(:has(dialog[open])) #hallway:not([inert]) .hall-dj.playing.in-view .dj-led {
+  animation: dj-led 1s steps(2, jump-none) infinite;
+}
+
+body:not(:has(dialog[open])) #hallway:not([inert]) .hall-dj.playing.in-view .dj-led-b {
+  animation-delay: -0.5s;
+}
+
+@keyframes dj-nod {
+  to {
+    transform: translateY(5px) rotate(3deg);
   }
-  65% {
-    transform: rotate(2deg) translateX(2px);
+}
+
+@keyframes dj-led {
+  to {
+    opacity: 0.25;
   }
 }
 
-.vend-window {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(2, 1fr);
-  gap: 8px;
-  min-height: 0;
-  padding: 8px;
-  border: 4px solid var(--ink);
-  border-radius: 8px;
-  background: var(--ink-deep);
-  pointer-events: none; /* una lata que cae pasa por encima del botón sin taparlo */
-}
-
-.can {
-  position: relative;
-  min-height: 0;
-  border-top: 6px solid #cfd5dd;
-  border-radius: 5px;
-  background: var(--can-color);
-}
-
-.can::before {
+/* El tema que suena, en el faldón de la cabina */
+.dj-now {
   position: absolute;
-  inset: 28% 0 24%;
-  background: var(--cream);
-  content: '';
-}
-
-.can::after {
-  position: absolute;
-  inset: 40% 28% 36%;
-  border-radius: 2px;
-  background: var(--ink);
-  content: '';
-}
-
-.vend-window .can {
-  transition:
-    transform 0.28s cubic-bezier(0.5, 0, 0.9, 0.6),
-    opacity 0.28s;
-}
-
-.vend-window .can.gone {
-  opacity: 0;
-  transform: translateY(70%);
-}
-
-.vend-hit {
-  width: 100%;
-}
-
-.vend-tray {
-  display: grid;
-  place-items: center;
-  height: 42px;
+  right: 5%;
+  bottom: 1.5%;
+  left: 5%;
   overflow: hidden;
-  border: 4px solid var(--ink);
-  border-radius: 8px;
-  background: var(--ink-deep);
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.tray-can {
-  width: 32px;
-  height: 24px;
-  visibility: hidden;
-  transform: translateY(-30px);
-  transition: transform 0.28s cubic-bezier(0.5, 0, 0.9, 0.6);
-}
-
-.has-can .tray-can {
-  visibility: visible;
-  transform: none;
+.playing .dj-now {
+  background: var(--mustard);
 }
 
 /* El jefe en su butaca. El dibujo, dormido y despierto, está en games/portal/assets/boss-art.js */
@@ -1892,6 +1722,7 @@ body:not(:has(dialog[open])) #hallway:not([inert]) .hall-boss.in-view:not(.awake
 
 /* Bocadillos: aviso de papel crema, texto tinta y borde tomate. Nunca estorban al tacto. */
 .boss-bubble,
+.dj-bubble,
 .edge-bubble {
   padding: 10px 14px;
   border: 4px solid #e9472f;
@@ -1913,6 +1744,7 @@ body:not(:has(dialog[open])) #hallway:not([inert]) .hall-boss.in-view:not(.awake
 }
 
 .boss-bubble.show,
+.dj-bubble.show,
 .edge-bubble.show {
   visibility: visible;
   opacity: 1;
@@ -1946,6 +1778,32 @@ body:not(:has(dialog[open])) #hallway:not([inert]) .hall-boss.in-view:not(.awake
   background: var(--cream);
   content: '';
   transform: translateY(-9px) rotate(45deg);
+}
+
+/* DJ Gengis: centrado sobre él y nunca más ancho que su cabina */
+.dj-bubble {
+  position: absolute;
+  bottom: 101%;
+  left: 50%;
+  z-index: 3;
+  width: max-content;
+  max-width: 100%;
+  border-color: #7a4fc0;
+  text-align: center;
+  transform: translateX(-50%) scale(0.85);
+  transform-origin: 50% 100%;
+}
+
+.dj-bubble.show {
+  transform: translateX(-50%);
+}
+
+/* Sin sitio por encima, el bocadillo se ensancha para quedarse en pocas líneas. */
+@media (max-height: 480px) {
+  .dj-bubble {
+    bottom: 88%;
+    max-width: 160%;
+  }
 }
 
 /* Con el jefe fuera de la vista: franja al pie del pasillo, lejos de los controles */
@@ -2146,7 +2004,8 @@ body:not(:has(dialog[open])) #hallway:not([inert]) .hall-boss.in-view:not(.awake
 }
 
 @keyframes loop-truco-espada {
-  45%, 60% {
+  45%,
+  60% {
     transform: translateY(-5px);
   }
 }

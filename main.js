@@ -7,12 +7,13 @@ import { games } from './games/portal/catalog.js';
 import { POKEDEX_ENABLED } from './games/portal/config.js';
 import { createEntrance } from './games/portal/entrance.js';
 import { createAboutSign, createFloorPlan } from './games/portal/floor-plan.js';
+import { djLines } from './games/portal/dj-lines.js';
+import { createDj } from './games/portal/dj.js';
 import { createHallway } from './games/portal/hallway.js';
 import { stations } from './games/portal/layout.js';
 import { bindFullscreenButton, createPlayer } from './games/portal/player.js';
 import { createSound } from './games/portal/sound.js';
 import { getSession, setSession } from './games/portal/storage.js';
-import { createToy } from './games/portal/toys.js';
 
 const INSIDE_KEY = 'sma_portal_inside'; // '1' tras pasar por la entrada
 const SPOT_KEY = 'sma_portal_spot'; // máquina más centrada
@@ -38,12 +39,14 @@ const player = createPlayer({
     const cabinet = hallway.element(game.id);
     if (cabinet) refreshRecord(cabinet, game.id);
     box?.gameClosed();
+    dj.restore();
   },
 });
 
 function openGame(game, trigger) {
   if (!player.isOpen()) sound.play('coin');
   box?.gameOpened();
+  dj.suspend();
   player.open(game, trigger);
   setHallActive(false);
 }
@@ -58,12 +61,19 @@ const boss = createBoss({
   sound,
 });
 
+const dj = createDj({
+  brain: createBossBrain({ lines: djLines, gap: 0 }),
+  announce: boss.announce,
+  onTrack: (note) => boss.disturb('music', note),
+  sound,
+});
+
 const builders = {
   cabinet(id) {
     const game = games.find((entry) => entry.id === id);
     return createCabinet(game, { onOpen: openGame });
   },
-  toy: (id) => createToy(id, { onDisturb: boss.disturb, sound }),
+  toy: () => dj.element,
   boss: () => boss.element,
   about: () => createAboutSign({ onOpen: (sign) => floorPlan.openAbout(sign) }),
 };
@@ -97,9 +107,7 @@ const entrance = createEntrance(entranceRoot, {
     entrance.hide();
     setAtDesk(false);
     // En la misma tarea que reactiva el pasillo, para que no se mueva.
-    hallway
-      .element(hallway.spot())
-      .focus({ preventScroll: true, focusVisible: !lastInputPointer });
+    hallway.element(hallway.spot()).focus({ preventScroll: true, focusVisible: !lastInputPointer });
   },
 });
 

@@ -12,10 +12,6 @@ const EFFECTS = {
     ['triangle', 420, 130, 0, 0.12, 0.2],
     ['triangle', 150, 340, 0.12, 0.12, 0.14],
   ],
-  can: [
-    ['square', 620, 180, 0, 0.09, 0.06],
-    ['triangle', 240, 90, 0.07, 0.2, 0.2],
-  ],
   coin: [
     ['triangle', 988, 988, 0, 0.09, 0.16],
     ['triangle', 1319, 1319, 0.09, 0.32, 0.16],
@@ -56,6 +52,7 @@ export function createSound() {
   if (on) for (const type of GESTURES) addEventListener(type, firstGesture, true);
 
   const listeners = new Set();
+  let stopMusic = null; // cómo parar la música que suena ahora (DJ Gengis o el walkman)
 
   // Lo llama un gesto (el botón del sonido o el play del walkman): encender crea el contexto ahí mismo.
   function setOn(next) {
@@ -77,6 +74,11 @@ export function createSound() {
     onChange(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
+    },
+    // Solo suena una música a la vez: quien empieza para a la anterior.
+    claimMusic(stop) {
+      if (stopMusic !== stop) stopMusic?.();
+      stopMusic = stop;
     },
     // El contexto compartido (el walkman suena en él). Solo existe con el sonido encendido y tras un gesto.
     context() {
