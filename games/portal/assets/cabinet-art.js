@@ -48,6 +48,8 @@ const text = (x, y, value, size, fill) =>
 const loop = (name, content) => `<g class="loop-${name}">${content}</g>`;
 const at = (transform, content) => `<g transform="${transform}">${content}</g>`;
 const backdrop = (fill) => rect(0, 0, 140, 110, fill);
+const layer = (file, x, y, w, h) =>
+  `<image href="games/portal/assets/${file}.webp" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
 const grid = (cols, rows, cell) =>
   Array.from({ length: cols * rows }, (_, i) => cell(i % cols, Math.floor(i / cols))).join('');
 // Recorre un plano de texto; el punto es un hueco.
@@ -689,37 +691,18 @@ function bakerWoman() {
   );
 }
 
+// Arte del propio juego: el estadio, Messi, Yamal y el balón que flota sobre ellos.
 function mundial2026() {
-  const head =
-    dot(48, 65, 33, INK) +
-    dot(48, 65, 29, '#efaa70') +
-    shape('M17 72Q3 45 26 34L18 24L40 30L45 18L60 30Q77 29 79 49L54 44L38 57L36 73Z', INK) +
-    dot(32, 71, 8, '#efaa70') +
-    dot(65, 60, 5, INK) +
-    line('M56 50l13 3M58 81q8 1 13-6', INK, 4);
-  const ball =
-    dot(104, 32, 25, INK) +
-    dot(104, 32, 22, CREAM) +
-    shape(
-      'M104 22l10 7-4 11h-12l-4-11zM96 11h16l-8 6zM82 23l8 4-8 10zM126 23l-8 4 8 10zM86 47l8-2 2 9zM122 47l-8-2-2 9z',
-      INK,
-    ) +
-    line('M104 14v10M87 26l9 4M112 30l9-4M100 38l-8 10M108 38l8 10', INK, 2);
   return (
-    backdrop('#2859a9') +
-    rect(0, 76, 140, 34, '#269959') +
-    line('M0 94h140M108 76l22 34', CREAM, 3) +
-    shape('M7 110Q42 69 84 110Z', MUSTARD) +
-    `<g data-part="head">${head}</g>` +
-    line('M81 22l-5-7M86 56l-4 8M96 61v8', MUSTARD, 3) +
-    loop('mundial-ball', ball)
+    backdrop('#15112f') +
+    layer('mundial-2026', 0, 0, 140, 110) +
+    `<g data-part="head">${layer('mundial-2026-players', 0, 0, 140, 110)}</g>` +
+    loop('mundial-ball', dot(70, 26, 14, INK) + layer('mundial-2026-ball', 57, 13, 26, 26))
   );
 }
 
 // Arte del propio juego: Andrin en su pupitre y, en otra capa, la sombra del profesor Steiner.
 function badEducation() {
-  const layer = (file, x, y, w, h) =>
-    `<image href="games/portal/assets/${file}.webp" x="${x}" y="${y}" width="${w}" height="${h}"/>`;
   return (
     backdrop('#1a1712') +
     layer('bad-education', 0, 0, 140, 110) +
