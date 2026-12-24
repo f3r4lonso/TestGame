@@ -18,3 +18,6 @@ Thumbs.db
 /push-git.cjs
 /*.cjs
 /test-fix.js
+# Wrangler (servidor del hacker)
+/server/hack/.wrangler/
+/server/hack/.dev.vars*

@@ -15,7 +15,16 @@ El creador juega con blancas. El primer invitado ocupa negras. Cada navegador co
 
 `PORT` (por defecto `8080`), `HOST` (por defecto `0.0.0.0`) y `CHESS_DB` permiten configurar el servicio. Las jugadas y el resultado se guardan en `server/data/chess.sqlite` por defecto. Conserva ese archivo en un volumen persistente y haz copias de seguridad si lo alojas en un servidor.
 
-GitHub Pages solo sirve archivos estáticos. Para jugar por internet hace falta desplegar este servidor en un alojamiento compatible con Node.js, con HTTPS y almacenamiento persistente. El piloto usa una sola instancia y consultas periódicas para sincronizar. Antes de abrirlo al público, conviene añadir límites de uso, caducidad de salas vacías y monitorización.
+GitHub Pages solo sirve archivos estáticos. Para jugar por internet hace falta desplegar este servidor en un alojamiento compatible con Node.js, con HTTPS y almacenamiento persistente. El piloto usa una sola instancia y consultas periódicas para sincronizar. Antes de abrirlo al público, conviene añadir monitorización.
+
+## Límites y caducidad
+
+- **Salas nuevas:** 30 por cliente y hora; la siguiente responde 429. El cliente es la IP de la conexión; en Railway, `X-Real-IP` o, si falta, la última de `X-Forwarded-For`. El contador vive en memoria y se reinicia con el servidor.
+- **Direcciones inválidas:** pedir `//` responde 400.
+- **Salas sin rival:** caducan a las 24 horas de crearse.
+- **Salas inactivas:** caducan tras 30 días sin que nadie se una, mueva, abandone o escriba en el chat. Consultar la sala no cuenta como actividad.
+
+Las salas caducadas se borran, con su chat, al arrancar y después una vez al día, así que pueden durar hasta un día más.
 
 ## Activar el chat en otro juego
 

@@ -76,19 +76,24 @@ async function body(req) {
   }
 }
 
-// Detrás de Railway la última IP de X-Forwarded-For la pone su proxy; el resto lo puede inventar el cliente.
+// Detrás de Railway, X-Real-IP trae la IP del cliente; por su CDN, la última de X-Forwarded-For puede ser
+// la de un nodo compartido. Fuera de Railway esas cabeceras las inventa cualquiera.
 function clientOf(req) {
-  const forwarded = process.env.RAILWAY_ENVIRONMENT && req.headers['x-forwarded-for'];
-  return (forwarded && forwarded.split(',').at(-1).trim()) || req.socket.remoteAddress;
+  if (process.env.RAILWAY_ENVIRONMENT) {
+    const ip = req.headers['x-real-ip'] || req.headers['x-forwarded-for']?.split(',').at(-1).trim();
+    if (ip) return ip;
+  }
+  return req.socket.remoteAddress;
 }
 
 // Añade `updated` a las bases anteriores. En una transacción: una fila a 0 se borraría por vieja.
 function migrate(db, time) {
   const columns = db.prepare('PRAGMA table_info(chess_rooms)').all();
-  if (columns.some((column) => column.name === 'updated')) return;
   db.exec('BEGIN');
-  db.exec('ALTER TABLE chess_rooms ADD COLUMN updated INTEGER NOT NULL DEFAULT 0');
-  db.prepare('UPDATE chess_rooms SET updated = ?').run(time);
+  if (!columns.some((column) => column.name === 'updated'))
+    db.exec('ALTER TABLE chess_rooms ADD COLUMN updated INTEGER NOT NULL DEFAULT 0');
+  // También en cada arranque: si se volvió a una versión anterior, sus salas quedaron sin fecha.
+  db.prepare('UPDATE chess_rooms SET updated = ? WHERE updated = 0').run(time);
   db.exec('COMMIT');
 }
 

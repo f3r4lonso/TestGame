@@ -404,3 +404,24 @@ test('al arrancar y cada día se borran las salas viejas y su chat', async (t) =
       await app.close();
     }
   }));
+
+test('en Railway manda X-Real-IP sobre la última de X-Forwarded-For', async (t) => {
+  railway(t, 'production');
+  const app = await open();
+  t.after(app.close);
+  const create = async (ip) => {
+    const response = await fetch(app.base + rooms, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Real-IP': ip,
+        'X-Forwarded-For': `${ip}, 203.0.113.7`,
+      },
+      body: '{}',
+    });
+    return response.status;
+  };
+  for (let i = 0; i < 30; i++) assert.equal(await create('198.51.100.1'), 201);
+  assert.equal(await create('198.51.100.1'), 429);
+  assert.equal(await create('198.51.100.2'), 201);
+});

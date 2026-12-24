@@ -17,6 +17,7 @@ import { mountPieceArt } from './piece-art.js';
     busy = false,
     offline = false,
     polling = false,
+    gone = false,
     storageFailed = false;
   const buttons = new Map(),
     files = [...'abcdefgh'],
@@ -154,12 +155,13 @@ import { mountPieceArt } from './piece-art.js';
     }
     $('invitation').hidden = room.ready;
     $('resign').disabled = !room.ready || !!room.result || busy || offline;
-    $('fresh').hidden = !room.result;
+    $('fresh').hidden = !room.result && !gone;
     if (room.result) {
       say(
         `${room.result.winner ? `Ganan ${names[room.result.winner].toLowerCase()}` : 'Tablas'}: ${room.result.reason}.`,
       );
-    } else if (offline) say('Se perdió la conexión. Intentando recuperar la partida…');
+    } else if (gone) say('Esta sala caducó y ya no existe.');
+    else if (offline) say('Se perdió la conexión. Intentando recuperar la partida…');
     else if (!room.ready)
       say('Eres Blancas. Comparte el enlace; la partida empieza cuando entre tu rival.');
     else
@@ -173,12 +175,14 @@ import { mountPieceArt } from './piece-art.js';
     polling = true;
     try {
       accept(await api(roomPath(room.id)));
-    } catch {
+    } catch (e) {
       offline = true;
+      // Una sala borrada no vuelve: se deja de preguntar.
+      if (e.status === 404) gone = true;
       draw();
     } finally {
       polling = false;
-      if (!room.result) setTimeout(sync, offline ? 2300 : 900);
+      if (!gone && !room.result) setTimeout(sync, offline ? 2300 : 900);
     }
   }
 
