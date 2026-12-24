@@ -1,5 +1,5 @@
 // Presupuesto de peso del salón. El servidor no comprime: se mide sumando los archivos tras gzip
-// (las WOFF2, a su tamaño real). La lista sale del grafo real de importaciones y de las reglas
+// (WOFF2 e imágenes comprimidas, a su tamaño real). La lista sale del grafo real de importaciones y de las reglas
 // @font-face, no de una lista fija que pueda quedarse atrás.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -80,7 +80,7 @@ function pageFiles() {
 function measure(files, kind) {
   return files.map((file) => {
     const raw = read(file);
-    const size = kind === 'font' ? raw.length : gzipSync(raw).length;
+    const size = kind === 'font' || kind === 'image' ? raw.length : gzipSync(raw).length;
     return { file: rel(file), raw: raw.length, size };
   });
 }
@@ -106,11 +106,17 @@ function table(rows, title) {
 
 function firstLoadRows() {
   const page = pageFiles();
+  const covers = new Set();
+  for (const script of page.js) {
+    const images = read(script).toString('utf8').matchAll(/<image\s+href="(games\/[^"]+\.(?:webp|png|jpg))"/g);
+    for (const [, path] of images) covers.add(resolve(ROOT, path));
+  }
   return [
     ...measure(page.html, 'text'),
     ...measure(page.css, 'text'),
     ...measure(page.js, 'text'),
     ...measure(page.fonts, 'font'),
+    ...measure([...covers], 'image'),
   ];
 }
 
@@ -125,6 +131,7 @@ test('la lista de la primera carga sale del grafo real y no incluye lo que se ca
     'games/portal/hallway.js',
     'games/portal/assets/boss-art.js',
     'games/portal/assets/cabinet-art.js',
+    'games/laberinto-arrakis/assets/cabinet.webp',
   ]) {
     assert.ok(files.includes(expected), `falta ${expected} en la primera carga`);
   }

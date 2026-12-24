@@ -10,6 +10,49 @@ function seedBoard(page, seed) {
   }, seed);
 }
 
+test('la ilustración de la carta coincide con el símbolo de la loseta', async ({ page }) => {
+  await seedBoard(page, 1);
+  const missing = [];
+  page.on('response', r => { if (r.status() >= 400) missing.push(r.url()); });
+  await page.goto('/games/laberinto-arrakis/index.html');
+  await page.getByRole('button', { name: 'Cómo jugar' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Empezar partida' }).click();
+  await expect(page.locator('#board .tile-art')).toHaveCount(49);
+  await expect(page.locator('.mission-card img.card-art')).toHaveAttribute('src', /23-trampa.webp$/);
+  await expect(page.locator('.card-target img')).toHaveAttribute('src', /icon-23.png$/);
+  await expect(page.locator('.active-goal img')).toHaveAttribute('src', /icon-23.png$/);
+  await expect(page.locator('.worm-marker')).toHaveAttribute('src', /worm-head.png$/);
+  await page.locator('#game img:visible').evaluateAll(images => Promise.all(images.map(i => i.decode())));
+  expect(missing).toEqual([]);
+  await page.getByRole('button', { name: 'Volver al menú' }).click();
+  await expect(page.locator('#setup')).toBeVisible();
+  await expect(page.locator('.active-goal, #spare-tile > *')).toHaveCount(0);
+});
+
+test('si faltan las texturas se conservan las salidas del laberinto', async ({ page }) => {
+  await page.route('**/board/tiles/*.png', route => route.abort());
+  await page.goto('/games/laberinto-arrakis/index.html');
+  await page.click('#setup .primary');
+  const corner = page.locator('.board-tile').first();
+  await expect(corner.locator('.passage.right')).toBeVisible();
+  await expect(corner.locator('.passage.bottom')).toBeVisible();
+  await expect(corner.locator('.passage')).toHaveCount(2);
+});
+
+test('el mapa y los controles caben en móvil horizontal', async ({ page }) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await page.goto('/games/laberinto-arrakis/index.html');
+  await page.selectOption('#player-count', '4');
+  await page.click('#setup .primary');
+  for (const selector of ['#board', '#confirm', '#objective']) {
+    const box = await page.locator(selector).boundingBox();
+    expect(box.y + box.height).toBeLessThanOrEqual(360);
+    expect(box.x + box.width).toBeLessThanOrEqual(740);
+  }
+});
+
 test('Mesa de Arrakis: inserción, movimiento y pase privado', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
