@@ -7,10 +7,14 @@ import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 import { Chess } from 'chess.js';
 import { createRoomChat } from './room-chat.mjs';
+import { handle as hack } from './hack/core.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const token = (bytes) => randomBytes(bytes).toString('base64url');
 const initial = new Chess().fen();
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const ROOMS_PER_HOUR = 30;
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -72,6 +76,22 @@ async function body(req) {
   }
 }
 
+// Detrás de Railway la última IP de X-Forwarded-For la pone su proxy; el resto lo puede inventar el cliente.
+function clientOf(req) {
+  const forwarded = process.env.RAILWAY_ENVIRONMENT && req.headers['x-forwarded-for'];
+  return (forwarded && forwarded.split(',').at(-1).trim()) || req.socket.remoteAddress;
+}
+
+// Añade `updated` a las bases anteriores. En una transacción: una fila a 0 se borraría por vieja.
+function migrate(db, time) {
+  const columns = db.prepare('PRAGMA table_info(chess_rooms)').all();
+  if (columns.some((column) => column.name === 'updated')) return;
+  db.exec('BEGIN');
+  db.exec('ALTER TABLE chess_rooms ADD COLUMN updated INTEGER NOT NULL DEFAULT 0');
+  db.prepare('UPDATE chess_rooms SET updated = ?').run(time);
+  db.exec('COMMIT');
+}
+
 function colorFor(req, room) {
   const header = req.headers.authorization;
   if (header === `Bearer ${room.white}`) return 'w';
@@ -104,26 +124,38 @@ function resultOf(board) {
   return null;
 }
 
-export async function makeChessServer({ dbPath = resolve(root, 'server/data/chess.sqlite') } = {}) {
+export async function makeChessServer({
+  dbPath = resolve(root, 'server/data/chess.sqlite'),
+  now = Date.now,
+} = {}) {
   if (dbPath !== ':memory:') await mkdir(dirname(dbPath), { recursive: true });
   const db = new DatabaseSync(dbPath);
   db.exec(`PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS chess_rooms (
       id TEXT PRIMARY KEY, white TEXT NOT NULL, black TEXT, fen TEXT NOT NULL,
-      moves TEXT NOT NULL DEFAULT '[]', version INTEGER NOT NULL DEFAULT 0, result TEXT
+      moves TEXT NOT NULL DEFAULT '[]', version INTEGER NOT NULL DEFAULT 0, result TEXT,
+      updated INTEGER NOT NULL DEFAULT 0
     );`);
+  migrate(db, now());
   const get = db.prepare('SELECT * FROM chess_rooms WHERE id = ?');
-  const create = db.prepare('INSERT INTO chess_rooms (id, white, fen) VALUES (?, ?, ?)');
+  const create = db.prepare(
+    'INSERT INTO chess_rooms (id, white, fen, updated) VALUES (?, ?, ?, ?)',
+  );
   const join = db.prepare(
-    'UPDATE chess_rooms SET black = ?, version = version + 1 WHERE id = ? AND black IS NULL',
+    'UPDATE chess_rooms SET black = ?, updated = ?, version = version + 1 WHERE id = ? AND black IS NULL',
   );
   const save = db.prepare(
-    'UPDATE chess_rooms SET fen = ?, moves = ?, result = ?, version = version + 1 WHERE id = ? AND version = ?',
+    'UPDATE chess_rooms SET fen = ?, moves = ?, result = ?, updated = ?, version = version + 1 WHERE id = ? AND version = ?',
   );
+  // Sin rival no se renueva: sus 24 horas cuentan desde que se creó la sala.
+  const touch = db.prepare('UPDATE chess_rooms SET updated = ? WHERE id = ? AND black IS NOT NULL');
   const chat = createRoomChat(db, {
     readBody: body,
     reply,
     RequestError,
+    onMessage: (game, room) => {
+      if (game === 'chess') touch.run(now(), room);
+    },
     games: new Map([
       [
         'chess',
@@ -136,12 +168,54 @@ export async function makeChessServer({ dbPath = resolve(root, 'server/data/ches
     ]),
   });
 
+  // Salas sin rival de más de 24 horas y salas sin actividad en 30 días, con su chat.
+  const expired = '(black IS NULL AND updated < ?) OR updated < ?';
+  const dropChats = db.prepare(
+    `DELETE FROM room_chat WHERE game = 'chess' AND room IN (SELECT id FROM chess_rooms WHERE ${expired})`,
+  );
+  const dropRooms = db.prepare(`DELETE FROM chess_rooms WHERE ${expired}`);
+  // Salas creadas por cliente en la última hora (solo en memoria).
+  const created = new Map();
+  const recentOf = (client, time) => (created.get(client) ?? []).filter((t) => time - t < HOUR);
+
+  function cleanup() {
+    const time = now();
+    for (const client of created.keys()) {
+      if (!recentOf(client, time).length) created.delete(client);
+    }
+    const limits = [time - DAY, time - 30 * DAY];
+    db.exec('BEGIN');
+    try {
+      dropChats.run(...limits);
+      dropRooms.run(...limits);
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
+  }
+  cleanup();
+  const timer = setInterval(() => {
+    try {
+      cleanup();
+    } catch (error) {
+      console.error(error);
+    }
+  }, DAY);
+  timer.unref();
+
   async function api(req, res, path) {
     if (path === '/api/chess/rooms' && req.method === 'POST') {
       await body(req);
+      const client = clientOf(req),
+        time = now(),
+        recent = recentOf(client, time);
+      if (recent.length >= ROOMS_PER_HOUR)
+        throw new RequestError(429, 'Has creado demasiadas salas. Prueba de nuevo más tarde.');
+      created.set(client, [...recent, time]);
       const id = token(12),
         player = token(24);
-      create.run(id, player, initial);
+      create.run(id, player, initial, time);
       return reply(res, 201, { token: player, room: view(get.get(id), 'w') });
     }
 
@@ -165,7 +239,7 @@ export async function makeChessServer({ dbPath = resolve(root, 'server/data/ches
       if (color) return reply(res, 200, { room: view(room, color) });
       if (room.black) throw new RequestError(409, 'La sala ya tiene dos jugadores.');
       const player = token(24);
-      join.run(player, id);
+      join.run(player, now(), id);
       return reply(res, 200, { token: player, room: view(get.get(id), 'b') });
     }
 
@@ -182,6 +256,7 @@ export async function makeChessServer({ dbPath = resolve(root, 'server/data/ches
         room.fen,
         room.moves,
         JSON.stringify({ winner: color === 'w' ? 'b' : 'w', reason: 'Abandono' }),
+        now(),
         id,
         room.version,
       );
@@ -217,6 +292,7 @@ export async function makeChessServer({ dbPath = resolve(root, 'server/data/ches
         board.fen(),
         JSON.stringify(moves),
         result ? JSON.stringify(result) : null,
+        now(),
         id,
         room.version,
       );
@@ -228,7 +304,17 @@ export async function makeChessServer({ dbPath = resolve(root, 'server/data/ches
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'same-origin');
     try {
-      let path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+      const url = URL.parse(req.url, 'http://localhost');
+      if (!url) throw new RequestError(400, 'Dirección inválida.');
+      let path = decodeURIComponent(url.pathname);
+      // Servidor de mentira del hacker, solo en local y tests: lo publicado usa el Worker.
+      if (path.startsWith('/api/hack/') && !process.env.RAILWAY_ENVIRONMENT) {
+        if (req.method !== 'GET') throw new RequestError(405, 'Método no permitido.');
+        const out = hack(new URL(req.url, 'http://localhost'), {
+          HACK_FINAL: 'SALON{clave_de_prueba}',
+        });
+        return reply(res, out.status, out.body);
+      }
       if (path.startsWith('/api/chat/')) return await chat(req, res, path);
       if (path.startsWith('/api/')) return await api(req, res, path);
       if (!['GET', 'HEAD'].includes(req.method))
@@ -274,7 +360,10 @@ export async function makeChessServer({ dbPath = resolve(root, 'server/data/ches
       }
     }
   });
-  server.on('close', () => db.close());
+  server.on('close', () => {
+    clearInterval(timer);
+    db.close();
+  });
   return server;
 }
 

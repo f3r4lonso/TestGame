@@ -1,7 +1,7 @@
 const limit = 50;
 const maxLength = 240;
 
-export function createRoomChat(db, { readBody, reply, RequestError, games }) {
+export function createRoomChat(db, { readBody, reply, RequestError, games, onMessage }) {
   db.exec(`CREATE TABLE IF NOT EXISTS room_chat (
     id INTEGER PRIMARY KEY,
     game TEXT NOT NULL, room TEXT NOT NULL,
@@ -46,6 +46,7 @@ export function createRoomChat(db, { readBody, reply, RequestError, games }) {
         throw new RequestError(429, 'Espera un segundo antes de enviar otro mensaje.');
       insert.run(game, room, member.id, member.label, clean, now);
       prune.run(game, room, game, room, limit - 1);
+      onMessage?.(game, room);
     }
 
     const messages = recent

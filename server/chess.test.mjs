@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
+import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { makeChessServer } from './chess.mjs';
 
-async function open(dbPath = ':memory:') {
-  const server = await makeChessServer({ dbPath });
+async function open(dbPath = ':memory:', options = {}) {
+  const server = await makeChessServer({ dbPath, ...options });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
@@ -31,7 +33,9 @@ const rooms = '/api/chess/rooms';
 test('descarga de la baraja de Truco', async (t) => {
   const server = await open();
   t.after(server.close);
-  const res = await fetch(`${server.base}/games/truco/assets/baraja-espanola.zip`, { method: 'HEAD' });
+  const res = await fetch(`${server.base}/games/truco/assets/baraja-espanola.zip`, {
+    method: 'HEAD',
+  });
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('content-type'), 'application/zip');
 });
@@ -208,3 +212,195 @@ test('estáticos: .ogg, .md y LICENSE con su tipo; fuera de /games sigue en 404'
     await app.close();
   }
 });
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+// Los t.after corren en orden de registro: la carpeta se borra al final, con el servidor ya cerrado.
+async function withTempDb(run) {
+  const folder = await mkdtemp(join(tmpdir(), 'sma-rooms-'));
+  try {
+    await run(join(folder, 'chess.sqlite'));
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
+}
+
+function query(path, sql, ...values) {
+  const db = new DatabaseSync(path);
+  try {
+    return db.prepare(sql).all(...values);
+  } finally {
+    db.close();
+  }
+}
+
+function railway(t, value) {
+  const before = process.env.RAILWAY_ENVIRONMENT;
+  const set = (v) => {
+    if (v === undefined) delete process.env.RAILWAY_ENVIRONMENT;
+    else process.env.RAILWAY_ENVIRONMENT = v;
+  };
+  set(value);
+  t.after(() => set(before));
+}
+
+async function createFrom(app, forwarded) {
+  const response = await fetch(app.base + rooms, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(forwarded ? { 'X-Forwarded-For': forwarded } : {}),
+    },
+    body: '{}',
+  });
+  return { status: response.status, ...(await response.json()) };
+}
+
+test('la dirección // responde 400', async (t) => {
+  const app = await open();
+  t.after(app.close);
+  const status = await new Promise((resolve, reject) => {
+    request(app.base, { path: '//' }, (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    })
+      .on('error', reject)
+      .end();
+  });
+  assert.equal(status, 400);
+});
+
+test('30 salas nuevas por cliente y hora; en local X-Forwarded-For no cuenta', async (t) => {
+  railway(t, undefined);
+  let time = 1_000_000;
+  const app = await open(':memory:', { now: () => time });
+  t.after(app.close);
+  for (let i = 0; i < 30; i++) assert.equal((await createFrom(app, `10.0.0.${i}`)).status, 201);
+  const blocked = await createFrom(app, '10.0.1.1');
+  assert.equal(blocked.status, 429);
+  assert.match(blocked.error, /salas/);
+  time += HOUR - 1;
+  assert.equal((await createFrom(app)).status, 429);
+  time += 1;
+  assert.equal((await createFrom(app)).status, 201);
+});
+
+test('en Railway el cliente es la última IP de X-Forwarded-For', async (t) => {
+  railway(t, 'production');
+  const app = await open();
+  t.after(app.close);
+  for (let i = 0; i < 30; i++) {
+    assert.equal((await createFrom(app, `10.0.0.${i}, 203.0.113.7`)).status, 201);
+  }
+  assert.equal((await createFrom(app, '198.51.100.1, 203.0.113.7')).status, 429);
+  assert.equal((await createFrom(app, '203.0.113.7, 203.0.113.8')).status, 201);
+  assert.equal((await createFrom(app)).status, 201);
+});
+
+test('una base antigua gana la columna updated con la fecha actual', async () =>
+  withTempDb(async (path) => {
+    const old = new DatabaseSync(path);
+    old.exec(`CREATE TABLE chess_rooms (
+      id TEXT PRIMARY KEY, white TEXT NOT NULL, black TEXT, fen TEXT NOT NULL,
+      moves TEXT NOT NULL DEFAULT '[]', version INTEGER NOT NULL DEFAULT 0, result TEXT
+    );
+    INSERT INTO chess_rooms (id, white, fen) VALUES ('antigua', 'w', 'fen');`);
+    old.close();
+    let app = await open(path, { now: () => 5 * DAY });
+    await app.close();
+    app = await open(path, { now: () => 5 * DAY + 1 });
+    try {
+      assert.equal((await app.send(rooms, {})).status, 201);
+    } finally {
+      await app.close();
+    }
+    assert.deepEqual(
+      query(path, 'SELECT updated FROM chess_rooms ORDER BY updated').map((row) => row.updated),
+      [5 * DAY, 5 * DAY + 1],
+    );
+  }));
+
+test('updated cambia al unirse, mover, escribir en el chat y abandonar', async () =>
+  withTempDb(async (path) => {
+    let time = 1000;
+    const app = await open(path, { now: () => time });
+    try {
+      const white = await app.send(rooms, {});
+      const { id } = white.room;
+      const updated = () =>
+        query(path, 'SELECT updated FROM chess_rooms WHERE id = ?', id)[0].updated;
+      const chat = `/api/chat/chess/${id}/messages`;
+      assert.equal(updated(), 1000);
+      // Sin rival el chat no alarga la vida de la sala: las 24 horas cuentan desde que se creó.
+      time = 1500;
+      assert.equal((await app.send(chat, { text: 'hola' }, white.token)).status, 201);
+      assert.equal(updated(), 1000);
+      time = 2000;
+      const black = await app.send(`${rooms}/${id}/join`, {});
+      assert.equal(updated(), 2000);
+      time = 3000;
+      await app.send(`${rooms}/${id}/moves`, { from: 'e2', to: 'e4', version: 1 }, white.token);
+      assert.equal(updated(), 3000);
+      time = 4000;
+      assert.equal((await app.send(chat, { text: 'bien' }, black.token)).status, 201);
+      assert.equal(updated(), 4000);
+      time = 5000;
+      await app.send(`${rooms}/${id}/resign`, { version: 2 }, black.token);
+      assert.equal(updated(), 5000);
+    } finally {
+      await app.close();
+    }
+  }));
+
+test('al arrancar y cada día se borran las salas viejas y su chat', async (t) =>
+  withTempDb(async (path) => {
+    t.mock.timers.enable({ apis: ['setInterval'] });
+    let time = 100 * DAY;
+    const clock = { now: () => time };
+    let app = await open(path, clock);
+    try {
+      const create = async (joined) => {
+        const white = await app.send(rooms, {});
+        const { id } = white.room;
+        if (joined) await app.send(`${rooms}/${id}/join`, {});
+        const sent = await app.send(
+          `/api/chat/chess/${id}/messages`,
+          { text: 'hola' },
+          white.token,
+        );
+        assert.equal(sent.status, 201);
+        return id;
+      };
+      const ids = (table, column) =>
+        query(path, `SELECT ${column} AS id FROM ${table}`)
+          .map((row) => row.id)
+          .sort();
+      const lonely = await create(false);
+      const played = await create(true);
+      await app.close();
+
+      time += DAY;
+      app = await open(path, clock);
+      assert.deepEqual(ids('chess_rooms', 'id'), [lonely, played].sort());
+      await app.close();
+
+      time += 1;
+      app = await open(path, clock);
+      assert.deepEqual(ids('chess_rooms', 'id'), [played]);
+      assert.deepEqual(ids('room_chat', 'room'), [played]);
+
+      const fresh = await create(false);
+      time += 29 * DAY - 1;
+      t.mock.timers.tick(DAY);
+      assert.deepEqual(ids('chess_rooms', 'id'), [played]);
+      assert.ok(!ids('room_chat', 'room').includes(fresh));
+
+      time += 1;
+      t.mock.timers.tick(DAY);
+      assert.deepEqual(ids('chess_rooms', 'id'), []);
+      assert.deepEqual(ids('room_chat', 'room'), []);
+    } finally {
+      await app.close();
+    }
+  }));
