@@ -161,7 +161,7 @@ piezas no llevan atributo `transform`, porque una transformación CSS lo sustitu
 | `baker-woman`   | `loop-splash`, `loop-cakebox`, `loop-candle`, `loop-baker`             |
 | `bad-education` | `loop-shadow`, `loop-lamp`                                             |
 
-`bad-education` es la única pantalla con imágenes: dos WebP del arte del propio juego (fondo y sombra), que cuentan en el
+`bad-education` y `memory` son las pantallas con imágenes: WebP del arte del propio juego, que cuentan en el
 presupuesto de la primera carga.
 
 Ningún dibujo usa personajes ajenos. Los de Monstruomemo son monstruos propios.

@@ -282,33 +282,12 @@ function minesweeper() {
 }
 
 function memory() {
-  // Monstruo original: tres ojos, pelo a picos y pies enormes.
-  const monster =
-    rect(-20, -36, 40, 72, CREAM, 6) +
-    shape('M-14 20l-1-26 5 3 2-11 6 6 3-10 4 9 6-6 2 10 4-3-1 28z', '#8a3fb0') +
-    shape('M-16 24q1-7 8-7t7 7zM1 24q1-7 8-7t7 7z', TOMATO) +
-    dot(-7, -2, 4.5, '#ffffff') +
-    dot(0, -7, 4.5, '#ffffff') +
-    dot(7, -2, 4.5, '#ffffff') +
-    dot(-6, -1, 2, INK) +
-    dot(0, -6, 2, INK) +
-    dot(6, -1, 2, INK) +
-    shape('M-9 7H9q-2 9-9 9t-9-9z', INK) +
-    shape('M-6 7h4l-2 4zM3 7h4l-2 4z', '#ffffff');
-  const back =
-    rect(-21, -38, 42, 76, MUSTARD, 6) +
-    rect(-16, -33, 32, 66, TOMATO, 4) +
-    line('M-8-9q0-9 8-9t8 8q0 5-5 8-3 2-3 6', CREAM, 7) +
-    dot(0, 16, 4.5, CREAM);
+  // Arte del propio Monstruomemo: mansión, vampiro, hombre lobo y un reverso de carta.
   return (
-    backdrop('#43206b') +
-    at('translate(26 60) rotate(-5)', loop('match-a', monster)) +
-    at('translate(114 60) rotate(5)', loop('match-b', monster)) +
-    at('translate(70 52)', loop('card', back)) +
-    dot(47, 10, 2.5, MUSTARD) +
-    dot(95, 99, 2.5, MUSTARD) +
-    dot(10, 13, 2.5, MINT) +
-    dot(130, 12, 2.5, CORAL)
+    layer('memory-bg', 0, 0, 140, 110) +
+    loop('match-a', layer('memory-vampire', 0, 46, 68, 64)) +
+    loop('match-b', layer('memory-wolf', 76, 46, 63, 64)) +
+    loop('card', layer('memory-back', 48, 22, 44, 64))
   );
 }
 
