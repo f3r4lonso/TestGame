@@ -7,7 +7,7 @@ import { TRACKS } from '../../games/portal/dj-music.js';
 import { BUBBLE_GAP_MS } from '../../games/portal/config.js';
 import { assertCleanLine, assertNoSpelledOrState, LOST_SOURCES, SPELLED } from './boss-rules.mjs';
 
-const SOURCES = ['poke', 'music', 'pokedex', 'pokedexBack', ...LOST_SOURCES];
+const SOURCES = ['poke', 'music', 'hack', 'pokedex', 'pokedexBack', ...LOST_SOURCES];
 // Siempre contestan, sin esperar el hueco: tocarlo, sacar o devolver la Pokédex y todo lo de la caja.
 const ALWAYS = ['poke', 'pokedex', 'pokedexBack', ...LOST_SOURCES];
 

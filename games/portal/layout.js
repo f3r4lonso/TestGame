@@ -5,6 +5,7 @@ import { hallGames } from './catalog.js';
 const AFTER = {
   fruitninja: [{ type: 'toy', id: 'dj' }],
   2048: [{ type: 'boss', id: 'boss' }], // última de Puzzle
+  connect4: [{ type: 'toy', id: 'hacker' }],
   battleship: [{ type: 'about', id: 'about' }], // última del pasillo (Truco y Solitario están en la caja)
 };
 

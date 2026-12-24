@@ -29,8 +29,8 @@ reales de funcionamiento, y que el propio hacker ayude cuando se atasquen.
 
 ## El personaje
 
-Nombre propuesto: **Nulo**. Dibujo original en el estilo del salón: sudadera con capucha, gafas gruesas, monitor de
-tubo y una lata. Presume mucho y sabe lo justo, pero sus pistas son buenas. Está en el pasillo en su rincón, como
+Nombre propuesto: **Morry**. Dibujo original en el estilo del salón: gorro, gafas de sol, perilla, monitor de
+tubo y su gato (caricatura del dueño del portal, dibujada a partir de fotos que no se publican). Presume mucho y sabe lo justo, pero sus pistas son buenas. Está en el pasillo en su rincón, como
 DJ Gengis, con bocadillos propios y el botón «Aceptar el reto». El jefe protesta porque le están hackeando el local.
 
 ## Cómo se juega
@@ -46,7 +46,7 @@ Los niveles se abren en orden. El progreso se guarda en el dispositivo.
 
 | Nivel | Reto | Qué se aprende | Cómo se gana |
 | --- | --- | --- | --- |
-| 1. El récord imposible | Superar el récord de Nulo | El navegador guarda datos que puedes cambiar | Editar su récord, en una clave propia (`sma_hack_*`), nunca los récords reales |
+| 1. El récord imposible | Superar el récord de Morry | El navegador guarda datos que puedes cambiar | Editar su récord, en una clave propia (`sma_hack_*`), nunca los récords reales |
 | 2. La clave olvidada | Entrar en su carpeta | El código que llega al navegador se puede leer | Encontrar en los archivos del nivel una clave partida y en Base64 |
 | 3. El mensaje de la galería | Leer una nota cifrada | Codificar no es cifrar | Descifrar Base64 y César; el desplazamiento está escondido en el salón |
 | 4. Pase de administrador | Pasar el control de acceso | El servidor no debe fiarse de lo que le manda el cliente | Cambiar `admin:false` por `true` en un pase sin firma |
@@ -55,7 +55,7 @@ Los niveles se abren en orden. El progreso se guarda en el dispositivo.
 **Ayudas:** tres pistas por nivel, de vaga a casi la solución, sin coste ni penalización.
 
 **Premio:** al abrir la caja, pantalla de «Salón hackeado» con el nombre de quien juega, el jefe indignado y una
-frase de Nulo. La caja devuelve la clave final.
+frase de Morry. La caja devuelve la clave final.
 
 ## El servidor de mentira
 

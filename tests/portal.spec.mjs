@@ -199,6 +199,12 @@ test('tabular trae la máquina a la vista', async ({ page }) => {
   await enterHall(page);
   const last = page.locator('.cabinet').last();
   await page.locator('.cabinet').nth(-2).focus();
+  // Entre las dos últimas máquinas está Morry: él y su botón.
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.hall-hacker-body')).toBeFocused();
+  await expectInView(page.locator('.hall-hacker-body'));
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Aceptar el reto' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(last).toBeFocused();
   await expectInView(last);
@@ -2299,7 +2305,7 @@ test('DJ Gengis y el jefe están en su sitio del pasillo y no cuentan como máqu
   );
   expect(order).toEqual(stations.filter(({ type }) => type !== 'about').map(({ id }) => id));
   await expect(page.locator('.cabinet')).toHaveCount(19);
-  await expect(page.locator('.toy')).toHaveCount(1);
+  await expect(page.locator('.toy')).toHaveCount(2);
   await expect(page.locator('.toy.screen-on, .hall-boss.screen-on')).toHaveCount(0);
   await expect(liveRegion(page)).toHaveCount(1);
   expect(errors).toEqual([]);

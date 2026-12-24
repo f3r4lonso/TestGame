@@ -38,7 +38,7 @@ test('Truco y Solitario no tienen máquina: Nosotros va detrás de Batalla naval
 
 test('DJ Gengis está entre dos máquinas de Arcade y no quedan juguetes sueltos', () => {
   const toys = stations.filter((station) => station.type === 'toy').map((station) => station.id);
-  assert.deepEqual(toys, ['dj']);
+  assert.deepEqual(toys, ['dj', 'hacker']);
   const index = ids.indexOf('dj');
   assert.equal(categoryOf(ids[index - 1]), 'arcade');
   assert.equal(categoryOf(ids[index + 1]), 'arcade');

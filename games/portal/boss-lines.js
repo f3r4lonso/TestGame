@@ -63,6 +63,15 @@ export const bossLines = {
     'Otro tema y cobro entrada al silencio.',
     'Eso es un temazo. Para otro salón.',
   ],
+  // Se acepta el reto de Morry.
+  hack: [
+    '¿Que me hackean el local? Con lo que cuesta no cuidarlo.',
+    'Morry, ese enchufe lo pago yo.',
+    'Hackead bajito, que estoy en mi descanso.',
+    'Si os lleváis algo, que sea el trabajo pendiente.',
+    'Mi caja fuerte no se toca. Ni yo la toco, por pereza.',
+    'Otro reto. En este salón se trabaja demasiado.',
+  ],
   // Sacan de la caja de objetos perdidos el aparato de Pablo. Valen para el jefe dormido y el despierto.
   pokedex: [
     'Eso es de Pablo. Se lo dejó en la butaca de al lado.',

@@ -1,0 +1,269 @@
+/* El ordenador de Morry: monitor de tubo, verde sobre tinta. */
+@font-face {
+  font-family: 'Bungee';
+  src: url('../portal/assets/fonts/bungee-latin.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  --ink: #201744;
+  --cream: #fff1d2;
+  --screen: #0f2a1f;
+  --green: #8fe06a;
+  --mustard: #f7c23c;
+  --tomato: #ff8a70;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--cream);
+  font-family: var(--mono);
+  touch-action: manipulation;
+}
+
+.hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+#desk {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 760px;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 520px;
+  margin: 0 auto;
+  padding: 10px;
+}
+
+h1,
+h2 {
+  margin: 0;
+  color: var(--mustard);
+  font-family: 'Bungee', var(--mono);
+  font-weight: 400;
+}
+
+h1 {
+  font-size: 1rem;
+}
+
+header p {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+}
+
+#log {
+  flex: 1;
+  min-height: 120px;
+  overflow-y: auto;
+  padding: 10px;
+  border: 4px solid #d8c9a3;
+  border-radius: 14px;
+  background: var(--screen);
+  color: var(--green);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+#log p {
+  margin: 0 0 4px;
+  white-space: pre-wrap;
+  animation: appear 1ms both;
+}
+
+#log .echo {
+  color: var(--cream);
+}
+
+#log .error {
+  color: var(--tomato);
+}
+
+#log .morry {
+  color: var(--mustard);
+}
+
+@keyframes appear {
+  from {
+    visibility: hidden;
+  }
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  min-height: var(--touch-min, 44px);
+  padding: 4px 8px;
+  border: 2px solid var(--green);
+  border-radius: 8px;
+  background: var(--screen);
+  color: var(--cream);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+button:active {
+  transform: translateY(2px);
+}
+
+:focus-visible {
+  outline: 3px solid var(--mustard);
+  outline-offset: 2px;
+}
+
+#log .paste {
+  min-width: var(--touch-min, 44px);
+  padding: 4px 6px;
+  border-style: dashed;
+  color: var(--green);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+#win {
+  margin: 0;
+  color: var(--mustard);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+#win:empty {
+  display: none;
+}
+
+#win span {
+  animation: appear 1ms both;
+}
+
+#next,
+#hint,
+#again,
+#prompt button {
+  background: var(--mustard);
+  border-color: var(--mustard);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+#prompt {
+  display: flex;
+  gap: 6px;
+}
+
+#input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch-min, 44px);
+  padding: 6px 10px;
+  border: 2px solid var(--green);
+  border-radius: 8px;
+  background: var(--screen);
+  color: var(--cream);
+  font-size: 1rem; /* menos de 16px hace que el móvil amplíe la página */
+}
+
+#files,
+#commands {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+#commands {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+#commands button {
+  padding: 2px;
+  font-size: 0.75rem;
+}
+
+.shake {
+  animation: shake var(--shake-time, 150ms) linear;
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(calc(-1 * var(--shake, 4px)));
+  }
+  75% {
+    transform: translateX(var(--shake, 4px));
+  }
+}
+
+.flash {
+  animation: flash var(--flash-time, 250ms) ease-out;
+}
+
+@keyframes flash {
+  from {
+    background: var(--green);
+  }
+}
+
+#final {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 16px;
+}
+
+#rain {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.card {
+  position: relative;
+  max-width: 480px;
+  padding: 20px;
+  border: 4px solid var(--green);
+  border-radius: 14px;
+  background: var(--screen);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+#final-key {
+  color: var(--mustard);
+  font-weight: 700;
+}
+
+#final-key:empty {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #log p,
+  #win span,
+  .shake,
+  .flash,
+  button:active {
+    animation: none;
+    transform: none;
+  }
+}

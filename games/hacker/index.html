@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>El ordenador de Morry</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="main.js"></script>
+  </head>
+  <body>
+    <main id="desk">
+      <header>
+        <h1 id="level-title">El ordenador de Morry</h1>
+        <p id="challenge"></p>
+      </header>
+
+      <div id="log" role="log" aria-label="Terminal"></div>
+
+      <p id="win" role="status"></p>
+      <button id="next" type="button" hidden>Siguiente nivel</button>
+
+      <form id="prompt">
+        <label for="input" class="hidden">Comando</label>
+        <input
+          id="input"
+          type="text"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          enterkeyhint="go"
+          placeholder="escribe ayuda"
+        />
+        <button type="submit">Ejecutar</button>
+      </form>
+
+      <div id="files" role="group" aria-label="Leer un archivo"></div>
+      <div id="commands" role="group" aria-label="Comandos">
+        <button type="button" data-run="ayuda">ayuda</button>
+        <button type="button" data-run="ls">ls</button>
+        <button type="button" data-fill="cat ">cat</button>
+        <button type="button" data-run="storage">storage</button>
+        <button type="button" data-fill="decodificar base64 ">decodificar base64</button>
+        <button type="button" data-fill="decodificar rot " data-type>decodificar rot</button>
+        <button type="button" data-fill="codificar base64 " data-type>codificar base64</button>
+        <button type="button" data-fill="curl /api/hack/" data-type>curl</button>
+      </div>
+      <button id="hint" type="button">Pista</button>
+    </main>
+
+    <section id="final" hidden aria-labelledby="final-title">
+      <canvas id="rain" aria-hidden="true"></canvas>
+      <div class="card">
+        <h2 id="final-title" tabindex="-1">Salón hackeado</h2>
+        <p id="final-name"></p>
+        <p id="final-key"></p>
+        <p>El jefe: «¿Mi caja? Ahora tendré que cerrarla. Qué pereza.»</p>
+        <p>Morry: «Te enseñé todo lo que sabes. Bueno, todo lo que sé yo.»</p>
+        <button id="again" type="button" hidden>Jugar de nuevo</button>
+      </div>
+    </section>
+  </body>
+</html>

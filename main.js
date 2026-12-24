@@ -9,6 +9,8 @@ import { createEntrance } from './games/portal/entrance.js';
 import { createAboutSign, createFloorPlan } from './games/portal/floor-plan.js';
 import { djLines } from './games/portal/dj-lines.js';
 import { createDj } from './games/portal/dj.js';
+import { hackerLines } from './games/portal/hacker-lines.js';
+import { createHacker } from './games/portal/hacker.js';
 import { createHallway } from './games/portal/hallway.js';
 import { stations } from './games/portal/layout.js';
 import { bindFullscreenButton, createPlayer } from './games/portal/player.js';
@@ -44,6 +46,7 @@ const player = createPlayer({
 });
 
 function openGame(game, trigger) {
+  clearTimeout(accepting); // abrir otra cosa anula el reto a medio aceptar
   if (!player.isOpen()) sound.play('coin');
   box?.gameOpened();
   dj.suspend();
@@ -79,12 +82,39 @@ const djConsole = {
   enamel: '#7a4fc0',
 };
 
+// Antes de abrir su ordenador, un momento para leer a Morry y la queja del jefe.
+const ACCEPT_MS = 1500;
+let accepting = 0;
+
+const morry = {
+  id: 'morry',
+  title: 'El PC de Morry',
+  path: 'games/hacker/index.html',
+  enamel: '#55703a',
+};
+
+const hacker = createHacker({
+  brain: createBossBrain({ lines: hackerLines, gap: 0 }),
+  announce: boss.announce,
+  onAccept(button, note) {
+    boss.disturb('hack', note);
+    clearTimeout(accepting);
+    accepting = setTimeout(() => {
+      // Entretanto se pudo abrir el plano o la caja, o volver a la entrada.
+      if (!document.querySelector('dialog[open], body.at-desk')) openGame(morry, button);
+    }, ACCEPT_MS);
+  },
+  sound,
+});
+
+const toys = { dj, hacker };
+
 const builders = {
   cabinet(id) {
     const game = games.find((entry) => entry.id === id);
     return createCabinet(game, { onOpen: openGame });
   },
-  toy: () => dj.element,
+  toy: (id) => toys[id]?.element,
   boss: () => boss.element,
   about: () => createAboutSign({ onOpen: (sign) => floorPlan.openAbout(sign) }),
 };

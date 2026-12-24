@@ -110,6 +110,18 @@ estas ni las de `pokedexBack` deletrean onomatopeyas (`zzz`, `mmm`, `ejem`…): 
 4. Tú sabes más bichos que Pablo. No se lo digas.
 5. Bien guardado. Si viene Pablo, yo no he visto nada.
 
+### `hack`: se acepta el reto de Morry
+
+Protesta porque le hackean el local. Se queja de Morry y del lío, nunca de quien juega. No contesta siempre: respeta el
+hueco entre bocadillos, como `music`. Qué se hackea y los textos de Morry: `docs/design/hacker.md`.
+
+1. ¿Que me hackean el local? Con lo que cuesta no cuidarlo.
+2. Morry, ese enchufe lo pago yo.
+3. Hackead bajito, que estoy en mi descanso.
+4. Si os lleváis algo, que sea el trabajo pendiente.
+5. Mi caja fuerte no se toca. Ni yo la toco, por pereza.
+6. Otro reto. En este salón se trabaja demasiado.
+
 ## Caja de objetos perdidos
 
 Todas estas fuentes contestan siempre, como `poke`. Pueden aludir al dueño, nunca burlarse de él. Siguen la misma regla

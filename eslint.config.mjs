@@ -60,7 +60,7 @@ export default [
   },
   {
     // Portal: módulos ES del navegador
-    files: ['main.js', 'games/portal/**/*.js', 'games/consola/*.js'],
+    files: ['main.js', 'games/portal/**/*.js', 'games/consola/*.js', 'games/hacker/*.js'],
     languageOptions: { sourceType: 'module' },
   },
   {
