@@ -1,5 +1,5 @@
 // Presupuesto de peso del salón. El servidor no comprime: se mide sumando los archivos tras gzip
-// (las WOFF2, a su tamaño real). La lista sale del grafo real de importaciones y de las reglas
+// (WOFF2 e imágenes comprimidas, a su tamaño real). La lista sale del grafo real de importaciones y de las reglas
 // @font-face, no de una lista fija que pueda quedarse atrás.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -137,6 +137,7 @@ test('la lista de la primera carga sale del grafo real y no incluye lo que se ca
     'games/portal/assets/cabinet-art.js',
     'games/portal/assets/bad-education.webp',
     'games/portal/assets/bad-education-shadow.webp',
+    'games/portal/assets/laberinto-arrakis.webp',
   ]) {
     assert.ok(files.includes(expected), `falta ${expected} en la primera carga`);
   }

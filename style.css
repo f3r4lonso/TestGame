@@ -632,6 +632,13 @@ body {
   white-space: nowrap;
 }
 
+.cabinet[data-game='laberinto-arrakis'] .cabinet-title {
+  font-size: clamp(0.75rem, 100cqi / var(--letters), 2.25rem);
+  text-align: center;
+  white-space: normal;
+  text-wrap: balance;
+}
+
 .record,
 .external {
   position: absolute;
@@ -1927,6 +1934,7 @@ body:not(:has(dialog[open])) #hallway:not([inert]) .hall-boss.in-view:not(.awake
   animation: loop-flag var(--loop-flag-time) ease-in-out infinite;
 }
 .screen-on .loop-orb,
+.screen-on .loop-arrakis-worm,
 .screen-on .loop-mundial-ball {
   animation: loop-orb var(--loop-orb-time) ease-in-out infinite;
 }

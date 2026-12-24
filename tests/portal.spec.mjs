@@ -75,12 +75,12 @@ const overhang = (locator) =>
   });
 const expectInView = (locator) => expect.poll(() => overhang(locator)).toBeLessThanOrEqual(1);
 
-test('el pasillo muestra las 19 máquinas en orden, sin Truco ni Solitario', async ({ page }) => {
+test('el pasillo muestra las 20 máquinas en orden, sin Truco ni Solitario', async ({ page }) => {
   const errors = collectErrors(page);
   await enterHall(page);
   // Truco y Solitario están en la caja de objetos perdidos: Cartas se queda sin máquinas.
-  await expect(page.locator('.cabinet')).toHaveCount(19);
-  expect(hallGames()).toHaveLength(19);
+  await expect(page.locator('.cabinet')).toHaveCount(20);
+  expect(hallGames()).toHaveLength(20);
   await expect(
     page.locator('.cabinet[data-game="truco"], .cabinet[data-game="solitaire"]'),
   ).toHaveCount(0);
@@ -94,6 +94,12 @@ test('el pasillo muestra las 19 máquinas en orden, sin Truco ni Solitario', asy
   await expect(page.locator('.record')).toHaveCount(9);
   const order = await page.locator('.cabinet').evaluateAll((all) => all.map((c) => c.dataset.game));
   expect(order).toEqual(stations.filter(({ type }) => type === 'cabinet').map(({ id }) => id));
+  const arrakisIndex = order.indexOf('laberinto-arrakis');
+  expect(arrakisIndex).toBeGreaterThan(-1);
+  expect(order[arrakisIndex + 1]).toBe('go');
+  await expect(cabinet(page, 'laberinto-arrakis')).toHaveAccessibleName(
+    /^Jugar a Laberinto de Arrakis\. Mesa\. 1-4 jugadores\./,
+  );
   await expect(page.getByRole('button', { name: /^Jugar a Ajedrez/ })).toHaveCount(1);
   expect(errors).toEqual([]);
 });
@@ -571,7 +577,7 @@ test('Mundial 2026 elimina el iframe al salir y vuelve al menú al reabrir', asy
   await closeGame(page);
 });
 
-test('los 21 juegos se abren (19 máquinas y 2 desde el plano)', async ({ page }) => {
+test('los 22 juegos se abren (20 máquinas y 2 desde el plano)', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await mockExternal(page);
   const errors = collectErrors(page);
@@ -587,6 +593,11 @@ test('los 21 juegos se abren (19 máquinas y 2 desde el plano)', async ({ page }
       await expect(page.locator('#btn-open-tab')).toHaveAttribute('href', url);
     }
     await expect(page.locator('.overlay-loading')).toHaveCount(0); // ya ha cargado
+    if (game.id === 'laberinto-arrakis') {
+      await expect(
+        gameFrames(page).contentFrame().getByRole('button', { name: 'Empezar partida', exact: true }),
+      ).toBeVisible();
+    }
     if (game.id === 'baker-woman') {
       // Sus imágenes se precargan tras `load`: hasta que sale el menú, cerrar aborta peticiones.
       await expect
@@ -696,14 +707,15 @@ test('pasillo inerte con juego abierto', async ({ page }) => {
 test.describe('sin JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('sin JavaScript hay 21 enlaces', async ({ page }) => {
+  test('sin JavaScript hay 22 enlaces en el orden del catálogo por zonas', async ({ page }) => {
     await page.goto('/');
     const links = page.locator('noscript a');
-    await expect(links).toHaveCount(21);
+    await expect(links).toHaveCount(22);
     await expect(links.first()).toBeVisible();
     await expect(page.locator('#entrance')).toBeHidden();
     await links.last().click({ trial: true }); // nada lo tapa
-    for (const [i, game] of hallGames().entries()) {
+    const listedGames = [...hallGames(), ...games.filter((game) => game.place === 'lost')];
+    for (const [i, game] of listedGames.entries()) {
       await expect(links.nth(i)).toHaveAttribute('href', game.path);
       await expect(links.nth(i)).toHaveText(game.title);
     }
@@ -1283,18 +1295,17 @@ async function openPlan(page) {
   await expect(plan(page)).toBeVisible();
 }
 
-test('el plano lista los 21 juegos y busca como el portal de antes', async ({ page }) => {
+test('el plano lista los 22 juegos y permite buscar y filtrar', async ({ page }) => {
   const errors = collectErrors(page);
   await enterHall(page);
   await openPlan(page);
-  await expect(planRows(page)).toHaveCount(21);
-  expect(games).toHaveLength(21);
+  await expect(planRows(page)).toHaveCount(22);
+  expect(games).toHaveLength(22);
   const rowIds = await planRows(page).evaluateAll((rows) => rows.map((row) => row.dataset.game));
   // El orden del pasillo y, detrás, los juegos de la caja de objetos perdidos.
   const boxed = games.filter((game) => game.place === 'lost').map((game) => game.id);
   expect([...boxed].sort()).toEqual(['solitaire', 'truco']);
-  expect(rowIds.slice(0, 19)).toEqual(hallGames().map((game) => game.id));
-  expect(rowIds.slice(19)).toEqual(boxed);
+  expect(rowIds).toEqual([...hallGames().map((game) => game.id), ...boxed]);
   for (const id of boxed) {
     const row = page.locator(`.plan-game[data-game="${id}"]`);
     await expect(row.locator('.plan-lost')).toHaveText('En objetos perdidos');
@@ -1302,7 +1313,7 @@ test('el plano lista los 21 juegos y busca como el portal de antes', async ({ pa
     await expect(row.locator('.plan-play')).toHaveText('Jugar');
   }
   await expect(page.locator('.plan-lost')).toHaveCount(2);
-  await expect(page.locator('.plan-pick')).toHaveCount(19);
+  await expect(page.locator('.plan-pick')).toHaveCount(20);
 
   // Cada consulta, con su cifra fija y con la que da el catálogo.
   const searches = [
@@ -1311,6 +1322,8 @@ test('el plano lista los 21 juegos y busca como el portal de antes', async ({ pa
     ['logica', 1],
     ['lógica', 1],
     ['2 jugadores', 8], // incluye los juegos de 1-2
+    ['1-4 jugadores', 3],
+    ['laberinto', 3],
     ['estrategia', 3],
   ];
   for (const [query, count] of searches) {
@@ -1325,9 +1338,9 @@ test('el plano lista los 21 juegos y busca como el portal de antes', async ({ pa
   const filters = [
     ['Arcade', 9],
     ['Puzzle', 4],
-    ['Mesa', 6],
+    ['Mesa', 7],
     ['Cartas', 2],
-    ['Todos', 21],
+    ['Todos', 22],
   ];
   for (const [name, count] of filters) {
     await planFilter(page, name).click();
@@ -1337,10 +1350,15 @@ test('el plano lista los 21 juegos y busca como el portal de antes', async ({ pa
   await planFilter(page, 'Mesa').click();
   await planSearch(page).fill('go');
   await expect(planRows(page)).toHaveCount(searchGames({ query: 'go', filter: 'mesa' }).length);
+  await planSearch(page).fill('ARRÁKIS laberinto');
+  await expect(planRows(page)).toHaveCount(1);
+  await expect(planRows(page)).toHaveAttribute('data-game', 'laberinto-arrakis');
+  await expect(planRows(page).locator('.plan-meta')).toHaveText('Mesa · 1-4 jugadores');
+  await expect(pick(page, 'laberinto-arrakis')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('sin resultados lo dice y quitar filtros devuelve los 21', async ({ page }) => {
+test('sin resultados lo dice y quitar filtros devuelve los 22', async ({ page }) => {
   await enterHall(page);
   await openPlan(page);
   await planFilter(page, 'Cartas').click();
@@ -1349,7 +1367,7 @@ test('sin resultados lo dice y quitar filtros devuelve los 21', async ({ page })
   await expect(plan(page)).toContainText('No hay ningún juego');
   await expect(surprise(page)).toBeDisabled();
   await plan(page).getByRole('button', { name: 'Quitar filtros' }).click();
-  await expect(planRows(page)).toHaveCount(21);
+  await expect(planRows(page)).toHaveCount(22);
   await expect(planSearch(page)).toHaveValue('');
   await expect(planFilter(page, 'Todos')).toHaveAttribute('aria-pressed', 'true');
   await expect(surprise(page)).toBeEnabled();
@@ -1382,13 +1400,16 @@ test('"Jugar" abre el juego desde el plano y al salir vuelve a su máquina', asy
 }) => {
   await mockExternal(page);
   await enterHall(page);
-  for (const id of ['battleship', 'element-td', 'mundial-2026']) {
+  for (const id of ['battleship', 'laberinto-arrakis', 'element-td', 'mundial-2026']) {
     await openPlan(page);
     await playFromPlan(page, id).click();
     await expect(plan(page)).toBeHidden();
     await expect(page.locator('#game-overlay')).toHaveClass(/open/);
     const frame = page.locator('#game-container iframe');
     await expect(frame).toBeVisible();
+    if (id === 'laberinto-arrakis') {
+      await expect(frame).toHaveAttribute('src', 'games/laberinto-arrakis/index.html');
+    }
     if (id === 'mundial-2026') {
       await expect(frame).toHaveAttribute('src', 'https://f3r4lonso.github.io/mundial-2026/');
     }
@@ -1809,6 +1830,7 @@ const LOOPS = {
   minesweeper: ['mine', 'flagged'],
   memory: ['match-a', 'match-b', 'card'],
   chess: ['knight'],
+  'laberinto-arrakis': ['arrakis-worm'],
   go: ['stone'],
   checkers: ['king'],
   connect4: ['disc'],
@@ -1971,7 +1993,7 @@ test('con movimiento reducido el desplazamiento no marca el pasillo ni cambia na
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enterHall(page);
-  await expect(page.locator('.cabinet')).toHaveCount(19);
+  await expect(page.locator('.cabinet')).toHaveCount(20);
   await page.evaluate(
     () =>
       new Promise((resolve) => {
@@ -2091,7 +2113,7 @@ test('sin pasar por la entrada las pantallas están apagadas', async ({ page }) 
 test('con movimiento reducido las pantallas no se encienden nunca', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enterHall(page);
-  await expect(page.locator('.cabinet')).toHaveCount(19);
+  await expect(page.locator('.cabinet')).toHaveCount(20);
   await expectDark(page);
   await page.locator('#hallway').evaluate((hall) => {
     hall.scrollLeft = hall.scrollWidth;
@@ -2110,7 +2132,7 @@ test('cada pieza de cada dibujo tiene su bucle: transform u opacity, de 2 a 5 s'
   page,
 }) => {
   await enterHall(page);
-  await expect(page.locator('.cabinet')).toHaveCount(19);
+  await expect(page.locator('.cabinet')).toHaveCount(20);
   const report = await page.evaluate(() => {
     // Enciende todas a la vez solo para revisar la hoja de estilos.
     const cabinets = [...document.querySelectorAll('.cabinet')];
@@ -2203,8 +2225,8 @@ test('Acorazado: las olas cubren la pantalla aunque se desplacen un periodo ente
 
 test('cada máquina marca su pantalla y su ranura para la ficha y la cámara', async ({ page }) => {
   await enterHall(page);
-  await expect(page.locator('.cabinet .screen')).toHaveCount(19);
-  await expect(page.locator('.cabinet .slot')).toHaveCount(19);
+  await expect(page.locator('.cabinet .screen')).toHaveCount(20);
+  await expect(page.locator('.cabinet .slot')).toHaveCount(20);
   // La pantalla mide lo que el cristal, también con dibujos que asoman (olas, líneas).
   const ratios = await page.locator('.cabinet:not([data-game="mundial-2026"])').evaluateAll((all) =>
     all.map((element) => {
@@ -2361,7 +2383,7 @@ test('DJ Gengis y el jefe están en su sitio del pasillo y no cuentan como máqu
       .map((el) => el.dataset.game ?? el.dataset.toy),
   );
   expect(order).toEqual(stations.filter(({ type }) => type !== 'about').map(({ id }) => id));
-  await expect(page.locator('.cabinet')).toHaveCount(19);
+  await expect(page.locator('.cabinet')).toHaveCount(20);
   await expect(page.locator('.toy')).toHaveCount(1);
   await expect(page.locator('.toy.screen-on, .hall-boss.screen-on')).toHaveCount(0);
   await expect(liveRegion(page)).toHaveCount(1);
@@ -2926,7 +2948,7 @@ test('con menos movimiento todo se resuelve al instante y nada se anima', async 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await enterHall(page);
   await centerOn(hallBoss(page));
-  await expect(page.locator('.cabinet')).toHaveCount(19);
+  await expect(page.locator('.cabinet')).toHaveCount(20);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
   await bossBody(page).click();
   await expect(hallBoss(page)).toHaveClass(/awake/);

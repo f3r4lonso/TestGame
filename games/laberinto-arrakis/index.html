@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Laberinto de Arrakis</title>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./board.css" />
+    <script type="module" src="./game.js"></script>
+  </head>
+  <body>
+    <main>
+      <form id="setup">
+        <h1>Laberinto de <span>Arrakis</span></h1>
+        <p>Completa tus cartas y vuelve a la base antes de que el gusano te atrape.</p>
+        <label for="game-mode">Modo de juego</label>
+        <select id="game-mode" name="mode">
+          <option value="solo">Jugar contra bots</option>
+          <option value="local">Jugar con amigos</option>
+        </select>
+        <label id="count-label" for="player-count">Rivales</label>
+        <select id="player-count" name="players">
+          <option value="2">1 bot</option>
+          <option value="3">2 bots</option>
+          <option value="4">3 bots</option>
+        </select>
+        <button class="primary" type="submit">Empezar partida</button>
+        <button id="help" type="button">Cómo jugar</button>
+      </form>
+
+      <dialog id="guide" aria-labelledby="guide-title">
+        <h2 id="guide-title">Cómo jugar</h2>
+        <img src="./assets/how-to.webp" alt="" />
+        <ol>
+          <li>Gira la loseta y elige una flecha para ver el resultado. Confirma para deslizar la fila o columna.</li>
+          <li>El ruido atrae al gusano hasta tres casillas. Si te alcanza, pierdes una de tus tres vidas y vuelves a la base.</li>
+          <li>Muévete por los pasillos resaltados hasta el símbolo de tu carta. Tras conseguir todas, vuelve a tu base para ganar.</li>
+        </ol>
+        <form method="dialog"><button class="primary">Entendido</button></form>
+      </dialog>
+
+      <div id="game" class="game" hidden>
+        <section class="mission" aria-labelledby="turn">
+          <div class="turn-line">
+            <h2 id="turn" tabindex="-1"></h2>
+            <button type="button" id="menu" aria-label="Volver al menú" title="Volver al menú">Menú</button>
+          </div>
+          <ul id="players" class="players" aria-label="Jugadores y vidas"></ul>
+          <button id="reveal" class="primary" type="button">Ver mi carta</button>
+          <div id="objective" class="card-deck" hidden></div>
+          <p id="bot-move" class="bot-move" role="status"></p>
+          <p id="instruction"></p>
+          <div id="insertion" class="insertion" hidden>
+            <div class="spare">
+              <div id="spare-tile" class="tile"></div>
+              <div>
+                <p id="spare-label"></p>
+                <div class="tile-actions">
+                  <button id="rotate" type="button">Girar loseta</button>
+                  <button id="confirm" type="button" aria-label="Confirmar inserción" disabled>Confirmar</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button id="stay" type="button" hidden>Quedarse aquí</button>
+          <button id="restart" type="button" hidden>Nueva partida</button>
+        </section>
+
+        <section class="map" aria-label="Tablero de Arrakis">
+          <div class="worm-panel">
+            <img src="./assets/worm/worm-head.png" width="44" height="44" alt="" />
+            <div>
+              <strong id="worm-position"></strong>
+              <p id="forecast" class="forecast" role="status" hidden></p>
+              <p id="event" class="event" role="status"></p>
+            </div>
+          </div>
+          <div id="board" class="board"></div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
