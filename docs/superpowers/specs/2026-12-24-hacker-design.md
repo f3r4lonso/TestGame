@@ -29,7 +29,7 @@ reales de funcionamiento, y que el propio hacker ayude cuando se atasquen.
 
 ## El personaje
 
-Nombre propuesto: **Morry**. Dibujo original en el estilo del salón: gorro, gafas de sol, perilla, monitor de
+Nombre propuesto: **Morry**. Dibujo original en el estilo del salón: gorra negra con las gafas de sol encima, perilla, monitor de
 tubo y su gato (caricatura del dueño del portal, dibujada a partir de fotos que no se publican). Presume mucho y sabe lo justo, pero sus pistas son buenas. Está en el pasillo en su rincón, como
 DJ Gengis, con bocadillos propios y el botón «Aceptar el reto». El jefe protesta porque le están hackeando el local.
 
