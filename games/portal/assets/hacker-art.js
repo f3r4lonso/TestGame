@@ -1,5 +1,5 @@
-// Morry, el friki pseudohacker del salón (460 x 560; el borde inferior es el suelo). Gorra negra con las gafas de sol
-// encima y perilla, con su gato al lado. La pegatina «ROT 7» es la pista del nivel 3.
+// Morry, el friki pseudohacker del salón (460 x 560; el borde inferior es el suelo). Gorro, gafas de sol y
+// perilla, con su gato al lado. La pegatina «ROT 7» es la pista del nivel 3.
 
 const INK = '#201744';
 const CREAM = '#fff1d2';
@@ -8,8 +8,8 @@ const SUN = '#f7c23c';
 const SKIN = '#d59a76';
 const SKIN_SHADE = '#b97d5c';
 const HAIR = '#3a2a28';
-const CAP = '#1d1c26';
-const CAP_LINE = '#4a4860';
+const BEANIE = '#2f7d84';
+const BEANIE_DARK = '#215c63';
 const JACKET = '#2b2c4a';
 const JACKET_SHADE = '#1c1d36';
 const PHOSPHOR = '#8fe36a';
@@ -30,16 +30,11 @@ export const hackerArt = `<svg viewBox="0 0 460 560" aria-hidden="true" focusabl
 ${line('M190 221q22 7 42-2', '#8f4f45', 5)}
 <g transform="rotate(20 228 222)"><rect x="224" y="218" width="46" height="9" rx="3" fill="#fff"/><rect x="262" y="218" width="9" height="9" rx="3" fill="#b9b3c4"/></g>
 ${line('M207 150q-4 26-10 36 13 10 27 0', SKIN_SHADE, 6)}
-<ellipse cx="174" cy="152" rx="15" ry="9" fill="#fff"/><ellipse cx="246" cy="152" rx="15" ry="9" fill="#fff"/>
-<circle cx="177" cy="153" r="6" fill="${INK}"/><circle cx="243" cy="153" r="6" fill="${INK}"/>
-${line('M157 150q17-11 34 0M229 150q17-11 34 0', SKIN_SHADE, 6)}
-${line('M154 137q20-9 40-1M226 136q20-8 40 1', HAIR, 8)}
-<path d="M134 122c-6-68 28-98 76-98s82 30 76 98q-76-18-152 0z" fill="${CAP}"/>
-${line('M210 26v82M170 40q-20 30-20 74M250 40q20 30 20 74', CAP_LINE, 3)}
-<circle cx="210" cy="25" r="7" fill="${CAP_LINE}"/>
-<path d="M132 114q78-30 156 0 12 20-6 22-72-30-144 0-18-2-6-22z" fill="${CAP}" stroke="${CAP_LINE}" stroke-width="4" stroke-linejoin="round"/>
-<path d="M150 62h54q5 0 5 7-2 30-29 30t-31-32q0-5 1-5zM270 62h-54q-5 0-5 7 2 30 29 30t31-32q0-5-1-5z" fill="#3b3a55" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>
-${line('M207 68q3-5 6 0M150 68l-14 16M270 68l14 16', INK, 6)}${line('M157 74l15-6M225 74l15-6', '#9d9bc0', 4)}
+<path d="M136 126c-8-74 26-108 74-108s82 34 74 108q-74-20-148 0z" fill="${BEANIE}"/>
+${line('M158 98q-6-44 26-68M184 94q-4-48 12-72M210 92v-72M236 94q4-48-12-72M262 98q6-44-26-68', BEANIE_DARK, 4)}
+<path d="M133 100q77-24 154 0l-1 30q-76-22-152 0z" fill="${BEANIE_DARK}"/>
+<path d="M140 134h62q6 0 6 8-2 34-33 34t-35-38q0-4 0-4zM280 134h-62q-6 0-6 8 2 34 33 34t35-38q0-4 0-4z" fill="#3b3a55" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>
+${line('M206 138q4-6 8 0M148 146l20-6M224 146l20-6', INK, 6)}${line('M150 148l16-5M226 148l16-5', '#9d9bc0', 4)}
 <path d="M150 232l-34 14 24 62 66-28zM270 232l34 14-24 62-66-28z" fill="${JACKET}" stroke="${JACKET_SHADE}" stroke-width="5" stroke-linejoin="round"/>
 ${line('M210 284v130', '#77789a', 4)}<rect x="205" y="290" width="10" height="28" rx="4" fill="#c9cbe0"/>
 
