@@ -60,6 +60,18 @@ export const games = [
     tags: ['estrategia', 'ia', 'online'],
   },
   {
+    id: 'laberinto-arrakis',
+    title: 'Laberinto de Arrakis',
+    desc: 'Desliza las losetas, completa tus cartas y dirige al gusano. Juega contra bots o comparte el dispositivo.',
+    category: 'mesa',
+    players: '1-4',
+    accent: '#d7ad72',
+    featured: false,
+    external: false,
+    path: 'games/laberinto-arrakis/index.html',
+    tags: ['laberinto', 'tablero', 'turnos'],
+  },
+  {
     id: 'go',
     title: 'Go',
     desc: 'Territorio y captura. Dos jugadores por turnos en el mismo equipo.',

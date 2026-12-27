@@ -1,0 +1,164 @@
+.board {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1;
+  --tracks: 0.8fr repeat(7, minmax(0, 1fr)) 0.8fr;
+  grid-template: var(--tracks) / var(--tracks);
+  container-type: inline-size;
+}
+
+.board::before {
+  content: '';
+  grid-area: 2 / 2 / 9 / 9;
+  margin: -1%;
+  background: var(--background);
+  border: max(1px, 0.3cqi) solid var(--sand);
+  pointer-events: none;
+}
+
+.tile, .board .arrow {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  touch-action: manipulation;
+}
+
+.tile { background: var(--rock); }
+.passage { position: absolute; inset: 30%; background: var(--sand); }
+.passage.top { top: 0; }
+.passage.right { right: 0; }
+.passage.bottom { bottom: 0; }
+.passage.left { left: 0; }
+.tile > *, .board .arrow-icon { pointer-events: none; }
+.tile img, .arrow-icon { image-rendering: pixelated; }
+.tile-art, .tile .base, .tile .worm-marker, .tile .pieces, .tile .goal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: auto;
+}
+
+.board-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: max(1px, 0.2cqi) solid #101826da;
+  pointer-events: none;
+}
+.tile.movable::after, .tile.destination::after {
+  border: max(2px, 0.45cqi) solid var(--movement);
+}
+.tile.destination::after { border-color: var(--danger); }
+.tile.movable:hover::after { background: #75fff531; }
+.tile:focus-visible { z-index: 3; }
+
+.tile .goal {
+  display: grid;
+  place-items: center;
+  width: 48%;
+  height: 48%;
+  background: #132031;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--sand);
+}
+.tile .goal-icon { width: 85%; height: 85%; }
+.tile .active-goal {
+  width: 61%;
+  height: 61%;
+  box-shadow: 0 0 0 clamp(2px, 0.5vw, 5px) var(--movement);
+}
+
+.tile .base { width: 84%; height: 84%; }
+.tile .pieces {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  align-content: center;
+  flex-wrap: wrap;
+  z-index: 1;
+}
+.pieces .piece { width: 47%; height: 47%; }
+.pieces .piece:only-child { width: 57%; height: 57%; }
+.tile:is(.worm-here, :has(.pieces), :has(.worm-route)) .goal {
+  inset: 5% auto auto 5%;
+  width: 39%;
+  height: 39%;
+  z-index: 2;
+}
+.tile:is(.worm-here, :has(.goal)) .pieces {
+  align-content: end;
+  justify-content: end;
+}
+.tile:is(.worm-here, :has(.goal)) .piece:not(:only-child) { width: 36%; height: 36%; }
+
+.worm-route {
+  position: absolute;
+  inset: 43%;
+  background: var(--danger);
+  box-shadow: 0 0 0 1px #461c0c;
+}
+.worm-route.top { top: 0; }
+.worm-route.right { right: 0; }
+.worm-route.bottom { bottom: 0; }
+.worm-route.left { left: 0; }
+.worm-route.route-center { z-index: 1; box-shadow: none; }
+.tile .worm-marker {
+  width: 96%;
+  height: 96%;
+  border-radius: 50%;
+  border: max(2px, 0.48cqi) solid var(--danger);
+  background: #251921;
+  z-index: 1;
+}
+.worm-here::before, .destination::before {
+  content: '';
+  position: absolute;
+  inset: -10%;
+  background: center / contain no-repeat url('./assets/worm/sand-wave.png');
+  pointer-events: none;
+  z-index: 1;
+}
+.worm-here.striking::before {
+  inset: -20%;
+  background-image: url('./assets/worm/sand-burst.png');
+}
+@media (prefers-reduced-motion: no-preference) {
+  .striking .worm-marker { animation: worm-strike 130ms ease-out; }
+  @keyframes worm-strike {
+    50% { transform: scale(1.2); }
+  }
+}
+
+.board .arrow {
+  background: transparent;
+  display: grid;
+  place-items: center;
+}
+.board .arrow-icon {
+  position: absolute;
+  width: 49%;
+  height: 49%;
+  object-fit: contain;
+}
+.board .arrow:disabled { opacity: 0.25; }
+.board .arrow:not(:disabled):hover { background: #fff0cb20; }
+.board .arrow[aria-pressed='true'] {
+  outline: max(2px, 0.3cqi) solid var(--movement);
+  outline-offset: -0.6cqi;
+  background: #69d9d533;
+}
+.arrow[data-worm='route']::after, .arrow[data-worm='capture']::after {
+  position: absolute;
+  top: 2%;
+  right: 3%;
+  color: var(--danger);
+  font: 900 clamp(12px, 2.8cqi, 25px)/1 system-ui, sans-serif;
+}
+.arrow[data-worm='route']::after { content: '•'; }
+.arrow[data-worm='capture']::after { content: '!'; }

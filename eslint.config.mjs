@@ -54,8 +54,14 @@ export default [
     },
   },
   {
-    // Clientes de ajedrez, cubo y chat: módulos ES
-    files: ['games/online/room-chat.js', 'games/chess/*.js', 'games/cubo/*.js', 'games/truco/*.js'],
+    // Juegos y clientes que usan módulos ES
+    files: [
+      'games/online/room-chat.js',
+      'games/chess/*.js',
+      'games/cubo/*.js',
+      'games/truco/*.js',
+      'games/laberinto-arrakis/*.js',
+    ],
     languageOptions: { sourceType: 'module' },
   },
   {

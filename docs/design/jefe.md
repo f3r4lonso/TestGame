@@ -4,7 +4,13 @@ Autoría de diseño de juego. Las frases salen tal cual en `games/portal/boss-li
 
 ## Tono
 
-- Vago y gruñón. Se queja de la siesta, del ruido, del trabajo y de la butaca. Nunca de quien juega.
+- Un viejo golfo de barra de bar que nunca maduró: cuenta chistes malísimos muy convencido y solo le hacen gracia a él.
+  Socarrón, no payaso: nada de disfraces ni bobadas infantiles.
+- Vago. Se queja de la siesta, del ruido, del trabajo y de la butaca. Nunca de quien juega.
+- Es el mecánico del salón. Por eso va lleno de aceite de motor y polvo, con su trapo y su llave inglesa.
+- Está cansado por dos culpables: DJ Gengis no lo deja dormir y el hacker rompe las máquinas que él arregla. Protesta de
+  los dos con cariño.
+- Feo y sucio de trabajar, sin dar asco: ni mocos, ni babas, ni olores.
 - Absurdo, no cruel: la lógica del jefe es siempre un poco torcida («Cobro por mirar»).
 - Frases cortas, en español y de tú. Una o dos oraciones, 80 caracteres como máximo.
 - Ni insultos ni apodos para quien juega. Nada sobre grupos reales de personas, aspecto físico ajeno ni salud.
@@ -38,6 +44,17 @@ Suyas:
 6. Otro toque y cobro la butaca por horas.
 7. Sí, sí, trabajo. Mira cómo trabajo.
 8. Ya voy. Ya voy. Bueno, no voy.
+9. Maduro el lunes. No digo qué lunes.
+10. Este chiste es más viejo que yo. Y ya es decir.
+11. Mi madre dice que ya cambiaré. Lleva cincuenta años diciéndolo.
+12. Me sé otro peor. Siempre me sé otro peor.
+13. Yo de joven era igual. De vago, digo.
+14. Anoche el DJ, esta mañana el hacker. ¿Y yo cuándo duermo?
+15. El hacker las rompe y yo las arreglo. Adivina quién madruga.
+16. Llevo tres noches sin pegar ojo. Gracias, Gengis.
+17. Esto no es mugre, es aceite de motor. Del bueno.
+18. ¿Que si está arreglada? Hace menos ruido. Eso es arreglada.
+19. Me han sobrado dos tornillos. Siempre sobran dos tornillos.
 
 Chistes malos conocidos (los puntos suspensivos separan pregunta y remate). No se inventan:
 
@@ -53,6 +70,14 @@ Chistes malos conocidos (los puntos suspensivos separan pregunta y remate). No s
 10. ¿Qué le dice una impresora a otra? … ¿Esa hoja es tuya o es impresión mía?
 11. ¿Cómo se despiden los químicos? … Ácido un placer.
 12. ¿Por qué el tomate no toma café? … Porque toma té.
+13. ¿Qué le dice una iguana a su hermana gemela? … Somos iguanitas.
+14. ¿Qué hace un perro con un taladro? … Taladrando.
+15. ¿Por qué las focas miran hacia arriba? … Porque ahí están los focos.
+16. ¿Cuál es el café más peligroso? … El ex-preso.
+17. ¿Qué le dice un jaguar a otro? … Jaguar you?
+18. ¿Qué le dice el 1 al 10? … Para ser como yo, tienes que ser sin-cero.
+19. ¿Cuál es el colmo de un electricista? … Que no le sigan la corriente.
+20. ¿Cómo se dice veterinario en inglés? … Dog-tor.
 
 Refranes mal dichos:
 
@@ -86,6 +111,7 @@ Se queja de la música o de DJ Gengis con cariño, nunca de quien la pide.
 6. La música amansa a las fieras. A mí me desvela.
 7. Otro tema y cobro entrada al silencio.
 8. Eso es un temazo. Para otro salón.
+9. Toda la noche con el bum, bum. Y mañana, a arreglar máquinas.
 
 ### `pokedex`: sacan de la caja de objetos perdidos el aparato de Pablo
 
