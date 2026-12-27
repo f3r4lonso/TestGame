@@ -28,7 +28,6 @@ export const hackerArt = `<svg viewBox="0 0 460 560" aria-hidden="true" focusabl
 <path d="M141 164q3 56 37 74 32 18 64 0 34-18 37-74-8 34-30 40-39-16-78 0-22-6-30-40z" fill="${HAIR}" opacity=".28"/>
 <path d="M178 210q14-14 32-9 18-5 32 9-4 8-10 4-22-10-44 0-6 4-10-4zM190 232q20 8 40 0 4 18-20 22-24-4-20-22z" fill="${HAIR}"/>
 ${line('M190 221q22 7 42-2', '#8f4f45', 5)}
-<g transform="rotate(20 228 222)"><rect x="224" y="218" width="46" height="9" rx="3" fill="#fff"/><rect x="262" y="218" width="9" height="9" rx="3" fill="#b9b3c4"/></g>
 ${line('M207 150q-4 26-10 36 13 10 27 0', SKIN_SHADE, 6)}
 <path d="M136 126c-8-74 26-108 74-108s82 34 74 108q-74-20-148 0z" fill="${BEANIE}"/>
 ${line('M158 98q-6-44 26-68M184 94q-4-48 12-72M210 92v-72M236 94q4-48-12-72M262 98q6-44-26-68', BEANIE_DARK, 4)}
