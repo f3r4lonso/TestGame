@@ -197,25 +197,25 @@ body.city-view #bossPanel {
 .btn-boss:hover {
   background: linear-gradient(to bottom, #ffca55, #dc9a2a);
 }
-#rotate {
+/* Marco del móvil (marco.js): en vertical, tumbado un cuarto de vuelta */
+.con-marco body > :not(#marco) {
   display: none;
+}
+#marco {
   position: fixed;
-  inset: 0;
-  z-index: 100;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  text-align: center;
-  font-size: 18px;
-  background: #16231d;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
-#rotate p {
-  margin: 6px 0;
-}
-@media (orientation: portrait) and (pointer: coarse) {
-  #rotate {
-    display: flex;
+@media (orientation: portrait) {
+  #marco {
+    width: 100vh;
+    width: 100dvh;
+    height: 100vw;
+    transform-origin: 0 0;
+    transform: translateX(100vw) rotate(90deg);
   }
 }
 
