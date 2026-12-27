@@ -1,5 +1,5 @@
 import { previewInsertion, reachableCells } from './engine.js';
-import { goalIcon } from './art.js';
+import { cardArt, goalIcon } from './art.js';
 
 const edges = [
   { side: 'top', direction: 'arriba', label: 'Desde arriba, columna', slot: (line) => [1, line + 2] },
@@ -55,7 +55,9 @@ function paintTile(element, tile, objective) {
     const goal = document.createElement('span');
     goal.className = 'goal';
     goal.classList.toggle('active-goal', tile.goal === objective);
-    goal.append(image('goal-icon', goalIcon(tile.goal)));
+    const art = image('goal-icon', cardArt(tile.goal));
+    art.addEventListener('error', () => { art.src = goalIcon(tile.goal); }, { once: true });
+    goal.append(art);
     element.append(goal);
   }
 }

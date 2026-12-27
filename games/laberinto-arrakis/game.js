@@ -1,7 +1,9 @@
 import { createGame, insertTile, movePlayer, previewInsertion, rotateSpare } from './engine.js';
 import { chooseBotTurn } from './bot.js';
 import { cardArt, goalIcon, goalNumber, portraits } from './art.js';
-import { createBoard } from './board.js';
+import { createBoard } from './board.js?v=2';
+import { setupZoom } from './zoom.js';
+import { animateWorm } from './worm.js';
 
 const byId = id => document.getElementById(id);
 const setup = byId('setup');
@@ -12,7 +14,8 @@ const confirm = byId('confirm');
 const forecast = byId('forecast');
 const stay = byId('stay');
 const restart = byId('restart');
-const WORM_STEP_MS = 130;
+const zoom = setupZoom(byId('viewport'), byId('zoom'));
+let animation;
 const BOT_PAUSE_MS = 450;
 
 let game;
@@ -93,7 +96,13 @@ function renderCard(player, objective, note) {
   deck.replaceChildren();
   deck.hidden = !player;
   if (!player) return;
-  const card = document.createElement('div');
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.disabled = Boolean(note || resolving);
+  card.addEventListener('click', () => {
+    const selector = objective ? '.active-goal' : `.base[src$="p${base}-base.png"]`;
+    zoom.locate(byId('board').querySelector(selector));
+  });
   card.className = 'mission-card';
   const base = game.players.indexOf(player) + 1;
   const art = objective ? cardArt(objective) : './assets/board/camp.webp';
@@ -102,7 +111,7 @@ function renderCard(player, objective, note) {
   target.prepend(image(icon, 'symbol'));
   card.append(image(art, 'card-art'), span('card-kicker', objective ? 'Carta activa' : 'Misión completa'),
     span('card-title', objective ?? 'Vuelve a tu base'), target);
-  if (note) card.append(span('card-note', note));
+  card.append(span('card-note', note || 'Toca para localizar'));
   deck.append(card);
   const pending = player.cards.length - player.completed - 1;
   if (pending > 0) {
@@ -120,6 +129,8 @@ function render() {
   const showHand = !finished && cardOwner.lives > 0 && (solo || (!resolving && !privateTurn));
   const objective = showHand ? cardOwner.cards[cardOwner.completed] : null;
   const canInsert = canPlay() && game.phase === 'insert';
+  byId('zoom').disabled = Boolean(resolving);
+  byId('zoom').hidden = finished;
   const preview = selected && game.phase === 'insert'
     ? previewInsertion(game, selected.side, selected.line) : null;
 
@@ -143,8 +154,10 @@ function render() {
   if (!finished && !resolving) {
     if (isBot()) instruction = `${player.name} está jugando su turno.`;
     else if (privateTurn) instruction = 'Pasa el dispositivo a quien le toca y revela su carta.';
-    else if (canInsert) instruction = 'Elige una flecha. Punto naranja: avance. «!»: captura.';
-    else instruction = 'Elige una casilla resaltada o quédate aquí.';
+    else if (canInsert) instruction = preview
+      ? 'Confirma la entrada o prueba otra flecha.'
+      : 'Gira si hace falta y toca una flecha para insertar.';
+    else instruction = 'Toca una casilla turquesa para moverte o quédate.';
   }
   byId('instruction').textContent = instruction;
   const worm = preview?.worm ?? resolving?.worm ?? game.worm;
@@ -153,7 +166,7 @@ function render() {
     ? 'El gusano sigue el ruido…'
     : preview ? ''
       : game.lastWorm ? wormMessage(game.lastWorm.path, game.lastWorm.captured, false)
-        : 'Al insertar una loseta avanzará hasta tres casillas.';
+        : 'Gusano: • avanza hasta 3 casillas · ! atrapa.';
   byId('bot-move').textContent = lastBotMove;
   forecast.hidden = !preview;
   forecast.textContent = preview ? wormMessage(preview.path, preview.captured, true) : '';
@@ -175,6 +188,7 @@ function finishMove(cell) {
 }
 
 function beginTurn() {
+  zoom.reset();
   privateTurn = !solo;
   render();
   if (game.phase === 'finished') restart.focus();
@@ -217,6 +231,7 @@ function syncModeOptions() {
 
 mode.addEventListener('change', syncModeOptions);
 syncModeOptions();
+setup.querySelector('.primary').disabled = false;
 byId('help').addEventListener('click', () => byId('guide').showModal());
 
 setup.addEventListener('submit', event => {
@@ -247,16 +262,17 @@ byId('rotate').addEventListener('click', () => {
 async function resolveInsertion(currentMatch) {
   const preview = previewInsertion(game, selected.side, selected.line);
   if (!preview) return false;
+  zoom.reset();
   game = insertTile(game, selected.side, selected.line);
   selected = null;
   privateTurn = !solo && game.phase !== 'move';
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    for (const worm of preview.path) {
-      resolving = { ...preview, worm };
-      render();
-      await wait(WORM_STEP_MS);
-      if (currentMatch !== match) return false;
-    }
+  if (preview.path.length && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    animation = new AbortController();
+    resolving = preview;
+    render();
+    await animateWorm(byId('board'), preview, animation.signal);
+    if (currentMatch !== match) return false;
+    animation = null;
     resolving = null;
   }
   return true;
@@ -273,6 +289,9 @@ confirm.addEventListener('click', async () => {
 stay.addEventListener('click', () => finishMove(game.players[game.active].cell));
 function returnToMenu() {
   match++;
+  animation?.abort();
+  animation = null;
+  resolving = null;
   byId('game').hidden = true;
   byId('objective').replaceChildren();
   byId('spare-tile').replaceChildren();
