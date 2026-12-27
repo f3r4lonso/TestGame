@@ -15,6 +15,7 @@ que sirve el sitio y ofrece ajedrez online y chat de salas. La interfaz está en
 | `games/portal/tools/`                | `build-pokedex.mjs`: genera los datos desde PokéAPI                                              |
 | `games/<juego>/`                     | Un juego por carpeta (`index.html` y `game.js`, a veces `ai-worker.js`)                          |
 | `games/consola/`                     | Consola de DJ, en módulos ES (se abre desde la cabina de DJ Gengis)                              |
+| `games/dungeons-loop/`               | Copia de Dungeons Loop, que tiene su propio repositorio. **No editar aquí**: se regenera desde él con `node scripts/publicar-salon.mjs <salón>` |
 | `games/scores.js`                    | Puntuaciones compartidas, expone `window.Scores`                                                 |
 | `games/online/`                      | Cliente del chat de salas                                                                        |
 | `games/vendor/`                      | Código de terceros. **No editar**                                                                |

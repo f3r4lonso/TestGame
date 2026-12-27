@@ -138,6 +138,7 @@ test('la lista de la primera carga sale del grafo real y no incluye lo que se ca
     'games/portal/assets/bad-education.webp',
     'games/portal/assets/bad-education-shadow.webp',
     'games/portal/assets/laberinto-arrakis.webp',
+    'games/portal/assets/dungeons-loop.webp',
   ]) {
     assert.ok(files.includes(expected), `falta ${expected} en la primera carga`);
   }

@@ -12,9 +12,9 @@ import {
 
 const ids = (list) => list.map((game) => game.id);
 
-test('el catálogo tiene 22 juegos únicos, sin icono y con categoría conocida', () => {
-  assert.equal(games.length, 22);
-  assert.equal(new Set(ids(games)).size, 22);
+test('el catálogo tiene 23 juegos únicos, sin icono y con categoría conocida', () => {
+  assert.equal(games.length, 23);
+  assert.equal(new Set(ids(games)).size, 23);
   const local = (id) => games.find((game) => game.id === id);
   assert.equal(local('pacman')?.path, 'games/pacman/index.html');
   assert.equal(local('baker-woman')?.path, 'games/baker-woman/index.html');
@@ -43,6 +43,14 @@ test('Mundial 2026 aparece en Arcade por fútbol y avisa del modo móvil', () =>
   assert.equal(game.players, '1-2');
   assert.equal(game.path, 'https://f3r4lonso.github.io/mundial-2026/');
   assert.match(game.desc, /móvil.*horizontal.*solo contra el bot/i);
+});
+
+test('Dungeons Loop es local, está en Arcade y se juega en solitario', () => {
+  const [game] = searchGames({ filter: 'arcade', query: 'roguelite jefes' });
+  assert.equal(game?.id, 'dungeons-loop');
+  assert.equal(game.players, '1');
+  assert.equal(game.external, false);
+  assert.equal(game.path, 'games/dungeons-loop/index.html');
 });
 
 test('Laberinto de Arrakis es local, está en Mesa antes de Go y se puede jugar en solitario', () => {
@@ -120,11 +128,11 @@ test('busca en título, descripción, categoría y jugadores', () => {
 });
 
 test('filtra por categoría y combina filtro con búsqueda', () => {
-  assert.equal(searchGames({ filter: 'arcade' }).length, 9);
+  assert.equal(searchGames({ filter: 'arcade' }).length, 10);
   assert.equal(searchGames({ filter: 'mesa' }).length, 7);
   assert.equal(searchGames({ filter: 'arcade', query: 'logica' }).length, 0);
-  assert.equal(searchGames({}).length, 22);
-  assert.equal(searchGames().length, 22);
+  assert.equal(searchGames({}).length, 23);
+  assert.equal(searchGames().length, 23);
 });
 
 test('etiqueta de jugadores en singular y plural', () => {

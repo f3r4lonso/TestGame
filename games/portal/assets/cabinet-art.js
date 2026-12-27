@@ -16,6 +16,7 @@ const LILAC = '#9d7bf0';
 export const cabinetColors = {
   mago: '#6a3fc4',
   'element-td': '#237968',
+  'dungeons-loop': '#4b6b2c',
   fruitninja: '#e9472f',
   arcanoel: '#2279c9',
   snake: '#3a9b45',
@@ -704,6 +705,9 @@ const drawings = {
   minesweeper,
   memory,
   chess,
+  // Duelo con el Carnero de Granito, capturado del juego; salta una chispa entre los dos
+  'dungeons-loop': () =>
+    layer('dungeons-loop', 0, 0, 140, 110) + loop('duel-spark', dot(95, 56, 4.5, MUSTARD) + dot(95, 56, 2, CREAM)),
   'laberinto-arrakis': () =>
     layer('laberinto-arrakis', 0, 0, 140, 110) +
     loop('arrakis-worm', dot(105, 50, 2, '#8bfff6')),
