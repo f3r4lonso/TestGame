@@ -605,9 +605,9 @@ test('los 23 juegos se abren (21 máquinas y 2 desde el plano)', async ({ page }
       ).toBeVisible();
     }
     if (game.id === 'dungeons-loop') {
-      // Cerrar antes aborta la carga de sus módulos. En vertical el móvil pide girar y no avanza.
+      // Cerrar antes aborta la carga de sus módulos.
       await expect
-        .poll(() => gameFrames(page).evaluate((frame) => frame.contentWindow.Senda3D?.state?.tick >= 0))
+        .poll(() => gameFrames(page).evaluate((frame) => frame.contentWindow.Senda3D?.state?.tick > 0))
         .toBe(true);
     }
     if (game.id === 'baker-woman') {

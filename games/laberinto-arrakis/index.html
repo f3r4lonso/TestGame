@@ -4,9 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Laberinto de Arrakis</title>
-    <link rel="stylesheet" href="./style.css" />
-    <link rel="stylesheet" href="./board.css" />
-    <script type="module" src="./game.js"></script>
+    <link rel="stylesheet" href="./style.css?v=2" />
+    <script type="module" src="./game.js?v=2"></script>
   </head>
   <body>
     <main>
@@ -24,7 +23,7 @@
           <option value="3">2 bots</option>
           <option value="4">3 bots</option>
         </select>
-        <button class="primary" type="submit">Empezar partida</button>
+        <button class="primary" type="submit" disabled>Empezar partida</button>
         <button id="help" type="button">Cómo jugar</button>
       </form>
 
@@ -32,9 +31,10 @@
         <h2 id="guide-title">Cómo jugar</h2>
         <img src="./assets/how-to.webp" alt="" />
         <ol>
-          <li>Gira la loseta y elige una flecha para ver el resultado. Confirma para deslizar la fila o columna.</li>
+          <li>Toca tu carta para localizar la casilla dorada. Separa dos dedos para ampliar el mapa y arrastra para explorarlo.</li>
+          <li>Gira la loseta si lo necesitas. Toca una flecha para probar una entrada. Confirma para deslizar la fila o columna.</li>
           <li>El ruido atrae al gusano hasta tres casillas. Si te alcanza, pierdes una de tus tres vidas y vuelves a la base.</li>
-          <li>Muévete por los pasillos resaltados hasta el símbolo de tu carta. Tras conseguir todas, vuelve a tu base para ganar.</li>
+          <li>Toca una casilla turquesa para moverte. Termina el turno sobre la ilustración de tu carta para recogerla. Tras conseguir todas, vuelve a tu base para ganar.</li>
         </ol>
         <form method="dialog"><button class="primary">Entendido</button></form>
       </dialog>
@@ -43,13 +43,14 @@
         <section class="mission" aria-labelledby="turn">
           <div class="turn-line">
             <h2 id="turn" tabindex="-1"></h2>
+            <button type="button" id="zoom" aria-controls="board">Ampliar</button>
             <button type="button" id="menu" aria-label="Volver al menú" title="Volver al menú">Menú</button>
           </div>
           <ul id="players" class="players" aria-label="Jugadores y vidas"></ul>
           <button id="reveal" class="primary" type="button">Ver mi carta</button>
           <div id="objective" class="card-deck" hidden></div>
           <p id="bot-move" class="bot-move" role="status"></p>
-          <p id="instruction"></p>
+          <p id="instruction" role="status"></p>
           <div id="insertion" class="insertion" hidden>
             <div class="spare">
               <div id="spare-tile" class="tile"></div>
@@ -75,7 +76,7 @@
               <p id="event" class="event" role="status"></p>
             </div>
           </div>
-          <div id="board" class="board"></div>
+          <div id="viewport"><div id="board" class="board"></div></div>
         </section>
       </div>
     </main>

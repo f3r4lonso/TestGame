@@ -132,11 +132,7 @@ function toast(msg, warn = false, ms = 1900) {
 
 const seen = {}; // contador de eventos de la simulación vistos (para las pruebas)
 
-// En el móvil se juega en horizontal: en vertical se pide girar y la partida espera
-const portraitPhone = matchMedia('(orientation: portrait) and (pointer: coarse)');
-
 const isPaused = () =>
-  portraitPhone.matches ||
   userPaused ||
   worldOpen ||
   cityOpen ||

@@ -9,6 +9,7 @@
     <meta name="theme-color" content="#16231d" />
     <title>Dungeons Loop</title>
     <link rel="stylesheet" href="style.css" />
+    <script src="marco.js"></script>
   </head>
   <body>
     <canvas id="view" aria-label="Mundo de Dungeons Loop"></canvas>
@@ -63,11 +64,6 @@
     </button>
     <aside id="bossPanel" aria-label="Jefes del bucle" hidden></aside>
     <button id="centerBtn" type="button" class="btn" hidden>Centrar héroe</button>
-    <div id="rotate" role="alert">
-      <p>📱↻</p>
-      <p><b>Gira el móvil</b></p>
-      <p>Dungeons Loop se juega en horizontal.</p>
-    </div>
 
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="pausedTag" hidden>Pausa</div>
@@ -185,6 +181,9 @@
       </div>
     </section>
 
-    <script type="module" src="game.js"></script>
+    <script type="module">
+      // Con marco, la partida corre dentro de él (marco.js)
+      if (!document.documentElement.classList.contains('con-marco')) import('./game.js');
+    </script>
   </body>
 </html>

@@ -45,6 +45,7 @@ que sirve el sitio y ofrece ajedrez online y chat de salas. La interfaz está en
 
 - El servidor solo sirve `/games/**` y unos pocos archivos de la raíz. Un juego nuevo vive en `games/<nombre>/`.
 - Los scripts de los juegos comparten globales (`Scores`, `GoEngine`, `RapidDraughts`) cargados con `<script>`.
+- Un juego que se juega en horizontal se abre **ya en horizontal** en el móvil. Nada de pantallas nuevas de «gira el móvil»: si el navegador no deja girar la pantalla, se dibuja tumbado (ejemplo: `games/dungeons-loop/marco.js`).
 - Todo juego debe cargar **sin errores de consola** y ser jugable en escritorio y móvil.
 - La lógica de reglas (ajedrez, validación de movimientos) se valida **en el servidor**, nunca solo en el cliente.
 - La primera carga del salón pesa **menos de 300 KB** (gzip, fuentes en bruto, sin juegos ni Pokédex): lo vigila `tests/portal/budget.test.mjs`.

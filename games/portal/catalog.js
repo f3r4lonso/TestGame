@@ -38,7 +38,7 @@ export const games = [
   {
     id: 'dungeons-loop',
     title: 'Dungeons Loop',
-    desc: 'Roguelite en 3D: el Guerrero da vueltas solo y tú colocas cartas junto al sendero, lo equipas y retas a los jefes de cada bucle. En móvil, en horizontal. Versión beta.',
+    desc: 'Roguelite en 3D: el Guerrero da vueltas solo y tú colocas cartas junto al sendero, lo equipas y retas a los jefes de cada bucle. Versión beta.',
     category: 'arcade',
     players: '1',
     accent: '#f2b544',
