@@ -1935,6 +1935,7 @@ body:not(:has(dialog[open])) #hallway:not([inert]) .hall-boss.in-view:not(.awake
 }
 .screen-on .loop-orb,
 .screen-on .loop-arrakis-worm,
+.screen-on .loop-duel-spark,
 .screen-on .loop-mundial-ball {
   animation: loop-orb var(--loop-orb-time) ease-in-out infinite;
 }

@@ -9,6 +9,7 @@ export default [
       'pokedex/**', // tiene su propia configuración de ESLint
       'games/vendor/**', // código de terceros
       'games/cubo/lib/**', // distribución de Three.js
+      'games/dungeons-loop/lib/**', // distribución de Three.js
       'games/truco/assets/**', // cartas e imágenes (assets)
       'games/truco/data/**', // datos generados por las herramientas de truco
       'games/truco/truquito/**', // distribución de terceros: motor y bot de Truquito
@@ -61,6 +62,7 @@ export default [
       'games/cubo/*.js',
       'games/truco/*.js',
       'games/laberinto-arrakis/*.js',
+      'games/dungeons-loop/**/*.js',
     ],
     languageOptions: { sourceType: 'module' },
   },
