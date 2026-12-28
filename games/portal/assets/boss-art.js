@@ -23,7 +23,6 @@ const SHIRT_SHADE = '#2e3f69';
 const TROUSERS = '#4a4458';
 const SLIPPER = '#8a5a34';
 const OIL = '#2b2430';
-const DUST = '#d8c7a4';
 const RAG = '#c8452f';
 
 const line = (d, stroke, width) =>
@@ -42,10 +41,7 @@ function head(uid) {
 ${line('M150 76q28-40 82-50M182 74q24-32 66-44M300 32q42 12 58 60M276 28q36 6 56 42', HAIR_DARK, 5)}
 <path d="M122 136l22 6 4 60q-4 18-20 14l-8-22zM378 136l-22 6-4 60q4 18 20 14l8-22z" fill="${HAIR}"/>
 ${line('M194 92q56-10 112 0M208 78q42-7 84 0', SKIN_SHADE, 5)}
-<path d="M146 60q22-26 54-30 12 6-4 14-26 10-38 26-14 4-12-10zM286 24q34 2 50 22 2 12-10 6-18-14-38-18-10-6-2-10z" fill="${DUST}" opacity="0.75"/>
-<path d="M282 78q20-10 50 0 14 8 0 12-16-2-24 2-22 4-28-4-6-6 2-10z" fill="${OIL}" opacity="0.8"/>
-${line('M150 196q14 4 26-2M148 208q16 6 24 0M154 220q8 4 14 0', OIL, 7)}
-<path d="M326 184q18-8 28 2 4 12-10 16-6 12-16 6-14-10-2-24z" fill="${OIL}" opacity="0.85"/>
+${line('M150 200q14 4 24-2M152 212q12 5 20 0', OIL, 5)}
 <clipPath id="${eyes}"><ellipse cx="194" cy="138" rx="33" ry="21"/><ellipse cx="306" cy="136" rx="31" ry="20"/></clipPath>
 <path d="M158 150q8 32 38 30t36-28zM270 148q6 32 36 32t36-30z" fill="${SKIN_SHADE}"/>
 <path d="M160 156q6 32 38 32t36-26q-36 18-74-6zM268 154q6 34 38 34t38-32q-38 22-76-2z" fill="#a8705a"/>
@@ -70,7 +66,7 @@ ${line('M330 204q10-6 8-18', SKIN_DARK, 5)}
 ${line('M316 232l62 22', '#e8c48a', 6)}
 <path d="M250 198c-30-6-66 0-82 26-6 12-12 18-22 20 18 12 40 6 54-6 16-12 34-14 50-12 16-4 36-4 50 6 14 8 34 10 48-4-10 0-16-6-22-14-18-22-48-24-76-16z" fill="${HAIR}"/>
 ${line('M184 224q18-14 40-14M276 210q22-2 38 10', HAIR_DARK, 4)}
-<g data-part="nose"><ellipse cx="250" cy="180" rx="42" ry="32" fill="#cf8058"/><path d="M222 166q6-11 18-13" fill="none" stroke="#e8a682" stroke-width="6" stroke-linecap="round"/><ellipse cx="234" cy="196" rx="8" ry="5" fill="#7c3d2b"/><ellipse cx="267" cy="196" rx="8" ry="5" fill="#7c3d2b"/><path d="M262 160q18 2 22 16-2 8-12 4-14-6-18-14 0-6 8-6z" fill="${OIL}" opacity="0.8"/></g>
+<g data-part="nose"><ellipse cx="250" cy="180" rx="42" ry="32" fill="#cf8058"/><path d="M222 166q6-11 18-13" fill="none" stroke="#e8a682" stroke-width="6" stroke-linecap="round"/><ellipse cx="234" cy="196" rx="8" ry="5" fill="#7c3d2b"/><ellipse cx="267" cy="196" rx="8" ry="5" fill="#7c3d2b"/></g>
 <g data-part="sleep" aria-hidden="true"><g font-family="Bungee, sans-serif" fill="${CREAM}"><text x="396" y="104" font-size="32">Z</text><text x="420" y="66" font-size="44">Z</text><text x="450" y="18" font-size="56">Z</text></g></g>`;
 }
 
@@ -89,13 +85,9 @@ function pocket(transform) {
 const chain = (transform) =>
   `<g transform="${transform}">${line('M-54-48Q-34-6 0 0 34-6 54-48', GOLD_DARK, 9)}${line('M-54-48Q-34-6 0 0 34-6 54-48', GOLD, 5)}<circle cy="13" r="14" fill="${GOLD}" stroke="${GOLD_DARK}" stroke-width="4"/></g>`;
 
-// Aceite de motor: un manchurrón, los dedos limpiados en la camisa y polvo. 0,0 es el centro.
-const stains = (transform) =>
-  `<g transform="${transform}"><path d="M-30-8q2-20 24-16 12-10 24 0 20 0 18 18 8 14-10 18-8 12-22 4-18 8-24-6-14-4-10-18z" fill="${OIL}"/><path d="M-14-10q10-8 20-2" fill="none" stroke="#544a5e" stroke-width="5" stroke-linecap="round"/><path d="M46-14h.1M50 6h.1M-42 16h.1M34 28h.1" stroke="${OIL}" stroke-width="9" stroke-linecap="round"/></g>`;
+// Aceite de motor: los dedos limpiados en la camisa. 0,0 es el centro.
 const wipe = (transform) =>
   `<g transform="${transform}" opacity="0.85">${line('M-20-14q-4 18 2 34M-6-18q-4 22 2 44M8-16q-2 20 2 38M21-10q0 14 2 26', OIL, 9)}</g>`;
-const dust = (transform) =>
-  `<g transform="${transform}" fill="${DUST}" opacity="0.6"><path d="M-34 0q6-14 22-10 14-8 26 2 18 0 18 10-8 10-24 6-14 8-26 0-16 2-16-8z"/><circle cx="-44" cy="12" r="4"/><circle cx="42" cy="-10" r="5"/><circle cx="36" cy="18" r="3"/></g>`;
 
 // La llave inglesa. 0,0 es por donde la agarra.
 const wrench = (transform) =>
@@ -110,7 +102,7 @@ const badge = (transform) =>
 
 // Mano apoyada, con los nudillos hacia abajo. 0,0 es el centro de la muñeca.
 const hand = (transform) =>
-  `<g transform="${transform}"><path d="M-40-20q40-20 80 0l4 38q0 14-11 14t-12-11q0 16-11 16T-1 22q0 15-11 15t-11-15q-1 10-11 10t-11-12z" fill="${SKIN_SHADE}"/><path d="M-45 14l1 6q1 12 11 12t11-10q0 15 11 15t11-15q0 16 11 16t11-16q1 11 12 11t11-14l-1-8q-12 8-22 0-10 8-22 2-12 8-24 0-10 8-21 1z" fill="${OIL}" opacity="0.8"/>${line('M-21 4l-1 16M0 5l-1 17M20 4l1 16', SKIN_DARK, 4)}${line('M-28-14q12 6 22 2', OIL, 6)}</g>`;
+  `<g transform="${transform}"><path d="M-40-20q40-20 80 0l4 38q0 14-11 14t-12-11q0 16-11 16T-1 22q0 15-11 15t-11-15q-1 10-11 10t-11-12z" fill="${SKIN_SHADE}"/><path d="M-45 14l1 6q1 12 11 12t11-10q0 15 11 15t11-15q0 16 11 16t11-16q1 11 12 11t11-14l-1-8q-12 8-22 0-10 8-22 2-12 8-24 0-10 8-21 1z" fill="${OIL}" opacity="0.3"/>${line('M-21 4l-1 16M0 5l-1 17M20 4l1 16', SKIN_DARK, 4)}</g>`;
 
 function counterBody() {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -40 500 460">
@@ -121,7 +113,7 @@ function counterBody() {
 ${chain('translate(250 326)')}
 <path d="M176 252l-44 18 38 66 80 52zM324 252l44 18-38 66-80 52z" fill="${SHIRT_SHADE}"/>
 ${line('M250 386v34', SHIRT_SHADE, 6)}
-${stains('translate(206 392) scale(.85)')}${wipe('translate(296 392)')}${dust('translate(388 296)')}
+${wipe('translate(296 396) scale(.8)')}
 ${rag('translate(134 276) rotate(10)')}
 ${badge('translate(140 368) rotate(-6)')}
 ${pocket('translate(352 356) scale(.94)')}
@@ -153,7 +145,7 @@ ${line('M230 330v138', SHIRT_SHADE, 5)}
 <path d="M178 214h104v34l-52 88-52-88z" fill="${SKIN}"/><path d="M178 214v24q52 46 104 0v-24z" fill="${SKIN_DARK}"/>
 ${chain('translate(230 288) scale(.8)')}
 <path d="M174 224l-34 14 30 52 60 48zM286 224l34 14-30 52-60 48z" fill="${SHIRT_SHADE}"/>
-${stains('translate(180 392)')}${wipe('translate(282 402)')}${dust('translate(300 254) scale(.8)')}${dust('translate(176 528) scale(.8)')}${dust('translate(290 510) scale(.7)')}
+${wipe('translate(282 402) scale(.8)')}
 ${line('M126 372q20 12 44 10M334 376q-22 14-48 12M262 420q30 4 56-6', SHIRT_SHADE, 5)}
 ${rag('translate(144 244) scale(.8) rotate(8)')}
 ${badge('translate(152 326) rotate(-6) scale(.76)')}

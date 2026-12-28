@@ -7,7 +7,7 @@ Autoría de diseño de juego. Las frases salen tal cual en `games/portal/boss-li
 - Un viejo golfo de barra de bar que nunca maduró: cuenta chistes malísimos muy convencido y solo le hacen gracia a él.
   Socarrón, no payaso: nada de disfraces ni bobadas infantiles.
 - Vago. Se queja de la siesta, del ruido, del trabajo y de la butaca. Nunca de quien juega.
-- Es el mecánico del salón. Por eso va lleno de aceite de motor y polvo, con su trapo y su llave inglesa.
+- Es el mecánico del salón. Por eso lleva algún tizne de aceite de motor, su trapo y su llave inglesa.
 - Está cansado por dos culpables: DJ Gengis no lo deja dormir y el hacker rompe las máquinas que él arregla. Protesta de
   los dos con cariño.
 - Feo y sucio de trabajar, sin dar asco: ni mocos, ni babas, ni olores.
