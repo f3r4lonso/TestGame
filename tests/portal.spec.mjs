@@ -845,7 +845,10 @@ async function expectDeskControls(page) {
   await expect(page.locator('#controls').getByRole('button')).toHaveCount(2);
 }
 
-for (const [who, label] of [['dj', /^DJ Gengis/]]) {
+for (const [who, label] of [
+  ['dj', /^DJ Gengis/],
+  ['hacker', /^Morry/],
+]) {
   test(`en la entrada también atiende ${who}: hace caso al segundo timbrazo y deja pasar`, async ({
     page,
   }) => {
@@ -881,12 +884,11 @@ for (const [who, label] of [['dj', /^DJ Gengis/]]) {
   });
 }
 
-test('el sorteo de la entrada alcanza a los dos', async ({ browser }) => {
+test('el sorteo de la entrada alcanza a los tres', async ({ browser }) => {
   for (const [value, who] of [
     [0, 'boss'],
-    [0.49, 'boss'],
     [0.5, 'dj'],
-    [0.99, 'dj'],
+    [0.99, 'hacker'],
   ]) {
     const context = await browser.newContext();
     const page = await context.newPage();

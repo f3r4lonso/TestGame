@@ -1,8 +1,9 @@
-// Quién atiende la entrada: el jefe o DJ Gengis, de cintura para arriba (0 -40 500 460).
-// Los dos llevan las mismas piezas móviles, sin `transform`: `nose` (centrada en 250,180, bajo su botón),
+// Quién atiende la entrada: el jefe, DJ Gengis o Morry, de cintura para arriba (0 -40 500 460).
+// Todos llevan las mismas piezas móviles, sin `transform`: `nose` (centrada en 250,180, bajo su botón),
 // `lid` (lo que tapa los ojos mientras no hacen caso) y `sleep` (lo que flota hasta que lo hacen).
 import { bossArt } from './boss-art.js';
 import { djEmblem, djHead } from './dj-art.js';
+import { morryCat, morryGlasses, morryHead } from './hacker-art.js';
 
 const INK = '#201744';
 const CREAM = '#fff1d2';
@@ -45,7 +46,35 @@ ${hand('translate(66 386)', DJ_SKIN, DJ_SHADE)}${hand('translate(434 386)', DJ_S
   })}</g>
 <g data-part="sleep">${note(410, 90, 40)}${note(452, 30, 54)}${note(76, 70, 44)}</g>`);
 
-const desks = { boss: () => bossArt({ body: 'counter' }), dj: djDesk };
+const MORRY_SKIN = '#d59a76';
+const MORRY_SHADE = '#b97d5c';
+const JACKET = '#2b2c4a';
+const JACKET_SHADE = '#1c1d36';
+const PHOSPHOR = '#8fe36a';
+
+// Mientras Morry teclea, el código se refleja en sus gafas de sol.
+const code = `<clipPath id="morry-desk-glasses"><path d="${morryGlasses}"/></clipPath>
+<g clip-path="url(#morry-desk-glasses)"><g data-part="lid"><path d="M130 124h160v60H130z" fill="#143326"/>${line('M154 150h22M154 162h34M228 150h22M228 162h34', PHOSPHOR, 6)}</g></g>
+<path d="${morryGlasses}" fill="none" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>`;
+
+const hackerDesk = () =>
+  svg(`
+<path d="M36 420c-4-92 32-140 122-156h184c90 16 126 64 122 156z" fill="${JACKET}"/>
+<path d="M36 420q-2-74 44-122l12 122zM464 420q2-74-44-122l-12 122z" fill="${JACKET_SHADE}"/>
+<path d="M198 236h104v52l-52 42-52-42z" fill="${MORRY_SHADE}"/>
+${line('M250 320v100', '#77789a', 5)}
+<path d="M182 258l-46 18 30 66 84-22zM318 258l46 18-30 66-84-22z" fill="${JACKET}" stroke="${JACKET_SHADE}" stroke-width="6" stroke-linejoin="round"/>
+<g transform="translate(8 -13) scale(1.15)">${morryHead({
+    nose: (path) => `<g data-part="nose">${path}</g>`,
+    over: code,
+  })}</g>
+<rect x="136" y="336" width="204" height="96" rx="12" fill="#d8c9a3" stroke="${INK}" stroke-width="6"/>
+<g transform="rotate(-4 238 380)"><rect x="172" y="360" width="132" height="42" rx="5" fill="${INK}"/><text x="238" y="391" text-anchor="middle" font-family="Bungee, sans-serif" font-size="28" fill="${PHOSPHOR}">MORRY</text></g>
+${hand('translate(110 390)', MORRY_SKIN, MORRY_SHADE)}${hand('translate(358 390)', MORRY_SKIN, MORRY_SHADE)}
+<g transform="translate(378 27) scale(.95)">${morryCat}</g>
+<g data-part="sleep"><g font-family="Bungee, sans-serif" fill="${CREAM}"><text x="388" y="124" font-size="32">01</text><text x="414" y="76" font-size="42">10</text><text x="52" y="96" font-size="36">11</text></g></g>`);
+
+const desks = { boss: () => bossArt({ body: 'counter' }), dj: djDesk, hacker: hackerDesk };
 
 export function deskArt(who) {
   if (!Object.hasOwn(desks, who)) throw new Error(`Nadie atiende con ese nombre: ${who}`);

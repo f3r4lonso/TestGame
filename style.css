@@ -276,6 +276,11 @@ body {
   transform: translateY(-30px);
 }
 
+/* El reflejo del código tapa enteras las gafas de Morry. */
+.boss[data-desk='hacker'].awake [data-part='lid'] {
+  transform: translateY(-70px);
+}
+
 .boss.awake [data-part='sleep'] {
   visibility: hidden;
 }

@@ -78,7 +78,7 @@ test('el jefe tiene nariz, párpados, sueño y bolsillo vacío en los dos cuerpo
 
 test('cada persona de la entrada tiene su dibujo, con las piezas móviles, y el mismo guion', () => {
   const script = Object.keys(desks.boss).sort();
-  assert.deepEqual(Object.keys(desks).sort(), ['boss', 'dj']);
+  assert.deepEqual(Object.keys(desks).sort(), ['boss', 'dj', 'hacker']);
   for (const [who, lines] of Object.entries(desks)) {
     const svg = deskArt(who);
     for (const part of ['nose', 'lid', 'sleep']) {
@@ -105,6 +105,7 @@ test('los ids no chocan entre juegos ni con los dos jefes, y toda referencia exi
     ...games.map((game) => cabinetArt(game.id)),
     ...BODIES.map((body) => bossArt({ body })),
     deskArt('dj'),
+    deskArt('hacker'),
   ];
   const ids = drawings.flatMap(idsOf);
   assert.equal(new Set(ids).size, ids.length, `ids repetidos: ${ids}`);

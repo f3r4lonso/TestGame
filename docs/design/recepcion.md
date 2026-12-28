@@ -1,13 +1,13 @@
 # La entrada: quién atiende
 
-Al cargar la página se sortea quién está tras el mostrador: el jefe o DJ Gengis, a partes iguales. Durante esa
+Al cargar la página se sortea quién está tras el mostrador: el jefe, DJ Gengis o Morry, a partes iguales. Durante esa
 visita atiende siempre el mismo. Los textos salen tal cual en `games/portal/desk-lines.js`: si cambia uno, cambia el otro.
 
-- Los dos siguen el mismo guion: no hacen caso, al segundo timbrazo atienden, piden el nombre, lo apuntan del revés y
+- Los tres siguen el mismo guion: no hacen caso, al segundo timbrazo atienden, piden el nombre, lo apuntan del revés y
   dejan pasar. Cambian la voz, el dibujo y el motivo para no hacer caso.
-- El jefe duerme y DJ Gengis no oye con los cascos.
-- Tono de los dos: `docs/design/jefe.md`.
-- Para ver a uno concreto: `sessionStorage.setItem('sma_portal_desk', 'dj')` (o `boss`) y recargar.
+- El jefe duerme, DJ Gengis no oye con los cascos y Morry mira su pantalla.
+- Tono del jefe y de DJ Gengis: `docs/design/jefe.md`. El de Morry: `docs/design/hacker.md`.
+- Para ver a uno concreto: `sessionStorage.setItem('sma_portal_desk', 'dj')` (o `boss`, `hacker`) y recargar.
 
 ## El jefe
 
@@ -38,3 +38,18 @@ visita atiende siempre el mismo. Los textos salen tal cual en `games/portal/desk
 - **Ya te conoce:** ¡Lola! La pista te esperaba. Pasa, que subo el bajo.
 - **Apunta el nombre:** Pongo «aloL». Perdón, giré el disco al revés. «Lola», ¡a la pista!
 - **Nombre que se lee igual del revés:** «ana» suena igual con el disco al revés. ¡Temazo! A la pista.
+
+## Morry, el hacker
+
+- **Al llegar:** Morry solo mira su pantalla. Toca el timbre.
+- **Primer timbrazo:** Un momento, estoy entrando en la NASA. O en su web.
+- **Segundo timbrazo:** He hackeado la recepción. Bueno, estaba abierta. ¿Nombre?
+- **Sin nombre:** Eso está más vacío que mi agenda. Escribe un nombre.
+- **Al volver del salón:** ¿Identidad nueva? Muy de hacker. Cámbiala o pasa.
+- **Timbre mientras espera el nombre:** Detecto un timbre. Soy buenísimo. / Más flojo, que se despierta el gato. / Escribe tu nombre. No miro. Bueno, miro.
+- **Timbre con el nombre dado:** Acceso concedido. Pasa. / La puerta ya está hackeada. Se empuja.
+- **Nariz, sin hacer caso:** Intruso en la nariz. Sigo tecleando. / Esa tecla no es mía.
+- **Nariz, atento:** Eso no reinicia nada. Ya lo probé. / Contraseña incorrecta. / Nariz protegida. Más o menos.
+- **Ya te conoce:** Lola. Lo sabía antes de que entraras. Lo pone aquí. Pasa.
+- **Apunta el nombre:** Te cifro: «aloL». Nadie sabrá que eres «Lola». Pasa.
+- **Nombre que se lee igual del revés:** «ana», cifrado, da «ana». Mi mejor fallo. Pasa.

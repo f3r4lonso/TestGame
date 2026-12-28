@@ -1,5 +1,5 @@
 // Quién atiende la entrada y qué dice. Texto: docs/design/recepcion.md (si cambia uno, cambia el otro).
-// Los dos siguen el mismo guion: no hacen caso, dos timbrazos, piden el nombre y lo apuntan a su manera.
+// Los tres siguen el mismo guion: no hacen caso, dos timbrazos, piden el nombre y lo apuntan a su manera.
 // `wrote(name, wrong)` recibe también el nombre del revés, o `null` si se lee igual.
 
 export const desks = {
@@ -53,5 +53,32 @@ export const desks = {
       wrong
         ? `Pongo «${wrong}». Perdón, giré el disco al revés. «${name}», ¡a la pista!`
         : `«${name}» suena igual con el disco al revés. ¡Temazo! A la pista.`,
+  },
+  hacker: {
+    away: 'Morry, el hacker, absorto en su portátil tras el mostrador, con su gato',
+    here: 'Morry, el hacker, atento tras el mostrador, con su gato',
+    grunt: 'pop',
+    asleep: 'Morry solo mira su pantalla. Toca el timbre.',
+    firstRing: 'Un momento, estoy entrando en la NASA. O en su web.',
+    ask: 'He hackeado la recepción. Bueno, estaba abierta. ¿Nombre?',
+    empty: 'Eso está más vacío que mi agenda. Escribe un nombre.',
+    edit: '¿Identidad nueva? Muy de hacker. Cámbiala o pasa.',
+    ringAsking: [
+      'Detecto un timbre. Soy buenísimo.',
+      'Más flojo, que se despierta el gato.',
+      'Escribe tu nombre. No miro. Bueno, miro.',
+    ],
+    ringDone: ['Acceso concedido. Pasa.', 'La puerta ya está hackeada. Se empuja.'],
+    noseAway: ['Intruso en la nariz. Sigo tecleando.', 'Esa tecla no es mía.'],
+    noseHere: [
+      'Eso no reinicia nada. Ya lo probé.',
+      'Contraseña incorrecta.',
+      'Nariz protegida. Más o menos.',
+    ],
+    known: (name) => `${name}. Lo sabía antes de que entraras. Lo pone aquí. Pasa.`,
+    wrote: (name, wrong) =>
+      wrong
+        ? `Te cifro: «${wrong}». Nadie sabrá que eres «${name}». Pasa.`
+        : `«${name}», cifrado, da «${name}». Mi mejor fallo. Pasa.`,
   },
 };

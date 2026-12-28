@@ -1,10 +1,10 @@
-// Entrada: atiende al azar el jefe o DJ Gengis. Apunta el nombre y deja pasar.
+// Entrada: atiende al azar el jefe, DJ Gengis o Morry. Apunta el nombre y deja pasar.
 import { deskArt } from './assets/desk-art.js';
 import { desks } from './desk-lines.js';
 import { cleanName, clipName, getName, getSession, setName, splitCharacters } from './storage.js';
 
 const BLANK_NAME = 'Anonimo'; // lo escribe games/scores.js al guardar un récord sin nombre
-const DESK_KEY = 'sma_portal_desk'; // con `boss` o `dj` fija quién atiende: para pruebas y capturas
+const DESK_KEY = 'sma_portal_desk'; // con `boss`, `dj` o `hacker` fija quién atiende: para pruebas y capturas
 const SQUEEZE_MS = 160;
 const REANNOUNCE_MS = 150; // el texto queda vacío este rato para que se vuelva a anunciar
 
