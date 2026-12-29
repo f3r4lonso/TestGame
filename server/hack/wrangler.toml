@@ -5,6 +5,6 @@ compatibility_date = "2026-12-01"
 # La clave final es un secreto y nunca se escribe aquí:
 #   npx wrangler secret put HACK_FINAL
 
-# Orígenes extra para CORS (el dominio de Railway), separados por comas.
-# [vars]
-# ORIGINS = "https://<tu-app>.up.railway.app"
+# Orígenes extra para CORS, separados por comas.
+[vars]
+ORIGINS = "https://sorry-my-ai-did-it.pages.dev"

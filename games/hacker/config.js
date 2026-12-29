@@ -2,7 +2,7 @@
 
 // Origen del Worker de Cloudflare, sin ruta: por ejemplo 'https://hack.cuenta.workers.dev'.
 // Vacío: fuera de localhost los niveles 4 y 5 dicen que el servidor está apagado.
-export const WORKER_URL = '';
+export const WORKER_URL = 'https://salon-hack.alonso-fernando-morry.workers.dev';
 
 export const NULO_RECORD = 999999;
 export const ROT_SHIFT = 7;
