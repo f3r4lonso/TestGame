@@ -51,7 +51,7 @@ Los datos se generan con `npm run pokedex:build` (ver `tools/README.md`).
 
 ## Juegos externos
 
-Los juegos de otros dominios (Mago Infinito, Element TD, Monstruomemo y Corta Frutas) van en un iframe con `sandbox`:
+Los juegos de otros dominios (Mago Infinito, Bastión de los Seis, Monstruomemo y Corta Frutas) van en un iframe con `sandbox`:
 `allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-pointer-lock`,
 sin `allow-top-navigation*`, por lo que no pueden mover la pestaña del salón. Los juegos locales no llevan `sandbox`
 (Ajedrez abre su modo en línea con `target="_top"`). El enlace «Abrir en pestaña nueva» lleva `noopener noreferrer`.

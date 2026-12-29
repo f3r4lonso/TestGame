@@ -25,8 +25,8 @@ export const games = [
   },
   {
     id: 'element-td',
-    title: 'Element TD',
-    desc: 'Construye torres elementales y defiende tu carril en 3D. Juega en solitario o en una sala de hasta cuatro personas.',
+    title: 'Bastión de los Seis',
+    desc: 'Combina seis elementos, levanta torres y defiende una isla en ruinas en 3D. En solitario o en una sala de hasta cuatro personas.',
     category: 'arcade',
     players: '1-4',
     accent: '#6ecba6',

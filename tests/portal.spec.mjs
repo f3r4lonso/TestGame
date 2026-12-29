@@ -530,7 +530,7 @@ test('volver de pantalla completa conserva el sitio', async ({ page }) => {
   await expect.poll(async () => Math.abs((await scrollLeft(page)) - before)).toBeLessThanOrEqual(2);
 });
 
-test('Element TD se abre dentro del portal', async ({ page }) => {
+test('Bastión de los Seis se abre dentro del portal', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await mockExternal(page);
   await enterHall(page);
@@ -539,7 +539,7 @@ test('Element TD se abre dentro del portal', async ({ page }) => {
     'src',
     'https://element-td-production-fccbddc2.up.railway.app/',
   );
-  await expect(page.locator('#overlay-title')).toHaveText('Element TD');
+  await expect(page.locator('#overlay-title')).toHaveText('Bastión de los Seis');
 });
 
 test('Mundial 2026 elimina el iframe al salir y vuelve al menú al reabrir', async ({
@@ -1561,7 +1561,7 @@ test('"Nosotros" se lee desde el plano y desde el cartel del final', async ({ pa
   await openPlan(page);
   await plan(page).getByRole('button', { name: 'Nosotros' }).click();
   await expect(aboutDialog(page)).toBeVisible();
-  await expect(aboutDialog(page)).toContainText('Element TD');
+  await expect(aboutDialog(page)).toContainText('Bastión de los Seis');
   await page.keyboard.press('Escape');
   await expect(aboutDialog(page)).toBeHidden();
   await expect(plan(page)).toBeVisible(); // Escape solo cierra lo de encima

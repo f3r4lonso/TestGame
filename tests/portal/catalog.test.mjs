@@ -28,8 +28,8 @@ test('el catálogo tiene 23 juegos únicos, sin icono y con categoría conocida'
   }
 });
 
-test('Element TD aparece como juego Arcade para hasta cuatro personas', () => {
-  const [game] = searchGames({ filter: 'arcade', query: 'element td' });
+test('Bastión de los Seis aparece como juego Arcade para hasta cuatro personas', () => {
+  const [game] = searchGames({ filter: 'arcade', query: 'bastion de los seis' });
   assert.ok(game, 'debe aparecer en una búsqueda dentro de Arcade');
   assert.equal(game.id, 'element-td');
   assert.equal(game.players, '1-4');
