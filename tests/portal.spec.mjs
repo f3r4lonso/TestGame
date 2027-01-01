@@ -1336,7 +1336,8 @@ test('el plano lista los 23 juegos y permite buscar y filtrar', async ({ page })
     ['logica', 1],
     ['lógica', 1],
     ['2 jugadores', 8], // incluye los juegos de 1-2
-    ['1-4 jugadores', 3],
+    ['1-4 jugadores', 2],
+    ['nigromante', 1],
     ['laberinto', 3],
     ['estrategia', 3],
   ];

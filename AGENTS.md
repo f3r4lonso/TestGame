@@ -1,5 +1,7 @@
 # TestGame: portal de juegos web
 
+**Salón público: https://sorry-my-ai-did-it.pages.dev/**. Comparte este enlace. La dirección del salón en GitHub Pages es antigua. Cloudflare Pages (`sorry-my-ai-did-it`, producción `main`) requiere publicar la distribución estática por separado tras el push.
+
 Portal de minijuegos en JavaScript vanilla (canvas y DOM, sin framework ni build), con un servidor Node
 que sirve el sitio y ofrece ajedrez online y chat de salas. La interfaz está en **español**.
 

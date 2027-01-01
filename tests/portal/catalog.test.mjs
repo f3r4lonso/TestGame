@@ -124,7 +124,8 @@ test('busca en título, descripción, categoría y jugadores', () => {
   assert.deepEqual(ids(searchGames({ query: 'conecta 4' })), ['connect4']);
   assert.deepEqual(ids(searchGames({ query: 'bombas' })), ['fruitninja']);
   assert.ok(ids(searchGames({ query: 'mesa' })).includes('go'));
-  assert.deepEqual(ids(searchGames({ query: '1-4 jugadores' })), ['mago', 'element-td', 'laberinto-arrakis']);
+  assert.deepEqual(ids(searchGames({ query: '1-4 jugadores' })), ['element-td', 'laberinto-arrakis']);
+  assert.deepEqual(ids(searchGames({ query: 'nigromante 1 jugador' })), ['mago']);
 });
 
 test('filtra por categoría y combina filtro con búsqueda', () => {

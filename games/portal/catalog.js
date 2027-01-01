@@ -14,14 +14,14 @@ export const games = [
   {
     id: 'mago',
     title: 'Mago Infinito',
-    desc: 'Defiende tus torres por oleadas con un equipo de 4 heroes o en solitario. Habilidades, objetos, dragon y dos mapas. Version beta.',
+    desc: 'Elige entre 16 héroes, combina cartas y equipa a tu héroe para defender la torre de oleadas y jefes en dos mapas.',
     category: 'arcade',
-    players: '1-4',
+    players: '1',
     accent: '#fbc531',
     featured: true,
     external: true,
     path: 'https://f3r4lonso.github.io/mago-infinito/',
-    tags: ['defensa de torre', 'cooperativo', 'beta'],
+    tags: ['defensa de torre', 'nigromante', 'habilidades', 'equipamiento', 'dragón'],
   },
   {
     id: 'element-td',
